@@ -116,12 +116,31 @@
 .field input,
 .field select,
 .field textarea,
-.search-input {
+.search-input,
+select,
+input:not([type='checkbox']):not([type='radio']):not([type='file']),
+textarea {
   width: 100%;
   border: var(--border-subtle);
   background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--fg);
   border-radius: var(--radius-md);
   padding: 0.65rem 0.8rem;
+}
+
+.row > input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.row > select {
+  width: auto;
+  min-width: 10rem;
+  flex: 1;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
 }
 
 .field textarea,
@@ -318,15 +337,20 @@
     display: none;
   }
 
+  .main {
+    padding-bottom: 5.5rem;
+  }
+
   .mobile-nav {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 0.2rem;
     padding: 0.4rem;
     border-top: var(--border-subtle);
-    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
     position: sticky;
     bottom: 0;
+    z-index: 15;
   }
 
   .mobile-nav button {
@@ -344,6 +368,7 @@
 @media (max-width: 430px) {
   .main {
     padding: var(--space-4);
+    padding-bottom: 5.5rem;
   }
 
   .hero {

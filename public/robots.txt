@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mongwoi-labs.github.io/agora/sitemap.xml
+Sitemap: https://mongwoi-labs.github.io/AGORA/sitemap.xml

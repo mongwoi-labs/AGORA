@@ -19,6 +19,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: AGORA_PAGES=1 npm run build
       - run: npm audit --omit=dev --audit-level=high
       - name: Secret scan
         run: |

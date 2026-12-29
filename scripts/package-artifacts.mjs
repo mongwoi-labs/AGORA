@@ -31,6 +31,7 @@ for (const entry of [
   'vitest.config.ts',
   'playwright.config.ts',
   'eslint.config.js',
+  'site.config.ts',
   'README.md',
   'LICENSE',
 ]) {
@@ -40,8 +41,8 @@ zip(sourceStage, path.join(artifacts, 'agora-source.zip'));
 
 const pagesStage = path.join(artifacts, '.pages-stage');
 await rm(pagesStage, { recursive: true, force: true });
-await mkdir(path.join(pagesStage, 'agora'), { recursive: true });
-await cp(path.join(root, 'dist'), path.join(pagesStage, 'agora'), { recursive: true });
+await mkdir(path.join(pagesStage, 'AGORA'), { recursive: true });
+await cp(path.join(root, 'dist'), path.join(pagesStage, 'AGORA'), { recursive: true });
 zip(pagesStage, path.join(artifacts, 'agora-github-pages.zip'));
 await rm(sourceStage, { recursive: true, force: true });
 await rm(pagesStage, { recursive: true, force: true });

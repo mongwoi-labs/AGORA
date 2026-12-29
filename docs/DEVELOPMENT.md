@@ -19,7 +19,7 @@ AGORA_PAGES=1 npm run build
 
 ## GitHub Pages base
 
-Set `AGORA_PAGES=1` so Vite emits `/agora/` asset paths. Local development uses `/`.
+Set `AGORA_PAGES=1` so Vite emits `/AGORA/` asset paths from `site.config.ts`. Local development uses `/`.
 
 ## Checkpoints
 

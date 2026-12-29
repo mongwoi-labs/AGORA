@@ -63,6 +63,7 @@ interface AgoraState {
   clearLeave: () => void;
   touchRecent: (item: Omit<RecentItem, 'id' | 'at'>) => Promise<void>;
   saveProvider: (provider: ProviderRecord) => Promise<void>;
+  patchProvider: (id: string, patch: Partial<ProviderRecord>) => Promise<void>;
   addCustomProvider: (input: {
     name: string;
     officialUrl: string;
@@ -72,7 +73,9 @@ interface AgoraState {
   }) => Promise<void>;
   deleteCustomProvider: (id: string) => Promise<void>;
   saveProfile: (profile: AccountProfile) => Promise<void>;
+  patchProfile: (id: string, patch: Partial<AccountProfile>) => Promise<void>;
   saveWorkspace: (workspace: Workspace) => Promise<void>;
+  patchWorkspace: (id: string, patch: Partial<Workspace>) => Promise<void>;
   createWorkspace: (name: string, templateId?: string) => Promise<Workspace>;
   duplicateWorkspace: (id: string) => Promise<void>;
   archiveWorkspace: (id: string, archived: boolean) => Promise<void>;
@@ -82,9 +85,11 @@ interface AgoraState {
   deleteAgent: (id: string) => Promise<void>;
   saveTeam: (team: VirtualTeam) => Promise<void>;
   savePrompt: (prompt: PromptRecord, recordVersion?: boolean) => Promise<void>;
+  patchPrompt: (id: string, patch: Partial<PromptRecord>) => Promise<void>;
   deletePrompt: (id: string) => Promise<void>;
   saveFolder: (folder: NoteFolder) => Promise<void>;
   saveNote: (note: NoteRecord) => Promise<void>;
+  patchNote: (id: string, patch: Partial<NoteRecord>) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
   saveDraft: (noteId: string, title: string, body: string) => Promise<void>;
   clearDraft: (noteId: string) => Promise<void>;
@@ -146,6 +151,24 @@ async function loadAll() {
     recents,
   };
 }
+
+function createWriteQueue() {
+  let chain = Promise.resolve();
+  return (task: () => Promise<void>) => {
+    const run = chain.then(task, task);
+    chain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  };
+}
+
+const noteWrites = createWriteQueue();
+const promptWrites = createWriteQueue();
+const profileWrites = createWriteQueue();
+const providerWrites = createWriteQueue();
+const workspaceWrites = createWriteQueue();
 
 export const useAgora = create<AgoraState>((set, get) => ({
   ready: false,
@@ -220,10 +243,21 @@ export const useAgora = create<AgoraState>((set, get) => ({
 
   saveProvider: async (provider) => {
     const next = { ...provider, updatedAt: nowIso() };
-    await db.providers.put(next);
-    set({ providers: get().providers.map((p) => (p.id === next.id ? next : p)).concat(
-      get().providers.some((p) => p.id === next.id) ? [] : [next],
-    ) });
+    set({
+      providers: get().providers.some((p) => p.id === next.id)
+        ? get().providers.map((p) => (p.id === next.id ? next : p))
+        : [...get().providers, next],
+    });
+    await providerWrites(async () => {
+      const latest = get().providers.find((p) => p.id === next.id) ?? next;
+      await db.providers.put(latest);
+    });
+  },
+
+  patchProvider: async (id, patch) => {
+    const current = get().providers.find((p) => p.id === id);
+    if (!current) return;
+    await get().saveProvider({ ...current, ...patch, id });
   },
 
   addCustomProvider: async (input) => {
@@ -273,24 +307,42 @@ export const useAgora = create<AgoraState>((set, get) => ({
 
   saveProfile: async (profile) => {
     const next = { ...profile, updatedAt: nowIso() };
-    await db.profiles.put(next);
     const exists = get().profiles.some((p) => p.id === next.id);
     set({
       profiles: exists
         ? get().profiles.map((p) => (p.id === next.id ? next : p))
         : [...get().profiles, next],
     });
+    await profileWrites(async () => {
+      const latest = get().profiles.find((p) => p.id === next.id) ?? next;
+      await db.profiles.put(latest);
+    });
+  },
+
+  patchProfile: async (id, patch) => {
+    const current = get().profiles.find((p) => p.id === id);
+    if (!current) return;
+    await get().saveProfile({ ...current, ...patch, id });
   },
 
   saveWorkspace: async (workspace) => {
     const next = { ...workspace, updatedAt: nowIso() };
-    await db.workspaces.put(next);
     const exists = get().workspaces.some((w) => w.id === next.id);
     set({
       workspaces: exists
         ? get().workspaces.map((w) => (w.id === next.id ? next : w))
         : [...get().workspaces, next],
     });
+    await workspaceWrites(async () => {
+      const latest = get().workspaces.find((w) => w.id === next.id) ?? next;
+      await db.workspaces.put(latest);
+    });
+  },
+
+  patchWorkspace: async (id, patch) => {
+    const current = get().workspaces.find((w) => w.id === id);
+    if (!current) return;
+    await get().saveWorkspace({ ...current, ...patch, id });
   },
 
   createWorkspace: async (name, templateId) => {
@@ -374,7 +426,9 @@ export const useAgora = create<AgoraState>((set, get) => ({
     await db.agents.put(next);
     const exists = get().agents.some((a) => a.id === next.id);
     set({
-      agents: exists ? get().agents.map((a) => (a.id === next.id ? next : a)) : [...get().agents, next],
+      agents: exists
+        ? get().agents.map((a) => (a.id === next.id ? next : a))
+        : [...get().agents, next],
     });
   },
 
@@ -396,25 +450,34 @@ export const useAgora = create<AgoraState>((set, get) => ({
       version: existing && recordVersion ? existing.version + 1 : prompt.version,
       updatedAt: nowIso(),
     };
-    await db.prompts.put(next);
-    if (recordVersion) {
-      const version: PromptVersion = {
-        id: createId('pvr'),
-        promptId: next.id,
-        version: next.version,
-        title: next.title,
-        body: next.body,
-        createdAt: nowIso(),
-      };
-      await db.promptVersions.put(version);
-      set({ promptVersions: [...get().promptVersions, version] });
-    }
     const exists = Boolean(existing);
     set({
       prompts: exists
         ? get().prompts.map((p) => (p.id === next.id ? next : p))
         : [...get().prompts, next],
     });
+    await promptWrites(async () => {
+      const latest = get().prompts.find((p) => p.id === next.id) ?? next;
+      await db.prompts.put(latest);
+      if (recordVersion) {
+        const version: PromptVersion = {
+          id: createId('pvr'),
+          promptId: latest.id,
+          version: latest.version,
+          title: latest.title,
+          body: latest.body,
+          createdAt: nowIso(),
+        };
+        await db.promptVersions.put(version);
+        set({ promptVersions: [...get().promptVersions, version] });
+      }
+    });
+  },
+
+  patchPrompt: async (id, patch) => {
+    const current = get().prompts.find((p) => p.id === id);
+    if (!current) return;
+    await get().savePrompt({ ...current, ...patch, id }, false);
   },
 
   deletePrompt: async (id) => {
@@ -435,11 +498,22 @@ export const useAgora = create<AgoraState>((set, get) => ({
 
   saveNote: async (note) => {
     const next = { ...note, updatedAt: nowIso() };
-    await db.notes.put(next);
     const exists = get().notes.some((n) => n.id === next.id);
     set({
-      notes: exists ? get().notes.map((n) => (n.id === next.id ? next : n)) : [...get().notes, next],
+      notes: exists
+        ? get().notes.map((n) => (n.id === next.id ? next : n))
+        : [...get().notes, next],
     });
+    await noteWrites(async () => {
+      const latest = get().notes.find((n) => n.id === next.id) ?? next;
+      await db.notes.put(latest);
+    });
+  },
+
+  patchNote: async (id, patch) => {
+    const current = get().notes.find((n) => n.id === id);
+    if (!current) return;
+    await get().saveNote({ ...current, ...patch, id });
   },
 
   deleteNote: async (id) => {
@@ -477,7 +551,9 @@ export const useAgora = create<AgoraState>((set, get) => ({
     await db.tasks.put(next);
     const exists = get().tasks.some((t) => t.id === next.id);
     set({
-      tasks: exists ? get().tasks.map((t) => (t.id === next.id ? next : t)) : [...get().tasks, next],
+      tasks: exists
+        ? get().tasks.map((t) => (t.id === next.id ? next : t))
+        : [...get().tasks, next],
     });
   },
 

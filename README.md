@@ -41,7 +41,7 @@ AGORA_PAGES=1 npm run build
 AGORA_PAGES=1 npx vite preview --base /AGORA/
 ```
 
-The Pages URL, once the founder enables Pages after merge, is `https://mongwoi-labs.github.io/AGORA/`.
+The live Pages URL is `https://mongwoi-labs.github.io/AGORA/`.
 
 ## Scripts
 

@@ -10,7 +10,7 @@ export function WorkspaceDetail({ id }: { id: string }) {
   const agents = useAgora((s) => s.agents);
   const tasks = useAgora((s) => s.tasks);
   const bookmarks = useAgora((s) => s.bookmarks);
-  const saveWorkspace = useAgora((s) => s.saveWorkspace);
+  const patchWorkspace = useAgora((s) => s.patchWorkspace);
   const saveTask = useAgora((s) => s.saveTask);
   const saveBookmark = useAgora((s) => s.saveBookmark);
   const patchSettings = useAgora((s) => s.patchSettings);
@@ -36,7 +36,11 @@ export function WorkspaceDetail({ id }: { id: string }) {
           </h1>
           <p className="muted">{workspace.description}</p>
         </div>
-        <button className="btn" type="button" onClick={() => void patchSettings({ activeWorkspaceId: workspace.id })}>
+        <button
+          className="btn"
+          type="button"
+          onClick={() => void patchSettings({ activeWorkspaceId: workspace.id })}
+        >
           Make active
         </button>
       </header>
@@ -45,7 +49,7 @@ export function WorkspaceDetail({ id }: { id: string }) {
         <input
           value={workspace.icon}
           maxLength={2}
-          onChange={(e) => void saveWorkspace({ ...workspace, icon: e.target.value })}
+          onChange={(e) => void patchWorkspace(workspace.id, { icon: e.target.value })}
         />
       </label>
       <section className="panel">
@@ -59,8 +63,7 @@ export function WorkspaceDetail({ id }: { id: string }) {
                 className="btn"
                 type="button"
                 onClick={() =>
-                  void saveWorkspace({
-                    ...workspace,
+                  void patchWorkspace(workspace.id, {
                     providerIds: on
                       ? workspace.providerIds.filter((pid) => pid !== provider.id)
                       : [...workspace.providerIds, provider.id],
@@ -76,7 +79,14 @@ export function WorkspaceDetail({ id }: { id: string }) {
       </section>
       <section className="panel">
         <h2>Assigned library</h2>
-        <p>Notes: {notes.filter((n) => workspace.noteIds.includes(n.id) || n.workspaceIds.includes(workspace.id)).length}</p>
+        <p>
+          Notes:{' '}
+          {
+            notes.filter(
+              (n) => workspace.noteIds.includes(n.id) || n.workspaceIds.includes(workspace.id),
+            ).length
+          }
+        </p>
         <p>Prompts: {prompts.filter((p) => p.workspaceIds.includes(workspace.id)).length}</p>
         <p>Agents: {agents.filter((a) => a.workspaceIds.includes(workspace.id)).length}</p>
       </section>
@@ -97,7 +107,12 @@ export function WorkspaceDetail({ id }: { id: string }) {
             }).then(() => setTaskTitle(''));
           }}
         >
-          <input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="New task" required />
+          <input
+            value={taskTitle}
+            onChange={(e) => setTaskTitle(e.target.value)}
+            placeholder="New task"
+            required
+          />
           <button className="btn" type="submit">
             Add task
           </button>
@@ -129,7 +144,9 @@ export function WorkspaceDetail({ id }: { id: string }) {
               createdAt: nowIso(),
             })
               .then(() => setBookmark({ title: '', url: 'https://' }))
-              .catch((error: unknown) => toast(error instanceof Error ? error.message : 'Invalid bookmark'));
+              .catch((error: unknown) =>
+                toast(error instanceof Error ? error.message : 'Invalid bookmark'),
+              );
           }}
         >
           <input

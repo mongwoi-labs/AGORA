@@ -2,6 +2,7 @@
   "name": "AGORA",
   "short_name": "AGORA",
   "description": "Local-first universal AI productivity workspace. Beyond Intelligence. Toward Wisdom.",
+  "id": "./",
   "start_url": "./#/home",
   "scope": "./",
   "display": "standalone",

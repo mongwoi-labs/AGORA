@@ -29,14 +29,49 @@ export function CommandPalette() {
 
   const commands = useMemo<Command[]>(() => {
     const base: Command[] = [
-      { id: 'home', label: 'Go to dashboard', hint: 'Navigate', run: () => navigate({ id: 'home' }) },
-      { id: 'providers', label: 'Open providers', hint: 'Navigate', run: () => navigate({ id: 'providers' }) },
-      { id: 'workspaces', label: 'Open workspaces', hint: 'Navigate', run: () => navigate({ id: 'workspaces' }) },
-      { id: 'agents', label: 'Discover agents', hint: 'Navigate', run: () => navigate({ id: 'agents' }) },
-      { id: 'prompts', label: 'Open prompt studio', hint: 'Navigate', run: () => navigate({ id: 'prompts' }) },
+      {
+        id: 'home',
+        label: 'Go to dashboard',
+        hint: 'Navigate',
+        run: () => navigate({ id: 'home' }),
+      },
+      {
+        id: 'providers',
+        label: 'Open providers',
+        hint: 'Navigate',
+        run: () => navigate({ id: 'providers' }),
+      },
+      {
+        id: 'workspaces',
+        label: 'Open workspaces',
+        hint: 'Navigate',
+        run: () => navigate({ id: 'workspaces' }),
+      },
+      {
+        id: 'agents',
+        label: 'Discover agents',
+        hint: 'Navigate',
+        run: () => navigate({ id: 'agents' }),
+      },
+      {
+        id: 'prompts',
+        label: 'Open prompt studio',
+        hint: 'Navigate',
+        run: () => navigate({ id: 'prompts' }),
+      },
       { id: 'notes', label: 'Open notes', hint: 'Navigate', run: () => navigate({ id: 'notes' }) },
-      { id: 'compare', label: 'Open comparison lab', hint: 'Navigate', run: () => navigate({ id: 'compare' }) },
-      { id: 'settings', label: 'Open settings', hint: 'Navigate', run: () => navigate({ id: 'settings' }) },
+      {
+        id: 'compare',
+        label: 'Open comparison lab',
+        hint: 'Navigate',
+        run: () => navigate({ id: 'compare' }),
+      },
+      {
+        id: 'settings',
+        label: 'Open settings',
+        hint: 'Navigate',
+        run: () => navigate({ id: 'settings' }),
+      },
       {
         id: 'note',
         label: 'Create quick note',
@@ -146,6 +181,7 @@ export function CommandPalette() {
         <span className="sr-only">Search commands</span>
         <input
           className="search-input"
+          autoFocus
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);

@@ -11,10 +11,13 @@ test('landing and enter workspace', async ({ page }) => {
 test('command palette opens and navigates', async ({ page }) => {
   await page.goto('./#/home');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-  await page.keyboard.press('Control+K');
+  await page.getByRole('button', { name: 'Command' }).click();
   await expect(page.getByRole('dialog', { name: 'Command center' })).toBeVisible();
-  await page.getByPlaceholder('Search commands, providers, prompts…').fill('providers');
-  await page.getByRole('option', { name: /Open providers/i }).click();
+  const commandSearch = page.getByPlaceholder('Search commands, providers, prompts…');
+  await commandSearch.fill('Open providers');
+  await expect(commandSearch).toHaveValue('Open providers');
+  await expect(page.getByRole('dialog', { name: 'Command center' })).toBeVisible();
+  await commandSearch.press('Enter');
   await expect(page.getByRole('heading', { name: 'Provider registry' })).toBeVisible();
 });
 
@@ -23,8 +26,10 @@ test('create a note and persist after reload', async ({ page }) => {
   await page.getByRole('button', { name: 'New note' }).click();
   await page.getByLabel('Title').fill('Field notes');
   await page.getByLabel('Markdown').fill('A local note.');
+  await expect(page.getByRole('button', { name: /Field notes/ })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: /Field notes/ })).toBeVisible();
+  await expect(page.getByLabel('Markdown')).toHaveValue('A local note.');
 });
 
 test('rejects unsafe custom provider URLs', async ({ page }) => {
@@ -35,10 +40,19 @@ test('rejects unsafe custom provider URLs', async ({ page }) => {
   await expect(page.getByText(/Only https URLs are allowed|URL is not valid/)).toBeVisible();
 });
 
+test('command palette opens with the keyboard shortcut', async ({ page }) => {
+  await page.goto('./#/home');
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.keyboard.press('Control+K');
+  await expect(page.getByRole('dialog', { name: 'Command center' })).toBeVisible();
+});
+
 test('landing has no serious axe violations', async ({ page }) => {
   await page.goto('./');
   const results = await new AxeBuilder({ page }).analyze();
-  const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  const serious = results.violations.filter(
+    (v) => v.impact === 'serious' || v.impact === 'critical',
+  );
   expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
 });
 

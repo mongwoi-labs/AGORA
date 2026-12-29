@@ -1,5 +1,6 @@
 import { useAgora } from '../../app/store';
 import { navigate } from '../../app/router';
+import { SkipLink } from '../../design-system/SkipLink';
 
 export function Landing() {
   const settings = useAgora((s) => s.settings);
@@ -12,9 +13,7 @@ export function Landing() {
 
   return (
     <div className="landing">
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
+      <SkipLink />
       <header className="app-header">
         <a className="brand-lockup" href="#/">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={36} height={36} />
@@ -24,7 +23,7 @@ export function Landing() {
           Enter workspace
         </button>
       </header>
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <section className="hero">
           <div className="colonnade" aria-hidden="true">
             {Array.from({ length: 8 }, (_, i) => (
@@ -48,8 +47,8 @@ export function Landing() {
           </div>
           {!settings?.introSeen ? (
             <p className="muted">
-              First visit: AGORA organizes your work locally. It does not sign in to ChatGPT, Claude,
-              Grok, Gemini, or any other provider.
+              First visit: AGORA organizes your work locally. It does not sign in to ChatGPT,
+              Claude, Grok, Gemini, or any other provider.
             </p>
           ) : null}
         </section>

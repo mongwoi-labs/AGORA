@@ -29,11 +29,9 @@ export function Home() {
     ),
     providers: (
       <section className="panel" key="providers">
-        <h2>Favorite providers</h2>
+        <h2>{providers.some((p) => p.favorite) ? 'Favorite providers' : 'Providers'}</h2>
         <div className="grid-cards">
-          {providers
-            .filter((p) => p.favorite)
-            .concat(providers.filter((p) => !p.favorite))
+          {(providers.some((p) => p.favorite) ? providers.filter((p) => p.favorite) : providers)
             .slice(0, 6)
             .map((provider) => (
               <article className="card" key={provider.id}>

@@ -20,7 +20,7 @@ Local notes, prompts, comparisons, settings, and exported backups.
 
 ## GitHub Pages limits
 
-Pages cannot set custom response headers. AGORA therefore ships a Content-Security-Policy via `<meta http-equiv>`. Meta CSP cannot set `frame-ancestors` in all browsers the same way a header can; `frame-ancestors` is still declared. `style-src 'unsafe-inline'` is required for runtime style attributes used by the UI.
+Pages cannot set custom response headers. AGORA therefore ships a Content-Security-Policy via `<meta http-equiv>`. Meta CSP cannot enforce `frame-ancestors`, so that directive is omitted. `style-src 'unsafe-inline'` is required for runtime style attributes used by the UI.
 
 ## Out of scope
 

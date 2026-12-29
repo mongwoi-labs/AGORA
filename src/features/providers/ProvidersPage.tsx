@@ -6,7 +6,7 @@ import type { ProviderCategory } from '../../domain/types';
 export function ProvidersPage() {
   const providers = useAgora((s) => s.providers);
   const workspaces = useAgora((s) => s.workspaces);
-  const saveProvider = useAgora((s) => s.saveProvider);
+  const patchProvider = useAgora((s) => s.patchProvider);
   const addCustomProvider = useAgora((s) => s.addCustomProvider);
   const deleteCustomProvider = useAgora((s) => s.deleteCustomProvider);
   const requestLeave = useAgora((s) => s.requestLeave);
@@ -51,7 +51,11 @@ export function ProvidersPage() {
           placeholder="Search providers"
           aria-label="Search providers"
         />
-        <select value={category} onChange={(e) => setCategory(e.target.value as typeof category)} aria-label="Category">
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value as typeof category)}
+          aria-label="Category"
+        >
           <option value="all">All categories</option>
           <option value="assistant">Assistant</option>
           <option value="research">Research</option>
@@ -59,7 +63,11 @@ export function ProvidersPage() {
           <option value="hub">Hub</option>
           <option value="custom">Custom</option>
         </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort">
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as typeof sort)}
+          aria-label="Sort"
+        >
           <option value="name">Sort by name</option>
           <option value="category">Sort by category</option>
           <option value="favorite">Favorites first</option>
@@ -76,7 +84,7 @@ export function ProvidersPage() {
               <button
                 className="btn"
                 type="button"
-                onClick={() => void saveProvider({ ...provider, favorite: !provider.favorite })}
+                onClick={() => void patchProvider(provider.id, { favorite: !provider.favorite })}
               >
                 {provider.favorite ? 'Unfavorite' : 'Favorite'}
               </button>
@@ -96,7 +104,7 @@ export function ProvidersPage() {
               <input
                 value={provider.customIcon}
                 maxLength={2}
-                onChange={(e) => void saveProvider({ ...provider, customIcon: e.target.value })}
+                onChange={(e) => void patchProvider(provider.id, { customIcon: e.target.value })}
               />
             </label>
             <label className="field">
@@ -104,8 +112,7 @@ export function ProvidersPage() {
               <select
                 value={provider.workspaceIds[0] ?? ''}
                 onChange={(e) =>
-                  void saveProvider({
-                    ...provider,
+                  void patchProvider(provider.id, {
                     workspaceIds: e.target.value ? [e.target.value] : [],
                   })
                 }
@@ -123,7 +130,11 @@ export function ProvidersPage() {
                 className="btn btn-primary"
                 type="button"
                 onClick={() => {
-                  void touchRecent({ kind: 'provider', targetId: provider.id, label: provider.name });
+                  void touchRecent({
+                    kind: 'provider',
+                    targetId: provider.id,
+                    label: provider.name,
+                  });
                   requestLeave(provider.officialUrl, provider.name);
                 }}
               >
@@ -140,7 +151,11 @@ export function ProvidersPage() {
                 </a>
               ) : null}
               {!provider.builtIn ? (
-                <button className="btn btn-danger" type="button" onClick={() => void deleteCustomProvider(provider.id)}>
+                <button
+                  className="btn btn-danger"
+                  type="button"
+                  onClick={() => void deleteCustomProvider(provider.id)}
+                >
                   Delete
                 </button>
               ) : null}
@@ -160,15 +175,27 @@ export function ProvidersPage() {
           void addCustomProvider(form)
             .then(() => {
               toast('Custom provider added.');
-              setForm({ name: '', officialUrl: 'https://', description: '', privacyUrl: '', docsUrl: '' });
+              setForm({
+                name: '',
+                officialUrl: 'https://',
+                description: '',
+                privacyUrl: '',
+                docsUrl: '',
+              });
             })
-            .catch((error: unknown) => toast(error instanceof Error ? error.message : 'Could not add provider.'));
+            .catch((error: unknown) =>
+              toast(error instanceof Error ? error.message : 'Could not add provider.'),
+            );
         }}
       >
         <h2>Add a custom provider</h2>
         <label className="field">
           Name
-          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+          <input
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            required
+          />
         </label>
         <label className="field">
           Official https URL
@@ -180,15 +207,24 @@ export function ProvidersPage() {
         </label>
         <label className="field">
           Description
-          <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          <textarea
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+          />
         </label>
         <label className="field">
           Privacy URL
-          <input value={form.privacyUrl} onChange={(e) => setForm({ ...form, privacyUrl: e.target.value })} />
+          <input
+            value={form.privacyUrl}
+            onChange={(e) => setForm({ ...form, privacyUrl: e.target.value })}
+          />
         </label>
         <label className="field">
           Docs URL
-          <input value={form.docsUrl} onChange={(e) => setForm({ ...form, docsUrl: e.target.value })} />
+          <input
+            value={form.docsUrl}
+            onChange={(e) => setForm({ ...form, docsUrl: e.target.value })}
+          />
         </label>
         <button className="btn btn-primary" type="submit">
           Save provider

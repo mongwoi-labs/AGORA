@@ -16,10 +16,30 @@ export function SearchDialog() {
 
   const results = useMemo(() => {
     const items = [
-      ...providers.map((p) => ({ id: p.id, label: p.name, kind: 'Provider', go: () => navigate({ id: 'providers' }) })),
-      ...prompts.map((p) => ({ id: p.id, label: p.title, kind: 'Prompt', go: () => navigate({ id: 'prompts' }) })),
-      ...notes.map((n) => ({ id: n.id, label: n.title || 'Untitled note', kind: 'Note', go: () => navigate({ id: 'notes' }) })),
-      ...agents.map((a) => ({ id: a.id, label: a.name, kind: 'Agent', go: () => navigate({ id: 'agents' }) })),
+      ...providers.map((p) => ({
+        id: p.id,
+        label: p.name,
+        kind: 'Provider',
+        go: () => navigate({ id: 'providers' }),
+      })),
+      ...prompts.map((p) => ({
+        id: p.id,
+        label: p.title,
+        kind: 'Prompt',
+        go: () => navigate({ id: 'prompts' }),
+      })),
+      ...notes.map((n) => ({
+        id: n.id,
+        label: n.title || 'Untitled note',
+        kind: 'Note',
+        go: () => navigate({ id: 'notes' }),
+      })),
+      ...agents.map((a) => ({
+        id: a.id,
+        label: a.name,
+        kind: 'Agent',
+        go: () => navigate({ id: 'agents' }),
+      })),
       ...workspaces.map((w) => ({
         id: w.id,
         label: w.name,
@@ -36,6 +56,7 @@ export function SearchDialog() {
     <Dialog title="Universal search" onClose={() => setOpen(false)} wide>
       <input
         className="search-input"
+        autoFocus
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search local providers, prompts, notes, agents, workspaces"

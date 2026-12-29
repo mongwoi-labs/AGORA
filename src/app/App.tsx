@@ -14,6 +14,7 @@ import { SettingsPage } from '../features/settings/SettingsPage';
 import { WorkspaceDetail } from '../features/workspaces/WorkspaceDetail';
 import { WorkspacesPage } from '../features/workspaces/WorkspacesPage';
 import { Dialog } from '../design-system/Dialog';
+import { SkipLink } from '../design-system/SkipLink';
 import { activateWaitingWorker, registerServiceWorker } from '../pwa/register';
 import { openExternal } from '../security/url';
 import { navigate, parseHash } from './router';
@@ -31,7 +32,12 @@ const NAV = [
   ['settings', 'Settings'],
 ] as const;
 
-function applyTheme(theme: 'dark' | 'light' | 'system', accent: string, density: string, motion: boolean) {
+function applyTheme(
+  theme: 'dark' | 'light' | 'system',
+  accent: string,
+  density: string,
+  motion: boolean,
+) {
   const resolved =
     theme === 'system'
       ? window.matchMedia('(prefers-color-scheme: light)').matches
@@ -187,10 +193,12 @@ export function App() {
 
   return (
     <div className={`app-shell ${settings?.sidebarCollapsed ? 'collapsed' : ''}`}>
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      {!online ? <div className="offline-banner">You are offline. Local work continues. Provider sites need a network.</div> : null}
+      <SkipLink />
+      {!online ? (
+        <div className="offline-banner">
+          You are offline. Local work continues. Provider sites need a network.
+        </div>
+      ) : null}
       {updateReg ? (
         <div className="update-banner">
           An update is ready.{' '}
@@ -208,7 +216,12 @@ export function App() {
       ) : null}
       <header className="app-header">
         <a className="brand-lockup" href="#/home">
-          <img src={`${import.meta.env.BASE_URL}brand/logo-mono.svg`} alt="" width={32} height={32} />
+          <img
+            src={`${import.meta.env.BASE_URL}brand/logo-mono.svg`}
+            alt=""
+            width={32}
+            height={32}
+          />
           <strong>AGORA</strong>
         </a>
         <div className="row">
@@ -245,7 +258,7 @@ export function App() {
           </button>
         ))}
       </nav>
-      <main id="main" className="main">
+      <main id="main" className="main" tabIndex={-1}>
         {!settings?.onboardingComplete ? (
           <section className="panel stack" style={{ marginBottom: '1rem' }}>
             <h2>Optional orientation</h2>
@@ -253,7 +266,11 @@ export function App() {
               AGORA keeps work on this device. Open providers through official links. Use Ctrl/Cmd+K
               for the command center.
             </p>
-            <button className="btn btn-primary" type="button" onClick={() => void patchSettings({ onboardingComplete: true })}>
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={() => void patchSettings({ onboardingComplete: true })}
+            >
               Begin
             </button>
           </section>

@@ -16,7 +16,7 @@ AGORA is a single Vite + React + TypeScript application. A monorepo was consider
 
 ## Routing
 
-Hash routing is used so GitHub Pages can serve `/agora/` without a custom server. Example: `/agora/#/notes`.
+Hash routing is used so GitHub Pages can serve `/AGORA/` without a custom server. Example: `/AGORA/#/notes`. The case-sensitive base lives in `site.config.ts`.
 
 ## Data
 

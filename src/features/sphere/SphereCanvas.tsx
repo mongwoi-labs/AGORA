@@ -26,13 +26,18 @@ export function SphereCanvas({
     if (!el) return;
 
     const weak = isWeakDevice();
+    const narrow = window.matchMedia('(max-width: 768px)').matches;
     const reduced = prefersReducedMotion() || !animate;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
     camera.position.set(0, 0.4, 7.2);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: !weak, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, weak ? 1.25 : 1.8));
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !weak && !narrow,
+      alpha: true,
+      powerPreference: narrow || weak ? 'low-power' : 'high-performance',
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, weak || narrow ? 1 : 1.6));
     el.appendChild(renderer.domElement);
 
     const ambient = new THREE.AmbientLight(0xf5f2ea, 0.35);
@@ -43,7 +48,7 @@ export function SphereCanvas({
     scene.add(ambient, key, rim);
 
     const sphere = new THREE.Mesh(
-      new THREE.SphereGeometry(1.35, weak ? 24 : 48, weak ? 24 : 48),
+      new THREE.SphereGeometry(1.35, weak || narrow ? 20 : 48, weak || narrow ? 20 : 48),
       new THREE.MeshStandardMaterial({
         color: 0x171b2c,
         emissive: 0x987aff,
@@ -70,10 +75,10 @@ export function SphereCanvas({
     scene.add(ring2);
 
     const nodes: THREE.Mesh[] = [];
-    const count = Math.min(providers.length, weak ? 10 : 16);
+    const count = Math.min(providers.length, weak || narrow ? 10 : 16);
     for (let i = 0; i < count; i += 1) {
       const node = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 16, 16),
+        new THREE.SphereGeometry(0.12, weak || narrow ? 10 : 16, weak || narrow ? 10 : 16),
         new THREE.MeshStandardMaterial({
           color: 0xf5f2ea,
           emissive: i % 2 === 0 ? 0x987aff : 0xd6b77a,
@@ -109,14 +114,25 @@ export function SphereCanvas({
       });
     }
 
+    let onScreen = true;
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        onScreen = Boolean(entry?.isIntersecting);
+      },
+      { threshold: 0.05 },
+    );
+    visibility.observe(el);
+
     function tick() {
+      raf = requestAnimationFrame(tick);
+      if (!onScreen || document.hidden || document.querySelector('[aria-modal="true"]')) return;
       frame += reduced ? 0 : 0.004;
       sphere.rotation.y = yaw + frame;
       ring.rotation.z = frame * 0.6;
       ring2.rotation.z = -frame * 0.4;
       placeNodes(frame);
       renderer.render(scene, camera);
-      raf = requestAnimationFrame(tick);
+      if (reduced) cancelAnimationFrame(raf);
     }
 
     function onPointerMove(event: PointerEvent) {
@@ -161,6 +177,7 @@ export function SphereCanvas({
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
+      visibility.disconnect();
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);

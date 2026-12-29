@@ -1,11 +1,84 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readdirSync, statSync, writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import { SITE, appBase, pagesEnabled } from './site.config.ts';
 
-const pages = process.env.AGORA_PAGES === '1';
+function siteUrlPlugin(): Plugin {
+  return {
+    name: 'agora-site-urls',
+    transformIndexHtml(html) {
+      return html.replaceAll('%SITE_URL%', SITE.siteUrl);
+    },
+    closeBundle() {
+      if (!pagesEnabled()) return;
+      const dist = resolve(import.meta.dirname, 'dist');
+      writeFileSync(
+        resolve(dist, 'robots.txt'),
+        `User-agent: *\nAllow: /\n\nSitemap: ${SITE.siteUrl}sitemap.xml\n`,
+      );
+      writeFileSync(
+        resolve(dist, 'sitemap.xml'),
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${SITE.siteUrl}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n</urlset>\n`,
+      );
+      writeFileSync(
+        resolve(dist, '404.html'),
+        `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AGORA</title>
+    <script>
+      const base = location.pathname.startsWith('${SITE.pagesBase}') ? '${SITE.pagesBase}' : '/';
+      location.replace(base + location.hash);
+    </script>
+  </head>
+  <body>
+    <p>Redirecting to AGORA…</p>
+  </body>
+</html>
+`,
+      );
+    },
+  };
+}
+
+function walkFiles(dir: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = resolve(dir, entry);
+    if (statSync(full).isDirectory()) files.push(...walkFiles(full));
+    else files.push(full);
+  }
+  return files;
+}
+
+function writePrecacheManifest(dist: string) {
+  const urls = walkFiles(dist)
+    .map((file) => `./${relative(dist, file).replaceAll('\\', '/')}`)
+    .filter(
+      (url) =>
+        url !== './sw.js' &&
+        url !== './precache.json' &&
+        !url.endsWith('.map') &&
+        !url.endsWith('.txt'),
+    );
+  writeFileSync(resolve(dist, 'precache.json'), `${JSON.stringify(urls, null, 2)}\n`);
+}
+
+function precachePlugin(): Plugin {
+  return {
+    name: 'agora-precache',
+    enforce: 'post',
+    closeBundle() {
+      writePrecacheManifest(resolve(import.meta.dirname, 'dist'));
+    },
+  };
+}
 
 export default defineConfig({
-  base: pages ? '/agora/' : '/',
-  plugins: [react()],
+  base: appBase(),
+  plugins: [react(), siteUrlPlugin(), precachePlugin()],
   build: {
     target: 'es2022',
     sourcemap: true,

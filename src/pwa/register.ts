@@ -1,7 +1,7 @@
 export type UpdateHandler = (registration: ServiceWorkerRegistration) => void;
 
 export async function registerServiceWorker(onUpdate: UpdateHandler): Promise<void> {
-  if (!('serviceWorker' in navigator)) return;
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   const swUrl = `${import.meta.env.BASE_URL}sw.js`;
   const registration = await navigator.serviceWorker.register(swUrl, {
     scope: import.meta.env.BASE_URL,

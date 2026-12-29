@@ -16,6 +16,7 @@ export function ProfilesPage() {
   const profiles = useAgora((s) => s.profiles);
   const providers = useAgora((s) => s.providers);
   const saveProfile = useAgora((s) => s.saveProfile);
+  const patchProfile = useAgora((s) => s.patchProfile);
   const patchSettings = useAgora((s) => s.patchSettings);
   const settings = useAgora((s) => s.settings);
 
@@ -54,14 +55,16 @@ export function ProfilesPage() {
             Name
             <input
               value={profile.name}
-              onChange={(e) => void saveProfile({ ...profile, name: e.target.value })}
+              onChange={(e) => void patchProfile(profile.id, { name: e.target.value })}
             />
           </label>
           <label className="field">
             Kind
             <select
               value={profile.kind}
-              onChange={(e) => void saveProfile({ ...profile, kind: e.target.value as ProfileKind })}
+              onChange={(e) =>
+                void patchProfile(profile.id, { kind: e.target.value as ProfileKind })
+              }
             >
               {KINDS.map((kind) => (
                 <option key={kind} value={kind}>
@@ -74,7 +77,7 @@ export function ProfilesPage() {
             Notes
             <textarea
               value={profile.notes}
-              onChange={(e) => void saveProfile({ ...profile, notes: e.target.value })}
+              onChange={(e) => void patchProfile(profile.id, { notes: e.target.value })}
             />
           </label>
           <label className="field">
@@ -82,8 +85,7 @@ export function ProfilesPage() {
             <input
               value={profile.labels.join(', ')}
               onChange={(e) =>
-                void saveProfile({
-                  ...profile,
+                void patchProfile(profile.id, {
                   labels: e.target.value
                     .split(',')
                     .map((s) => s.trim())
@@ -97,8 +99,7 @@ export function ProfilesPage() {
             <input
               value={profile.projectNames.join(', ')}
               onChange={(e) =>
-                void saveProfile({
-                  ...profile,
+                void patchProfile(profile.id, {
                   projectNames: e.target.value
                     .split(',')
                     .map((s) => s.trim())
@@ -116,8 +117,7 @@ export function ProfilesPage() {
                   className="btn"
                   type="button"
                   onClick={() =>
-                    void saveProfile({
-                      ...profile,
+                    void patchProfile(profile.id, {
                       shortcutProviderIds: on
                         ? profile.shortcutProviderIds.filter((id) => id !== provider.id)
                         : [...profile.shortcutProviderIds, provider.id],
