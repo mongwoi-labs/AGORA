@@ -1,0 +1,223 @@
+import { useState } from 'react';
+import { downloadText, readFileText } from '../../app/search';
+import { useAgora } from '../../app/store';
+import { DEFAULT_DASHBOARD } from '../../domain/defaults';
+import { exportEncryptedBackup, exportPlainBackup, importBackupText } from '../../persistence/backup';
+import type { AccentId, Density, ThemeMode } from '../../domain/types';
+
+export function SettingsPage() {
+  const settings = useAgora((s) => s.settings);
+  const workspaces = useAgora((s) => s.workspaces);
+  const patchSettings = useAgora((s) => s.patchSettings);
+  const resetLocalData = useAgora((s) => s.resetLocalData);
+  const hydrate = useAgora((s) => s.hydrate);
+  const toast = useAgora((s) => s.toast);
+  const [password, setPassword] = useState('');
+  const [importPassword, setImportPassword] = useState('');
+
+  if (!settings) return null;
+
+  return (
+    <div className="stack">
+      <header>
+        <h1>Settings</h1>
+        <p className="muted">Personalization stays on this device. Local storage is not encryption.</p>
+      </header>
+      <section className="panel stack">
+        <label className="field">
+          Theme
+          <select
+            value={settings.theme}
+            onChange={(e) => void patchSettings({ theme: e.target.value as ThemeMode })}
+          >
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="system">System</option>
+          </select>
+        </label>
+        <label className="field">
+          Accent
+          <select
+            value={settings.accent}
+            onChange={(e) => void patchSettings({ accent: e.target.value as AccentId })}
+          >
+            <option value="violet">Wisdom Violet</option>
+            <option value="mint">Intellect Mint</option>
+            <option value="gold">Ancient Gold</option>
+          </select>
+        </label>
+        <label className="field">
+          Density
+          <select
+            value={settings.density}
+            onChange={(e) => void patchSettings({ density: e.target.value as Density })}
+          >
+            <option value="comfortable">Comfortable</option>
+            <option value="compact">Compact</option>
+          </select>
+        </label>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={settings.sidebarCollapsed}
+            onChange={(e) => void patchSettings({ sidebarCollapsed: e.target.checked })}
+          />
+          Collapse sidebar
+        </label>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={settings.animations}
+            onChange={(e) => void patchSettings({ animations: e.target.checked })}
+          />
+          Animations
+        </label>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={settings.enable3d}
+            onChange={(e) => void patchSettings({ enable3d: e.target.checked })}
+          />
+          Enable 3D sphere
+        </label>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={settings.pointerLighting}
+            onChange={(e) => void patchSettings({ pointerLighting: e.target.checked })}
+          />
+          Pointer lighting
+        </label>
+        <label className="field">
+          Default workspace
+          <select
+            value={settings.defaultWorkspaceId ?? ''}
+            onChange={(e) => void patchSettings({ defaultWorkspaceId: e.target.value || null })}
+          >
+            {workspaces.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Dashboard order, comma separated
+          <input
+            value={settings.dashboardOrder.join(', ')}
+            onChange={(e) =>
+              void patchSettings({
+                dashboardOrder: e.target.value
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+              })
+            }
+          />
+        </label>
+        <label className="field">
+          Command palette shortcut
+          <input
+            value={settings.shortcuts.commandPalette}
+            onChange={(e) =>
+              void patchSettings({ shortcuts: { ...settings.shortcuts, commandPalette: e.target.value } })
+            }
+          />
+        </label>
+        <button
+          className="btn"
+          type="button"
+          onClick={() =>
+            void patchSettings({
+              theme: 'dark',
+              accent: 'violet',
+              density: 'comfortable',
+              sidebarCollapsed: false,
+              animations: true,
+              enable3d: true,
+              pointerLighting: true,
+              dashboardOrder: [...DEFAULT_DASHBOARD],
+            })
+          }
+        >
+          Reset appearance defaults
+        </button>
+      </section>
+      <section className="panel stack">
+        <h2>Backup and restore</h2>
+        <p>Export a verified JSON backup. Encrypted export uses WebCrypto AES-GCM.</p>
+        <div className="row">
+          <button
+            className="btn"
+            type="button"
+            onClick={() =>
+              void exportPlainBackup().then((text) => downloadText('agora-backup.json', text))
+            }
+          >
+            Export JSON
+          </button>
+        </div>
+        <label className="field">
+          Passphrase for encrypted export
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        <button
+          className="btn"
+          type="button"
+          onClick={() =>
+            void exportEncryptedBackup(password)
+              .then((text) => downloadText('agora-backup.encrypted.json', text))
+              .catch((error: unknown) => toast(error instanceof Error ? error.message : 'Export failed'))
+          }
+        >
+          Export encrypted
+        </button>
+        <label className="field">
+          Passphrase for encrypted import
+          <input
+            type="password"
+            value={importPassword}
+            onChange={(e) => setImportPassword(e.target.value)}
+          />
+        </label>
+        <label className="field">
+          Import backup
+          <input
+            type="file"
+            accept="application/json"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              void readFileText(file)
+                .then((text) => importBackupText(text, importPassword || undefined))
+                .then(() => hydrate())
+                .then(() => toast('Backup restored.'))
+                .catch((error: unknown) =>
+                  toast(error instanceof Error ? error.message : 'Import failed'),
+                );
+            }}
+          />
+        </label>
+        <button
+          className="btn btn-danger"
+          type="button"
+          onClick={() => {
+            if (window.confirm('Delete all local AGORA data on this device?')) {
+              void resetLocalData().then(() => toast('Local data reset.'));
+            }
+          }}
+        >
+          Delete local data
+        </button>
+      </section>
+      <section className="panel">
+        <h2>Install</h2>
+        <p>
+          Use your browser’s install or Add to Home Screen action when it appears. AGORA works
+          offline for the app shell after the first visit. Third-party AI conversations are never
+          cached.
+        </p>
+      </section>
+    </div>
+  );
+}

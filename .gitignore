@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+.lighthouseci
+*.local
+.DS_Store
+.env
+.env.*
+!.env.example
+artifacts/*.zip
+.vite
+*.tsbuildinfo
