@@ -18,11 +18,19 @@ import type {
   VirtualTeam,
   Workspace,
 } from '../domain/types';
-import { db } from '../persistence/db';
+import { parseHash } from './router';
 import { toStorageError } from '../persistence/errors';
-import { ensureSeeded } from '../persistence/seed';
-import { builtInProviders } from '../providers/catalog';
 import { inspectUrl } from '../security/url';
+
+async function getDb() {
+  const mod = await import('../persistence/db');
+  return mod.db;
+}
+
+async function ensureSeeded() {
+  const mod = await import('../persistence/seed');
+  await mod.ensureSeeded();
+}
 
 export interface Toast {
   id: string;
@@ -119,20 +127,20 @@ async function loadAll() {
     comparisons,
     recents,
   ] = await Promise.all([
-    db.settings.get('settings'),
-    db.providers.toArray(),
-    db.profiles.toArray(),
-    db.workspaces.orderBy('order').toArray(),
-    db.agents.toArray(),
-    db.teams.toArray(),
-    db.prompts.toArray(),
-    db.promptVersions.toArray(),
-    db.folders.toArray(),
-    db.notes.toArray(),
-    db.bookmarks.toArray(),
-    db.tasks.toArray(),
-    db.comparisons.toArray(),
-    db.recents.orderBy('at').reverse().toArray(),
+    (await getDb()).settings.get('settings'),
+    (await getDb()).providers.toArray(),
+    (await getDb()).profiles.toArray(),
+    (await getDb()).workspaces.orderBy('order').toArray(),
+    (await getDb()).agents.toArray(),
+    (await getDb()).teams.toArray(),
+    (await getDb()).prompts.toArray(),
+    (await getDb()).promptVersions.toArray(),
+    (await getDb()).folders.toArray(),
+    (await getDb()).notes.toArray(),
+    (await getDb()).bookmarks.toArray(),
+    (await getDb()).tasks.toArray(),
+    (await getDb()).comparisons.toArray(),
+    (await getDb()).recents.orderBy('at').reverse().toArray(),
   ]);
   return {
     settings: settings ?? null,
@@ -173,7 +181,7 @@ const workspaceWrites = createWriteQueue();
 export const useAgora = create<AgoraState>((set, get) => ({
   ready: false,
   error: null,
-  route: { id: 'landing' },
+  route: typeof window === 'undefined' ? { id: 'landing' } : parseHash(),
   settings: null,
   providers: [],
   profiles: [],
@@ -212,7 +220,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
     const current = get().settings;
     if (!current) return;
     const next = { ...current, ...patch, updatedAt: nowIso() };
-    await db.settings.put(next);
+    await (await getDb()).settings.put(next);
     set({ settings: next });
   },
 
@@ -230,12 +238,12 @@ export const useAgora = create<AgoraState>((set, get) => ({
 
   touchRecent: async (item) => {
     const recent: RecentItem = { ...item, id: createId('rec'), at: nowIso() };
-    await db.recents.put(recent);
+    await (await getDb()).recents.put(recent);
     const recents = [recent, ...get().recents].slice(0, 40);
     const extra = recents.slice(40);
     if (get().recents.length >= 40) {
       const stale = get().recents.slice(39);
-      await db.recents.bulkDelete(stale.map((r) => r.id));
+      await (await getDb()).recents.bulkDelete(stale.map((r) => r.id));
     }
     void extra;
     set({ recents: recents.slice(0, 40) });
@@ -250,7 +258,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
     });
     await providerWrites(async () => {
       const latest = get().providers.find((p) => p.id === next.id) ?? next;
-      await db.providers.put(latest);
+      await (await getDb()).providers.put(latest);
     });
   },
 
@@ -294,14 +302,14 @@ export const useAgora = create<AgoraState>((set, get) => ({
       createdAt: stamp,
       updatedAt: stamp,
     };
-    await db.providers.put(provider);
+    await (await getDb()).providers.put(provider);
     set({ providers: [...get().providers, provider] });
   },
 
   deleteCustomProvider: async (id) => {
     const provider = get().providers.find((p) => p.id === id);
     if (!provider || provider.builtIn) throw new Error('Built-in providers cannot be deleted.');
-    await db.providers.delete(id);
+    await (await getDb()).providers.delete(id);
     set({ providers: get().providers.filter((p) => p.id !== id) });
   },
 
@@ -315,7 +323,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
     });
     await profileWrites(async () => {
       const latest = get().profiles.find((p) => p.id === next.id) ?? next;
-      await db.profiles.put(latest);
+      await (await getDb()).profiles.put(latest);
     });
   },
 
@@ -335,7 +343,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
     });
     await workspaceWrites(async () => {
       const latest = get().workspaces.find((w) => w.id === next.id) ?? next;
-      await db.workspaces.put(latest);
+      await (await getDb()).workspaces.put(latest);
     });
   },
 
@@ -366,7 +374,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
       createdAt: stamp,
       updatedAt: stamp,
     };
-    await db.workspaces.put(workspace);
+    await (await getDb()).workspaces.put(workspace);
     set({ workspaces: [...get().workspaces, workspace] });
     return workspace;
   },
@@ -383,7 +391,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
-    await db.workspaces.put(copy);
+    await (await getDb()).workspaces.put(copy);
     set({ workspaces: [...get().workspaces, copy] });
   },
 
@@ -394,7 +402,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   deleteWorkspace: async (id) => {
-    await db.workspaces.delete(id);
+    await (await getDb()).workspaces.delete(id);
     const settings = get().settings;
     set({ workspaces: get().workspaces.filter((w) => w.id !== id) });
     if (settings?.activeWorkspaceId === id) {
@@ -411,7 +419,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
         return item ? { ...item, order, updatedAt: nowIso() } : null;
       })
       .filter((w): w is Workspace => Boolean(w));
-    await db.workspaces.bulkPut(next);
+    await (await getDb()).workspaces.bulkPut(next);
     set({ workspaces: next });
   },
 
@@ -423,7 +431,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
       }
     }
     const next = { ...agent, updatedAt: nowIso() };
-    await db.agents.put(next);
+    await (await getDb()).agents.put(next);
     const exists = get().agents.some((a) => a.id === next.id);
     set({
       agents: exists
@@ -433,13 +441,13 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   deleteAgent: async (id) => {
-    await db.agents.delete(id);
+    await (await getDb()).agents.delete(id);
     set({ agents: get().agents.filter((a) => a.id !== id) });
   },
 
   saveTeam: async (team) => {
     const next = { ...team, updatedAt: nowIso() };
-    await db.teams.put(next);
+    await (await getDb()).teams.put(next);
     set({ teams: get().teams.map((t) => (t.id === next.id ? next : t)) });
   },
 
@@ -458,7 +466,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
     });
     await promptWrites(async () => {
       const latest = get().prompts.find((p) => p.id === next.id) ?? next;
-      await db.prompts.put(latest);
+      await (await getDb()).prompts.put(latest);
       if (recordVersion) {
         const version: PromptVersion = {
           id: createId('pvr'),
@@ -468,7 +476,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
           body: latest.body,
           createdAt: nowIso(),
         };
-        await db.promptVersions.put(version);
+        await (await getDb()).promptVersions.put(version);
         set({ promptVersions: [...get().promptVersions, version] });
       }
     });
@@ -481,13 +489,13 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   deletePrompt: async (id) => {
-    await db.prompts.delete(id);
+    await (await getDb()).prompts.delete(id);
     set({ prompts: get().prompts.filter((p) => p.id !== id) });
   },
 
   saveFolder: async (folder) => {
     const next = { ...folder, updatedAt: nowIso() };
-    await db.folders.put(next);
+    await (await getDb()).folders.put(next);
     const exists = get().folders.some((f) => f.id === next.id);
     set({
       folders: exists
@@ -506,7 +514,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
     });
     await noteWrites(async () => {
       const latest = get().notes.find((n) => n.id === next.id) ?? next;
-      await db.notes.put(latest);
+      await (await getDb()).notes.put(latest);
     });
   },
 
@@ -517,22 +525,22 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   deleteNote: async (id) => {
-    await db.notes.delete(id);
-    await db.drafts.delete(id);
+    await (await getDb()).notes.delete(id);
+    await (await getDb()).drafts.delete(id);
     set({ notes: get().notes.filter((n) => n.id !== id) });
   },
 
   saveDraft: async (noteId, title, body) => {
-    await db.drafts.put({ id: noteId, noteId, title, body, updatedAt: nowIso() });
+    await (await getDb()).drafts.put({ id: noteId, noteId, title, body, updatedAt: nowIso() });
   },
 
   clearDraft: async (noteId) => {
-    await db.drafts.delete(noteId);
+    await (await getDb()).drafts.delete(noteId);
   },
 
   saveBookmark: async (bookmark) => {
     if (!inspectUrl(bookmark.url).ok) throw new Error('Bookmark URL must be https.');
-    await db.bookmarks.put(bookmark);
+    await (await getDb()).bookmarks.put(bookmark);
     const exists = get().bookmarks.some((b) => b.id === bookmark.id);
     set({
       bookmarks: exists
@@ -542,13 +550,13 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   deleteBookmark: async (id) => {
-    await db.bookmarks.delete(id);
+    await (await getDb()).bookmarks.delete(id);
     set({ bookmarks: get().bookmarks.filter((b) => b.id !== id) });
   },
 
   saveTask: async (task) => {
     const next = { ...task, updatedAt: nowIso() };
-    await db.tasks.put(next);
+    await (await getDb()).tasks.put(next);
     const exists = get().tasks.some((t) => t.id === next.id);
     set({
       tasks: exists
@@ -558,13 +566,13 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   deleteTask: async (id) => {
-    await db.tasks.delete(id);
+    await (await getDb()).tasks.delete(id);
     set({ tasks: get().tasks.filter((t) => t.id !== id) });
   },
 
   saveComparison: async (comparison) => {
     const next = { ...comparison, updatedAt: nowIso() };
-    await db.comparisons.put(next);
+    await (await getDb()).comparisons.put(next);
     const exists = get().comparisons.some((c) => c.id === next.id);
     set({
       comparisons: exists
@@ -574,16 +582,15 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   deleteComparison: async (id) => {
-    await db.comparisons.delete(id);
+    await (await getDb()).comparisons.delete(id);
     set({ comparisons: get().comparisons.filter((c) => c.id !== id) });
   },
 
   resetLocalData: async () => {
-    await db.delete();
-    await db.open();
+    await (await getDb()).delete();
+    await (await getDb()).open();
     await ensureSeeded();
     const data = await loadAll();
     set({ ...data });
-    void builtInProviders;
   },
 }));

@@ -63,7 +63,79 @@
         </p>
       </main>
     </noscript>
-    <div id="root"></div>
+    <div id="root">
+      <div class="landing">
+        <a class="skip-link" href="#main">Skip to content</a>
+        <header class="app-header">
+          <a class="brand-lockup" href="#/">
+            <img src="./favicon.svg" alt="" width="36" height="36" />
+            <strong>AGORA</strong>
+          </a>
+          <button class="btn btn-primary" type="button" data-enter-workspace>Enter workspace</button>
+        </header>
+        <main id="main" tabindex="-1">
+          <section class="hero">
+            <div class="colonnade" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <p class="muted">Mongwoi Labs · Open source · Local-first</p>
+            <h1>Beyond Intelligence. Toward Wisdom.</h1>
+            <p style="max-width: 42rem; font-size: 1.15rem">
+              An open universe of intelligence, built for human potential. AGORA is a universal AI
+              productivity workspace for prompts, notes, agents, and multi-provider work — stored on
+              your device, with no required account.
+            </p>
+            <div class="row">
+              <button class="btn btn-primary" type="button" data-enter-workspace>
+                Enter without registration
+              </button>
+              <a class="btn" href="#/about">Read the purpose</a>
+            </div>
+            <p class="muted">
+              First visit: AGORA organizes your work locally. It does not sign in to ChatGPT, Claude,
+              Grok, Gemini, or any other provider.
+            </p>
+          </section>
+          <section class="section stack">
+            <h2>A workspace for human judgment</h2>
+            <div class="grid-cards">
+              <article class="card">
+                <h3>Provider registry</h3>
+                <p>Verified official links, privacy notes, and honest integration limits.</p>
+              </article>
+              <article class="card">
+                <h3>Prompt and notes studios</h3>
+                <p>Markdown, variables, versions, and sanitized previews — all local.</p>
+              </article>
+              <article class="card">
+                <h3>Comparison laboratory</h3>
+                <p>Import responses yourself. AGORA never simulates model output.</p>
+              </article>
+              <article class="card">
+                <h3>The Agora Sphere</h3>
+                <p>An original spatial map with a keyboard alternative and a 2D fallback.</p>
+              </article>
+            </div>
+          </section>
+          <section class="section stack">
+            <h2>Privacy, stated plainly</h2>
+            <p>
+              No telemetry. No trackers. No mandatory account. Local storage is not encryption. When
+              you open a provider, you leave AGORA and that provider’s terms apply.
+            </p>
+            <p><a href="#/privacy">Privacy details</a></p>
+          </section>
+        </main>
+        <footer class="section muted">
+          <p>AGORA · Mongwoi Labs · MIT License</p>
+          <p>
+            Founder: Mongwoiching Marma ·
+            <a href="https://mongwoilabs.me" rel="noopener noreferrer" target="_blank">mongwoilabs.me</a>
+          </p>
+        </footer>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

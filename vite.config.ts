@@ -61,7 +61,11 @@ function writePrecacheManifest(dist: string) {
         url !== './sw.js' &&
         url !== './precache.json' &&
         !url.endsWith('.map') &&
-        !url.endsWith('.txt'),
+        !url.endsWith('.txt') &&
+        !url
+          .replace(/^\.\//, '')
+          .split('/')
+          .some((part) => part.startsWith('.')),
     );
   writeFileSync(resolve(dist, 'precache.json'), `${JSON.stringify(urls, null, 2)}\n`);
 }

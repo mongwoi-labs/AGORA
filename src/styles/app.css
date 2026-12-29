@@ -17,8 +17,7 @@
   gap: var(--space-3);
   padding: 0 var(--space-4);
   border-bottom: var(--border-subtle);
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -56,7 +55,9 @@
   min-height: 2.5rem;
   padding: 0.45rem 0.8rem;
   cursor: pointer;
-  transition: background var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);
+  transition:
+    background var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease);
 }
 
 .nav-btn {
@@ -288,7 +289,11 @@ input[type='radio'] {
 
 .colonnade span {
   border-radius: 999px 999px 0.2rem 0.2rem;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ancient-gold) 55%, transparent), transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ancient-gold) 55%, transparent),
+    transparent
+  );
 }
 
 .section {
@@ -303,7 +308,11 @@ input[type='radio'] {
   overflow: hidden;
   border: var(--border-subtle);
   background:
-    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 42%),
+    radial-gradient(
+      circle at 50% 45%,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 42%
+    ),
     var(--obsidian);
 }
 

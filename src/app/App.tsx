@@ -1,24 +1,54 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AboutPage, PrivacyPage } from '../features/about/AboutPage';
-import { AgentsPage } from '../features/agents/AgentsPage';
-import { CommandPalette } from '../features/command/CommandPalette';
-import { SearchDialog } from '../features/command/SearchDialog';
-import { ComparePage } from '../features/compare/ComparePage';
-import { Home } from '../features/home/Home';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Landing } from '../features/landing/Landing';
-import { NotesPage } from '../features/notes/NotesPage';
-import { ProfilesPage } from '../features/profiles/ProfilesPage';
-import { PromptsPage } from '../features/prompts/PromptsPage';
-import { ProvidersPage } from '../features/providers/ProvidersPage';
-import { SettingsPage } from '../features/settings/SettingsPage';
-import { WorkspaceDetail } from '../features/workspaces/WorkspaceDetail';
-import { WorkspacesPage } from '../features/workspaces/WorkspacesPage';
 import { Dialog } from '../design-system/Dialog';
 import { SkipLink } from '../design-system/SkipLink';
 import { activateWaitingWorker, registerServiceWorker } from '../pwa/register';
 import { openExternal } from '../security/url';
 import { navigate, parseHash } from './router';
 import { useAgora } from './store';
+
+const AboutPage = lazy(() =>
+  import('../features/about/AboutPage').then((mod) => ({ default: mod.AboutPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('../features/about/AboutPage').then((mod) => ({ default: mod.PrivacyPage })),
+);
+const AgentsPage = lazy(() =>
+  import('../features/agents/AgentsPage').then((mod) => ({ default: mod.AgentsPage })),
+);
+const CommandPalette = lazy(() =>
+  import('../features/command/CommandPalette').then((mod) => ({ default: mod.CommandPalette })),
+);
+const SearchDialog = lazy(() =>
+  import('../features/command/SearchDialog').then((mod) => ({ default: mod.SearchDialog })),
+);
+const ComparePage = lazy(() =>
+  import('../features/compare/ComparePage').then((mod) => ({ default: mod.ComparePage })),
+);
+const Home = lazy(() => import('../features/home/Home').then((mod) => ({ default: mod.Home })));
+const NotesPage = lazy(() =>
+  import('../features/notes/NotesPage').then((mod) => ({ default: mod.NotesPage })),
+);
+const ProfilesPage = lazy(() =>
+  import('../features/profiles/ProfilesPage').then((mod) => ({ default: mod.ProfilesPage })),
+);
+const PromptsPage = lazy(() =>
+  import('../features/prompts/PromptsPage').then((mod) => ({ default: mod.PromptsPage })),
+);
+const ProvidersPage = lazy(() =>
+  import('../features/providers/ProvidersPage').then((mod) => ({ default: mod.ProvidersPage })),
+);
+const SettingsPage = lazy(() =>
+  import('../features/settings/SettingsPage').then((mod) => ({ default: mod.SettingsPage })),
+);
+const WorkspaceDetail = lazy(() =>
+  import('../features/workspaces/WorkspaceDetail').then((mod) => ({
+    default: mod.WorkspaceDetail,
+  })),
+);
+const WorkspacesPage = lazy(() =>
+  import('../features/workspaces/WorkspacesPage').then((mod) => ({ default: mod.WorkspacesPage })),
+);
 
 const NAV = [
   ['home', 'Home'],
@@ -50,6 +80,10 @@ function applyTheme(
   document.documentElement.dataset.motion = motion ? 'on' : 'off';
 }
 
+function PageFallback() {
+  return <p className="muted">Loading…</p>;
+}
+
 export function App() {
   const ready = useAgora((s) => s.ready);
   const error = useAgora((s) => s.error);
@@ -58,6 +92,7 @@ export function App() {
   const setRoute = useAgora((s) => s.setRoute);
   const settings = useAgora((s) => s.settings);
   const commandOpen = useAgora((s) => s.commandOpen);
+  const searchOpen = useAgora((s) => s.searchOpen);
   const setCommandOpen = useAgora((s) => s.setCommandOpen);
   const setSearchOpen = useAgora((s) => s.setSearchOpen);
   const leavePrompt = useAgora((s) => s.leavePrompt);
@@ -70,8 +105,9 @@ export function App() {
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
+    if (route.id === 'landing') return;
     void hydrate();
-  }, [hydrate]);
+  }, [hydrate, route.id]);
 
   useEffect(() => {
     const sync = () => setRoute(parseHash());
@@ -153,15 +189,7 @@ export function App() {
     }
   }, [route]);
 
-  if (!ready) {
-    return (
-      <main className="hero">
-        <p>Opening local workspace…</p>
-      </main>
-    );
-  }
-
-  if (error) {
+  if (error && route.id !== 'landing') {
     return (
       <main className="hero">
         <h1>Storage unavailable</h1>
@@ -186,8 +214,18 @@ export function App() {
             Enter workspace
           </button>
         </header>
-        <main className="section">{page}</main>
+        <main className="section">
+          <Suspense fallback={<PageFallback />}>{page}</Suspense>
+        </main>
       </div>
+    );
+  }
+
+  if (!ready) {
+    return (
+      <main className="hero">
+        <p>Opening local workspace…</p>
+      </main>
     );
   }
 
@@ -275,7 +313,7 @@ export function App() {
             </button>
           </section>
         ) : null}
-        {page}
+        <Suspense fallback={<PageFallback />}>{page}</Suspense>
       </main>
       <nav className="mobile-nav" aria-label="Mobile">
         {NAV.slice(0, 5).map(([id, label]) => (
@@ -284,8 +322,16 @@ export function App() {
           </button>
         ))}
       </nav>
-      <CommandPalette />
-      <SearchDialog />
+      {commandOpen ? (
+        <Suspense fallback={null}>
+          <CommandPalette />
+        </Suspense>
+      ) : null}
+      {searchOpen ? (
+        <Suspense fallback={null}>
+          <SearchDialog />
+        </Suspense>
+      ) : null}
       {leavePrompt ? (
         <Dialog title="Leaving AGORA" onClose={clearLeave}>
           <p>

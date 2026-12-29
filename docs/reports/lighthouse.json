@@ -1,19 +1,19 @@
 {
   "url": "http://127.0.0.1:4174/AGORA/",
-  "fetchedAt": "2026-12-29T21:10:21.594Z",
+  "fetchedAt": "2026-12-29T21:54:15.524Z",
   "runtimeError": null,
   "scores": {
-    "performance": 82,
+    "performance": 97,
     "accessibility": 100,
-    "bestPractices": 96,
+    "bestPractices": 100,
     "seo": 100
   },
   "metrics": {
-    "lcp": "2.4 s",
-    "lcpMs": 2423.8136999999997,
+    "lcp": "0.9 s",
+    "lcpMs": 857.35695,
     "cls": 0,
     "inp": null,
     "inpMs": null,
-    "tbt": "640 ms"
+    "tbt": "190 ms"
   }
 }

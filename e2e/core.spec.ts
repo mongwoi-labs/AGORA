@@ -27,8 +27,27 @@ test('create a note and persist after reload', async ({ page }) => {
   await page.getByLabel('Title').fill('Field notes');
   await page.getByLabel('Markdown').fill('A local note.');
   await expect(page.getByRole('button', { name: /Field notes/ })).toBeVisible();
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open('agora');
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        const notes = await new Promise<Array<{ title: string; body: string }>>((resolve, reject) => {
+          const tx = db.transaction('notes', 'readonly');
+          const request = tx.objectStore('notes').getAll();
+          request.onsuccess = () => resolve(request.result as Array<{ title: string; body: string }>);
+          request.onerror = () => reject(request.error);
+        });
+        db.close();
+        return notes.find((note) => note.title === 'Field notes')?.body ?? '';
+      }),
+    )
+    .toBe('A local note.');
   await page.reload();
-  await expect(page.getByRole('button', { name: /Field notes/ })).toBeVisible();
+  await page.getByRole('button', { name: /Field notes/ }).click();
   await expect(page.getByLabel('Markdown')).toHaveValue('A local note.');
 });
 

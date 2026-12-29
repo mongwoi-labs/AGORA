@@ -1,5 +1,6 @@
-const VERSION = 'agora-v1.0.0';
+const VERSION = 'agora-v1.0.1';
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
+const MATCH = { ignoreVary: true };
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -12,7 +13,7 @@ self.addEventListener('install', (event) => {
           if (response.ok) {
             const urls = await response.json();
             if (Array.isArray(urls) && urls.length > 0) {
-              await cache.addAll(urls);
+              await Promise.all(urls.map((url) => cache.add(url).catch(() => undefined)));
             }
           }
         } catch {
@@ -53,14 +54,16 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match('./index.html')),
+          caches
+            .match(request, MATCH)
+            .then((cached) => cached || caches.match('./index.html', MATCH)),
         ),
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, MATCH).then((cached) => {
       const fetched = fetch(request)
         .then((response) => {
           if (response.ok) {
@@ -69,7 +72,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached || caches.match('./index.html'));
+        .catch(() => cached);
       return cached || fetched;
     }),
   );

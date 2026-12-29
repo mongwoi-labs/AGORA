@@ -7,6 +7,8 @@ export function Landing() {
   const patchSettings = useAgora((s) => s.patchSettings);
 
   async function enter() {
+    const state = useAgora.getState();
+    if (!state.ready) await state.hydrate();
     await patchSettings({ introSeen: true });
     navigate({ id: 'home' });
   }
