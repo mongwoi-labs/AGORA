@@ -1,6 +1,6 @@
 {
   "name": "agora",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
   "description": "AGORA — Beyond Intelligence. Toward Wisdom. A local-first universal AI productivity workspace.",
   "license": "MIT",
@@ -28,6 +28,7 @@
     "licenses": "node scripts/license-report.mjs"
   },
   "dependencies": {
+    "@wllama/wllama": "4.1.0",
     "dexie": "^4.4.7",
     "dompurify": "^3.5.2",
     "lucide-react": "^1.96.0",

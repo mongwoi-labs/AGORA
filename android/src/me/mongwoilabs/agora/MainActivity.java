@@ -1,0 +1,392 @@
+package me.mongwoilabs.agora;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.*;
+import android.content.ClipboardManager;
+import android.content.res.Configuration;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.*;
+import android.text.*;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import org.json.*;
+import static me.mongwoilabs.agora.Team.*;
+
+/** Native Android project board. Only the document picker and user-confirmed links leave this app. */
+public final class MainActivity extends Activity {
+    static final int BG=0xFF080A12,PANEL=0xFF121525,SOFT=0xFF1E2234,BORDER=0xFF31354A,
+        INK=0xFFF7F4EF,MUTED=0xFFB6BDD3,VIOLET=0xFFB7A1FF,MINT=0xFF60E3C5,GOLD=0xFFE5BE7A;
+    static final int[] COLORS={VIOLET,MINT,GOLD,0xFF8EBBFF};
+    static final int READ=21,WRITE=22,FULL=-1,AUTO=-2;
+    final ArrayList<Team> teams=new ArrayList<>();
+    int current,second=1;
+    SharedPreferences store;
+    ScrollView scroll;
+    LinearLayout page;
+    String pending;
+    boolean corrupt;
+    final Handler handler=new Handler(Looper.getMainLooper());
+    final Runnable persist=this::save;
+    interface Change {void set(String text);}
+    interface Choice {void select(int position);}
+
+    @Override protected void onCreate(Bundle s){
+        super.onCreate(s);
+        store=getSharedPreferences("boards-v2",MODE_PRIVATE);
+        try {
+            JSONObject state=new JSONObject(store.getString("data","{}"));
+            JSONArray rows=state.optJSONArray("projects");
+            if(rows!=null)for(int i=0;i<rows.length();i++)teams.add(parse(rows.getJSONObject(i)));
+            current=Math.max(0,Math.min(state.optInt("current"),teams.size()-1));
+        } catch(JSONException e){corrupt=true;}
+        if(teams.isEmpty())teams.add(starter("Home"));
+        scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
+        page=column();page.setPadding(dp(18),dp(10),dp(18),dp(44));
+        scroll.addView(page,new ScrollView.LayoutParams(FULL,AUTO));
+        setContentView(scroll);
+        if(Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,w)->{
+            android.graphics.Insets i=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+            v.setPadding(i.left,i.top,i.right,i.bottom);return WindowInsets.CONSUMED;
+        });
+        scroll.setFocusableInTouchMode(true);
+        render();
+        if(corrupt)message("Could not read previous data. Saving is disabled. Export changes before leaving.");
+    }
+    @Override protected void onPause(){save();super.onPause();}
+    @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);render();}
+    @Override public void onBackPressed(){if(board().mode!=0){board().mode=0;render();}else super.onBackPressed();}
+    Team board(){return teams.get(current);}
+    void dirty(){handler.removeCallbacks(persist);handler.postDelayed(persist,350);}
+    void save(){
+        handler.removeCallbacks(persist);
+        if(corrupt)return;
+        try {
+            JSONArray rows=new JSONArray();
+            for(Team t:teams)rows.put(t.export());
+            String json=new JSONObject().put("current",current).put("projects",rows).toString();
+            if(!store.edit().putString("data",json).commit())message("Storage full. Export your work before leaving.");
+        }catch(JSONException|RuntimeException e){message("Could not save. Please export a backup.");}
+    }
+    void message(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
+    int dp(float n){return Math.round(getResources().getDisplayMetrics().density*n);}
+    GradientDrawable panel(int color,int stroke,int radius){
+        GradientDrawable g=new GradientDrawable();
+        g.setColor(color);g.setCornerRadius(dp(radius));if(stroke!=0)g.setStroke(dp(1),stroke);return g;
+    }
+    LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+    LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+    void add(LinearLayout parent,View v,int margin){
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(FULL,AUTO);p.topMargin=dp(margin);parent.addView(v,p);
+    }
+    void cell(LinearLayout parent,View v,float weight,int margin){
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(weight==0?AUTO:0,AUTO,weight);
+        p.leftMargin=dp(margin);parent.addView(v,p);
+    }
+    TextView text(String value,int size,int color,boolean bold){
+        TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(color);
+        if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;
+    }
+    Button action(String name,boolean primary,Runnable task){
+        Button b=new Button(this);b.setAllCaps(false);b.setText(name);b.setTextSize(14);b.setMinWidth(0);b.setMinimumWidth(0);
+        b.setGravity(Gravity.CENTER);b.setMinHeight(dp(46));b.setMinimumHeight(dp(46));
+        b.setTextColor(primary?BG:INK);b.setPadding(dp(10),dp(7),dp(10),dp(7));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x406956EE),panel(primary?VIOLET:SOFT,0,11),null));
+        b.setOnClickListener(v->task.run());return b;
+    }
+    LinearLayout card(int accent){
+        LinearLayout block=column();block.setBackground(panel(PANEL,accent,16));
+        block.setPadding(dp(15),dp(14),dp(15),dp(14));return block;
+    }
+    EditText editor(String value,String hint,int max,int lines,Change change){
+        EditText edit=new EditText(this);
+        edit.setTextColor(INK);edit.setHintTextColor(0xFF969FB8);edit.setTextSize(16);
+        edit.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|
+            (lines>1?InputType.TYPE_TEXT_FLAG_MULTI_LINE:0));
+        edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        edit.setMinLines(Math.min(lines,2));edit.setMaxLines(lines);edit.setGravity(Gravity.TOP|Gravity.START);
+        edit.setHint(hint);edit.setText(value);edit.setContentDescription(hint);
+        edit.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});
+        edit.setBackground(panel(BG,BORDER,10));edit.setPadding(dp(11),dp(11),dp(11),dp(11));
+        edit.setOnTouchListener((v,event)->{
+            if(v.canScrollVertically(1)||v.canScrollVertically(-1))
+                v.getParent().requestDisallowInterceptTouchEvent(event.getActionMasked()!=MotionEvent.ACTION_UP);
+            return false;
+        });
+        edit.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(Editable s){change.set(s.toString());dirty();}
+        });
+        return edit;
+    }
+    void choose(String title,String[] labels,Choice choice){
+        new AlertDialog.Builder(this).setTitle(title).setItems(labels,(d,i)->choice.select(i))
+            .setNegativeButton("Cancel",null).show();
+    }
+    void confirm(String title,String detail,String yes,Runnable task){
+        new AlertDialog.Builder(this).setTitle(title).setMessage(detail).setNegativeButton("Cancel",null)
+            .setPositiveButton(yes,(d,i)->task.run()).show();
+    }
+    void name(String title,String value,Change done){
+        EditText field=editor(value,title,120,1,s->{});
+        new AlertDialog.Builder(this).setTitle(title).setView(field)
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->{
+                String n=field.getText().toString().trim();if(n.isEmpty())message("Give the project a name.");
+                else {done.set(n);render();}
+            }).show();
+    }
+    void render(){
+        Team t=board();
+        page.removeAllViews();
+        LinearLayout bar=row();
+        TextView word=text("AGORA",17,INK,true);word.setLetterSpacing(.16f);
+        cell(bar,word,0,0);cell(bar,text("2.0",13,VIOLET,true),1,7);
+        cell(bar,action("Projects",false,this::projects),0,8);
+        cell(bar,action("More",false,this::tools),0,7);add(page,bar,0);
+        LinearLayout head=row(),titles=column();
+        int count=0;for(Agent a:t.agents)if(a.stage.equals("Done"))count++;
+        TextView stat=text(t.agents.size()+" AGENTS   /   "+count+" DONE",11,MINT,true);
+        stat.setLetterSpacing(.08f);add(titles,stat,0);
+        TextView title=text(t.name,33,INK,false);title.setTypeface(Typeface.SERIF);
+        title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(titles,title,4);
+        cell(head,titles,1,0);head.addView(new Orbit(this),dp(116),dp(78));add(page,head,15);
+        LinearLayout brief=card(BORDER),line=row();
+        cell(line,text("Shared brief",15,INK,true),1,0);cell(line,text(corrupt?"Unsaved":"On device",12,MUTED,false),0,2);
+        add(brief,line,0);
+        add(brief,editor(t.brief,"What should your team accomplish?",50000,5,v->t.brief=v),9);
+        add(page,brief,9);
+        LinearLayout tabs=row();
+        for(int i=0;i<VIEWS.length;i++){
+            int mode=i;
+            Button tab=action(VIEWS[i],i==t.mode,()->{
+                if(mode==3&&t.agents.size()<2){message("Add another agent to compare results.");return;}
+                t.mode=mode;render();
+            });
+            tab.setSelected(i==t.mode);tab.setTextSize(13);tab.setPadding(dp(3),dp(6),dp(3),dp(6));
+            cell(tabs,tab,i==2?1.28f:1,i>0?5:0);
+        }
+        add(page,tabs,16);
+        if(t.mode==1){
+            Agent a=t.agents.get(t.selected);
+            add(page,action("Switch agent  ·  "+a.title(),false,()->pickAgent("Focus on",null,this::focus)),12);
+            add(page,editAgent(a),10);
+        }else if(t.mode==3){
+            if(second>=t.agents.size()||second==t.selected)second=(t.selected+1)%t.agents.size();
+            LinearLayout pair=getResources().getConfiguration().screenWidthDp>=650?row():column();
+            for(int k=0;k<2;k++){
+                int n=k; Agent a=t.agents.get(k==0?t.selected:second);
+                LinearLayout item=card(COLORS[t.agents.indexOf(a)%COLORS.length]);
+                add(item,action(a.title()+"  ·  Change",false,()->pickAgent("Compare",t.agents.get(n==0?second:t.selected),index->{
+                    if(n==0)t.selected=index;else second=index;render();
+                })),0);
+                add(item,text(a.task,14,MUTED,false),10);
+                TextView answer=text(a.answer.isEmpty()?"No response yet":a.answer,16,INK,false);
+                answer.setTextIsSelectable(true);add(item,answer,12);
+                add(item,action("Edit result",false,()->focus(t.agents.indexOf(a))),10);
+                if(pair.getOrientation()==LinearLayout.VERTICAL)add(pair,item,12);else cell(pair,item,1,k*12);
+            }
+            add(page,pair,9);
+        }else{
+            LinearLayout tools=row();
+            cell(tools,text(t.mode==2?"By status":"Your agents",19,INK,true),1,0);
+            cell(tools,action("+  Agent",false,()->newAgent(null)),0,5);add(page,tools,16);
+            if(t.mode==0){
+                LinearLayout cards=null;
+                int columns=getResources().getConfiguration().screenWidthDp>=700?2:1;
+                for(int i=0;i<t.agents.size();i++){
+                    if(i%columns==0){cards=row();add(page,cards,10);}
+                    cell(cards,tile(t.agents.get(i),i),1,i%columns==0?0:10);
+                }
+            }else for(String stage:STATES){
+                int total=0;
+                for(Agent a:t.agents)if(a.stage.equals(stage))total++;
+                add(page,text(stage+"  ·  "+total,16,VIOLET,true),20);
+                for(Agent a:t.agents)if(a.stage.equals(stage))add(page,tile(a,t.agents.indexOf(a)),10);
+            }
+        }
+        add(page,text("Providers open separately. Paste replies into Focus to save them here.",13,MUTED,false),17);
+        scroll.requestFocus();scroll.post(()->scroll.scrollTo(0,0));dirty();
+    }
+    LinearLayout tile(Agent a,int index){
+        int accent=COLORS[index%COLORS.length];
+        LinearLayout block=card(BORDER),head=row(),titles=column(),buttons=row();
+        TextView tag=text(String.format(Locale.ROOT,"%02d",index+1),15,accent,true);
+        tag.setGravity(Gravity.CENTER);tag.setBackground(panel((accent&0xffffff)|0x22000000,0,13));
+        head.addView(tag,dp(44),dp(44));
+        TextView title=text(a.title(),18,INK,true);
+        title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(titles,title,0);
+        add(titles,text(service(a.provider)[1],13,MUTED,false),2);cell(head,titles,1,10);
+        Button status=action(a.stage,false,()->stage(a));status.setTextColor(accent);status.setTextSize(12);
+        status.setContentDescription(a.stage+" · Change status of "+a.title());cell(head,status,0,6);
+        add(block,head,0);
+        TextView summary=text(a.task.trim().isEmpty()?"Set an assignment":a.task,15,INK,false);
+        summary.setMaxLines(3);summary.setEllipsize(TextUtils.TruncateAt.END);add(block,summary,13);
+        if(!a.answer.isEmpty()){
+            TextView response=text(a.answer,14,MUTED,false);response.setMaxLines(3);
+            response.setEllipsize(TextUtils.TruncateAt.END);add(block,response,10);
+        }
+        cell(buttons,action("Edit & reply",false,()->focus(index)),1,0);
+        cell(buttons,action("Copy & open",true,()->openAgent(a)),1,7);
+        add(block,buttons,13);
+        return block;
+    }
+    LinearLayout editAgent(Agent a){
+        LinearLayout panel=card(BORDER),commands=row(),extras=row(),roles=row();
+        add(panel,text("Role",13,MUTED,true),0);
+        add(panel,editor(a.role,"Agent role",160,1,v->a.role=v),6);
+        cell(roles,action(service(a.provider)[1],false,()->provider(a)),1,0);
+        cell(roles,action(a.stage,false,()->stage(a)),1,8);add(panel,roles,10);
+        add(panel,text("Assignment",13,MUTED,true),14);
+        add(panel,editor(a.task,"Instructions",50000,7,v->a.task=v),6);
+        cell(commands,action("Copy",false,()->copy(a.prompt(board().brief))),1,0);
+        cell(commands,action("Copy & open",true,()->openAgent(a)),1.45f,8);add(panel,commands,10);
+        add(panel,text("Result",13,MUTED,true),15);
+        add(panel,editor(a.answer,"Paste a reply or write notes",160000,14,v->a.answer=v),6);
+        cell(extras,action("Hand off",false,()->handoff(a)),1,0);
+        cell(extras,action("Options",false,()->options(a)),1,8);add(panel,extras,10);
+        return panel;
+    }
+    void focus(int i){board().selected=i;board().mode=1;render();}
+    void pickAgent(String prompt, Agent skip, Choice choice){
+        ArrayList<String> labels=new ArrayList<>();
+        ArrayList<Integer> indices=new ArrayList<>();
+        for(Agent a:board().agents)if(a!=skip){
+            labels.add(a.title()+" · "+service(a.provider)[1]);indices.add(board().agents.indexOf(a));
+        }
+        if(labels.isEmpty()){message("Add another agent first.");return;}
+        choose(prompt,labels.toArray(new String[0]),i->choice.select(indices.get(i)));
+    }
+    void stage(Agent a){choose("Task status",STATES,i->{a.stage=STATES[i];render();});}
+    void provider(Agent a){
+        String[] names=new String[SERVICES.length];
+        for(int i=0;i<names.length;i++)names[i]=SERVICES[i][1];
+        choose("Choose a service",names,i->{a.provider=SERVICES[i][0];render();});
+    }
+    void copy(String value){
+        ClipboardManager mgr=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+        ClipData data=ClipData.newPlainText("AGORA",value);
+        PersistableBundle extras=new PersistableBundle();
+        extras.putBoolean("android.content.extra.IS_SENSITIVE",true);
+        data.getDescription().setExtras(extras);
+        mgr.setPrimaryClip(data);if(Build.VERSION.SDK_INT<33)message("Copied to clipboard.");
+    }
+    void open(String address){
+        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(address)).addCategory(Intent.CATEGORY_BROWSABLE));}
+        catch(RuntimeException e){message("No browser is available.");}
+    }
+    void openAgent(Agent a){
+        String[] target=service(a.provider);
+        if(target[2].isEmpty()){provider(a);return;}
+        confirm("Open "+target[1]+"?","Copy the role, brief and assignment to your clipboard and open "+
+            Uri.parse(target[2]).getHost()+" outside AGORA. Review your prompt before pasting it.","Copy & open",()->{
+                copy(a.prompt(board().brief));if(a.stage.equals("Ready"))a.stage=STATES[1];render();open(target[2]);
+            });
+    }
+    void handoff(Agent a){
+        if(a.answer.trim().isEmpty()){message("Enter a result to hand off.");return;}
+        pickAgent("Append result to",a,i->{
+            Agent dest=board().agents.get(i);
+            String task=(dest.task+"\n\nFrom "+a.title()+"\n"+a.answer).trim();
+            if(task.length()>50000){message("The combined assignment exceeds 50,000 characters.");return;}
+            dest.task=task;dest.stage=STATES[0];focus(i);message("Result added to the assignment.");
+        });
+    }
+    void newAgent(Agent source){
+        Team t=board();
+        if(t.agents.size()>=12){message("A board can hold up to 12 agents.");return;}
+        Agent a=source==null?new Agent("Agent "+(t.agents.size()+1),"claude",""):
+            new Agent(source.title(),source.provider,source.task);
+        t.agents.add(a);focus(t.agents.size()-1);
+    }
+    void options(Agent a){
+        Team t=board();
+        choose("Agent options",new String[]{"Duplicate assignment","Move to first","Copy result","Remove agent"},i->{
+            if(i==0)newAgent(a);
+            if(i==1){t.agents.remove(a);t.agents.add(0,a);t.selected=0;t.mode=0;render();}
+            if(i==2){if(a.answer.isEmpty())message("Enter a result first.");else copy(a.answer);}
+            if(i==3){
+                if(t.agents.size()==1){message("Keep at least one agent.");return;}
+                confirm("Remove "+a.title()+"?","This also removes its assignment and reply.","Remove",()->{
+                    t.agents.remove(a);t.selected=0;t.mode=0;render();
+                });
+            }
+        });
+    }
+    void projects(){
+        String[] labels=new String[teams.size()+2];labels[0]="+  New project";labels[1]="Import a board";
+        for(int i=0;i<teams.size();i++)labels[i+2]=(i==current?"✓  ":"")+teams.get(i).name;
+        choose("Projects",labels,i->{
+            if(i==0)name("New project","",n->{teams.add(starter(n));current=teams.size()-1;});
+            else if(i==1)read();
+            else{current=i-2;render();}
+        });
+    }
+    void tools(){
+        Team t=board();
+        choose(t.name,new String[]{"Export board · JSON","Export report · Markdown","Import a board","Rename project",
+            "Open web workspace","About AGORA 2.0","Delete project"},i->{
+            if(i<2)confirm("Export project?","This unencrypted file includes the brief, assignments and all results. Save it somewhere private.","Choose location",()->write(i==0));
+            if(i==2)read();
+            if(i==3)name("Rename project",t.name,n->t.name=n);
+            if(i==4)confirm("Open the web workspace?","The web edition adds local models, prompts and notes. Export JSON here and import it under New project to move your work. Your data stays separate.","Open",()->open("https://mongwoi-labs.github.io/AGORA/"));
+            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.0").setMessage("Beyond Intelligence. Toward Wisdom.\n\nWrite a brief and edit each role. Copy & open prepares an assignment for you to paste into the service. Return here to save a reply, then hand it off or compare it in Split.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT").setPositiveButton("Close",null).show();
+            if(i==6)confirm("Delete "+t.name+"?","All assignments and results in this project will be removed from this device. This cannot be undone.","Delete",()->{
+                teams.remove(current);if(teams.isEmpty())teams.add(starter("Home"));current=0;render();
+            });
+        });
+    }
+    void read(){
+        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*"),READ);}catch(RuntimeException e){message("A document picker is required.");}
+    }
+    void write(boolean json){
+        try{
+            pending=json?board().export().toString(2):board().markdown();
+            Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(json?"application/json":"text/plain")
+                .putExtra(Intent.EXTRA_TITLE,json?"AGORA-board.json":"AGORA-workspace.md");
+            startActivityForResult(intent,WRITE);
+        }catch(JSONException|RuntimeException e){pending=null;message("Could not start export.");}
+    }
+    @Override protected void onActivityResult(int req,int code,Intent data){
+        super.onActivityResult(req,code,data);
+        Uri doc=code==RESULT_OK&&data!=null?data.getData():null;
+        String file=pending;pending=null;
+        if(doc==null||!"content".equals(doc.getScheme()))return;
+        if(req==WRITE&&file==null){message("Export interrupted. Please try again.");return;}
+        new Thread(()->{
+            try{
+                if(req==WRITE){
+                    try(OutputStream out=getContentResolver().openOutputStream(doc,"wt")){
+                        if(out==null)throw new IOException();
+                        out.write(file.getBytes(StandardCharsets.UTF_8));
+                    }
+                    runOnUiThread(()->message("Export saved."));
+                }else if(req==READ){
+                    ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                    try(InputStream in=getContentResolver().openInputStream(doc)){
+                        if(in==null)throw new IOException();
+                        byte[] buf=new byte[8192];int n;
+                        while((n=in.read(buf))>0){if(bytes.size()+n>12*1024*1024)throw new IOException();bytes.write(buf,0,n);}
+                    }
+                    Team item=parse(new JSONObject(bytes.toString("UTF-8")));
+                    runOnUiThread(()->{
+                        if(!isFinishing()&&!isDestroyed())confirm("Import "+item.name+"?",
+                            item.agents.size()+" assignments will be added in a separate project. Review imported text before sharing it.","Import",()->{
+                            teams.add(item);current=teams.size()-1;render();save();
+                        });
+                    });
+                }
+            }catch(Exception|StackOverflowError e){
+                runOnUiThread(()->message(req==READ?"Choose a valid AGORA board JSON up to 12 MB.":"Export failed. Try another location."));
+            }
+        }).start();
+    }
+}

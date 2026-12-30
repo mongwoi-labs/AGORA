@@ -3,8 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('landing and enter workspace', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: /Beyond Intelligence/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Open workspace' }).click();
+  await expect(page.getByRole('heading', { name: 'Agent workspace' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tools' }).click();
+  await page.getByRole('link', { name: 'Dashboard' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 });
 

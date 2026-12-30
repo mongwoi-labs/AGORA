@@ -1,0 +1,146 @@
+const { app, BrowserWindow } = require('electron');
+const fs = require('node:fs');
+const { join } = require('node:path');
+const os = require('node:os');
+const assert = require('node:assert/strict');
+const profile = fs.mkdtempSync(join(os.tmpdir(), 'agora-packaged-'));
+app.setPath('userData', profile);
+const nap = (t) => new Promise((r) => setTimeout(r, t));
+async function until(test, timeout = 15000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (await test()) return;
+    await nap(100);
+  }
+  throw Error('Timeout waiting for ' + test.toString().slice(0, 120));
+}
+app.on('web-contents-created', (_, wc) => {
+  wc.on('console-message', (info) => {
+    if (info.level === 'error' || info.level === 'warning')
+      console.log(info.level, info.message?.slice(0, 200));
+  });
+  wc.on('did-fail-load', (_e, c, d, u) => console.log('load', c, d, u.slice(0, 90)));
+});
+require(process.env.AGORA_ASAR ? join(process.env.AGORA_ASAR, 'main.cjs') : '../app/main.cjs');
+async function exercise() {
+  await app.whenReady();
+  await until(() => BrowserWindow.getAllWindows()[0]?.contentView.children.length);
+  const win = BrowserWindow.getAllWindows()[0];
+  const panes = () => win.contentView.children;
+  const shell = (code) => win.webContents.executeJavaScript(code, true);
+  const main = panes()[0].webContents;
+  const js = (code) => main.executeJavaScript(code, true);
+  await nap(1000);
+  console.log('Workspace', main.getURL(), await js('document.body.innerText.slice(0,170)'));
+  await until(() => js('document.querySelectorAll(".station").length===3'));
+  assert.equal(await js('typeof require'), 'undefined');
+  assert.equal(await js('typeof window.agora'), 'undefined');
+  assert.equal(await js('window.isSecureContext'), true);
+  assert.equal(await js('fetch("/AGORA/main.cjs").then(r=>r.status)'), 404);
+  await js('document.querySelector("button[aria-label*=Export]").click()');
+  let downloaded;
+  main.session.once('will-download', (event, item) => {
+    console.log('download', item.getURL().slice(0, 55), item.getFilename(), event.defaultPrevented);
+    if (!event.defaultPrevented) {
+      const dest = join(profile, 'board.json');
+      item.setSavePath(dest);
+      item.once('done', (_, state) => {
+        downloaded =
+          state === 'completed' &&
+          JSON.parse(fs.readFileSync(dest, 'utf8')).plan.slots.length === 3;
+      });
+    }
+  });
+  await nap(180);
+  await js(
+    '[...document.querySelectorAll("button")].find(b=>b.textContent.includes("restorable JSON")).click()',
+  );
+  await until(() => downloaded === true, 5000);
+  await js('document.querySelector("[aria-label*=Close]").click()');
+  console.log('Export and local asset checks passed');
+  if (process.env.AGORA_TEST_GGUF) {
+    await js('document.querySelector(".engine").click()');
+    await nap(200);
+    main.debugger.attach();
+    try {
+      const { root } = await main.debugger.sendCommand('DOM.getDocument');
+      const { nodeId } = await main.debugger.sendCommand('DOM.querySelector', {
+        nodeId: root.nodeId,
+        selector: 'input[type=file]',
+      });
+      await main.debugger.sendCommand('DOM.setFileInputFiles', {
+        nodeId,
+        files: [process.env.AGORA_TEST_GGUF],
+      });
+    } finally {
+      main.debugger.detach();
+    }
+    await until(() => js('document.body.innerText.includes("Use file on all cards")'));
+    await js(
+      '[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Use file on all cards")).click()',
+    );
+    await nap(200);
+    await js('document.querySelectorAll(".station")[0].querySelector("textarea").focus()');
+    await js('document.activeElement.select()');
+    main.insertText('What is the capital of France? Answer in one word.');
+    await nap(200);
+    await js('document.querySelector(".launch").click()');
+    await until(
+      () =>
+        js(
+          'document.querySelector(".foot select").value==="Done"||!!document.querySelector("[role=alert]")',
+        ),
+      90000,
+    );
+    console.log(
+      'Model result',
+      await js('document.querySelectorAll(".station textarea")[1].value.slice(0,130)'),
+      await js('document.querySelector("[role=alert]")?.textContent'),
+    );
+    assert.equal(await js('document.querySelector(".foot select").value'), 'Done');
+  }
+  await js('document.querySelectorAll(".station a.launch")[0]?.click()');
+  if (panes().length === 1) await shell("window.agora.command('open','muse')");
+  await shell("window.agora.command('open','muse')");
+  await shell("window.agora.command('open','claude')");
+  await until(() => panes().length === 4);
+  const a = panes()[1].webContents,
+    b = panes()[2].webContents;
+  assert.notEqual(a.session, b.session);
+  assert(!a.session.isPersistent() && !b.session.isPersistent());
+  assert(!a.getLastWebPreferences().nodeIntegration && a.getLastWebPreferences().sandbox);
+  await shell("document.querySelector('button[aria-label*=focus]').click()");
+  await nap(200);
+  assert.equal(panes().filter((p) => p.getVisible()).length, 1);
+  await shell("window.agora.command('grid')");
+  assert.equal(panes().filter((p) => p.getVisible()).length, 4);
+  await shell("window.agora.command('open','board')");
+  assert.equal(panes().filter((p) => p.getVisible()).length, 1);
+  await shell("window.agora.command('layout','lead')");
+  await shell("window.agora.command('ratio',60)");
+  assert(panes()[0].getBounds().width > panes()[1].getBounds().width);
+  const checkLayout = () => {
+    const boxes = panes().map((p) => p.getBounds());
+    for (const [i, b] of boxes.entries())
+      for (const other of boxes.slice(i + 1))
+        assert(
+          b.x >= other.x + other.width ||
+            b.y >= other.y + other.height ||
+            other.x >= b.x + b.width ||
+            other.y >= b.y + b.height,
+        );
+  };
+  checkLayout();
+  for (const mode of ['columns', 'grid']) {
+    await shell("window.agora.command('layout','" + mode + "')");
+    checkLayout();
+  }
+  console.log('Passed three native layouts and resizing');
+  console.log('Passed four panels, partition isolation and Focus/Show all');
+}
+exercise()
+  .then(() => app.exit(0))
+  .catch((e) => {
+    console.error(e);
+    app.exit(1);
+  });

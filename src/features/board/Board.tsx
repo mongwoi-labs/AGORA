@@ -1,0 +1,962 @@
+import { useEffect, useState, useMemo, useRef } from 'react';
+import {
+  LayoutGrid,
+  Columns2,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+  MonitorDown,
+  ClipboardPaste,
+  Search,
+  PanelLeft,
+  Columns3,
+  Plus,
+  ArrowUpRight,
+  Copy,
+  Settings2,
+  Ellipsis,
+  Download,
+  Layers,
+  Check,
+  ArrowRight,
+  Play,
+  Square,
+  NotebookPen,
+  Cpu,
+  FolderPlus,
+  GitMerge,
+} from 'lucide-react';
+import { useAgora } from '../../app/store';
+import { Projects, Review, ExportBoard } from './Projects';
+import { Dialog } from '../../design-system/Dialog';
+import { inspectUrl } from '../../security/url';
+import { nowIso, createId } from '../../domain/ids';
+import { agent, model, prompt, read, type Slot, type Plan } from './model';
+import { RunQueue } from './queue';
+import { LocalSetup } from './LocalSetup';
+import { Split } from './Split';
+import { Install } from './Install';
+import { TeamMap } from './TeamMap';
+import './board.css';
+import './studio.css';
+const desktop = location.protocol === 'agora:';
+type Props = { install?: () => void };
+
+const modes = [
+  ['Grid', LayoutGrid],
+  ['Focus', PanelLeft],
+  ['Pipeline', Columns3],
+  ['Split', Columns2],
+] as const;
+const stages = ['Ready', 'In progress', 'Done'] as const;
+function Mark({ i }: { i: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="48"
+      height="48"
+      viewBox="-25 -25 50 50"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.25"
+    >
+      {Array.from({ length: 12 }, (_, j) => (
+        <ellipse
+          key={j}
+          cx={i % 3 === 1 ? 7 : 0}
+          cy={i % 3 === 2 ? 6 : 0}
+          rx={i % 3 === 0 ? 9 : 6}
+          ry={i % 3 === 0 ? 22 : 16}
+          transform={'rotate(' + j * (i % 3 === 0 ? 15 : 20) + ')'}
+        />
+      ))}
+    </svg>
+  );
+}
+export function Board({ install }: Props) {
+  const settings = useAgora((s) => s.settings);
+  const spaces = useAgora((s) => s.workspaces).filter((w) => !w.archived);
+  const current = spaces.find((w) => w.id === settings?.activeWorkspaceId) ?? spaces[0];
+  return (
+    <Desk
+      install={install}
+      key={current?.id ?? 'personal'}
+      space={current?.id ?? ''}
+      spaces={spaces}
+    />
+  );
+}
+function Desk({
+  space,
+  spaces,
+  install,
+}: Props & { space: string; spaces: { id: string; name: string }[] }) {
+  const { providers, agents, toast, saveNote, patchSettings } = useAgora();
+  const key = 'agora:board:1:' + (space || 'personal');
+  const [loaded] = useState(() => read(key));
+  const [plan, set] = useState(loaded.plan);
+  const last = useRef(loaded.raw);
+  const [failed, fail] = useState(
+    loaded.error ? 'Board could not be read. This session is unsaved.' : '',
+  );
+  const [active, select] = useState(plan.slots[0].id);
+  const [menu, show] = useState('');
+  const [available, enable] = useState(false);
+  const [busy, mark] = useState<string[]>([]);
+  const [file, attach] = useState<File>();
+  const [streams, stream] = useState<Record<string, string>>({});
+  const [errors, signalError] = useState<Record<string, string>>({});
+  const pool = useMemo(
+    () => new RunQueue(mark, file && file.size > 256 * 1024 * 1024 ? 1 : 2),
+    [file],
+  );
+  const ready = (s: Slot) => (s.provider === 'gguf' ? !!file : s.provider === 'local' && available);
+
+  const { brief, view, slots } = plan;
+  const results = slots.filter((s) => s.answer.trim()).length;
+  const done = slots.filter((s) => s.stage === 'Done').length;
+  const selected = slots.find((s) => s.id === active) ?? slots[0];
+  const dragged = useRef('');
+  function move(id: string, index: number) {
+    const from = slots.findIndex((s) => s.id === id);
+    if (from < 0 || from === index || index < 0 || index >= slots.length) return;
+    const next = [...slots];
+    next.splice(index, 0, ...next.splice(from, 1));
+    update({ slots: next, pair: undefined });
+    toast('Agent moved to position ' + (index + 1) + '.');
+  }
+  function focusAgent(id: string) {
+    select(id);
+    update({ view: 'Focus' });
+    show('');
+    requestAnimationFrame(() => document.getElementById('role-' + id)?.focus());
+  }
+  const options = [
+    { id: 'muse-web', name: 'Meta Muse', officialUrl: 'https://muse.ai/' },
+    { id: 'manus-web', name: 'Manus', officialUrl: 'https://manus.im/' },
+    ...providers,
+    ...agents
+      .filter((a) => a.link)
+      .map((a) => ({ id: 'profile-' + a.id, name: 'Profile · ' + a.name, officialUrl: a.link })),
+  ];
+  useEffect(() => {
+    void model
+      ?.availability()
+      .then((v) => enable(v === 'available'))
+      .catch(() => {});
+    return () => pool.cancelAll();
+  }, [pool]);
+  useEffect(() => {
+    const warn = () => fail('Another tab changed this board. Export your work before reloading.');
+    function changed(event: StorageEvent) {
+      if (event.key === key && event.newValue !== last.current) warn();
+    }
+    window.addEventListener('storage', changed);
+    function leave(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    if (failed || busy.length) window.addEventListener('beforeunload', leave);
+    return () => {
+      window.removeEventListener('storage', changed);
+      window.removeEventListener('beforeunload', leave);
+    };
+  }, [key, failed, busy.length]);
+  useEffect(() => {
+    if (loaded.error) return;
+    try {
+      const snapshot = JSON.stringify(plan);
+      if (localStorage.getItem(key) !== last.current) {
+        queueMicrotask(() =>
+          fail('Another tab changed this board. Export your work before reloading.'),
+        );
+        return;
+      }
+      if (snapshot !== last.current) localStorage.setItem(key, snapshot);
+      last.current = snapshot;
+      queueMicrotask(() => fail(''));
+    } catch {
+      queueMicrotask(() =>
+        fail('Storage is unavailable or full. Download your board to keep your changes.'),
+      );
+    }
+  }, [plan, key, loaded]);
+  function update(p: Partial<Plan>) {
+    set((old) => ({ ...old, ...p }));
+  }
+  function edit(id: string, p: Partial<Slot>) {
+    set((old) => ({ ...old, slots: old.slots.map((s) => (s.id === id ? { ...s, ...p } : s)) }));
+  }
+  function add(s: Slot) {
+    if (slots.length >= 12)
+      return toast('This workspace has 12 agents. Switch workspaces to add more.');
+    update({
+      slots: [...slots, s],
+      view: view === 'Pipeline' || view === 'Split' || menu === 'review' ? 'Focus' : view,
+    });
+    select(s.id);
+    show('');
+    requestAnimationFrame(() => document.getElementById('role-' + s.id)?.focus());
+  }
+  function run(s: Slot) {
+    if (!ready(s) || !(brief.trim() || s.task.trim())) return;
+    signalError((old) => ({ ...old, [s.id]: '' }));
+    pool.enqueue(s.id, async (signal) => {
+      edit(s.id, { stage: 'In progress' });
+      let session;
+      const preview = (v: string) => stream((old) => ({ ...old, [s.id]: v }));
+      try {
+        const text = prompt(brief, s);
+        let answer = '';
+        if (s.provider === 'gguf' && file) {
+          preview('Loading local model…');
+          const { generate } = await import('./inference');
+          const result = await generate(file, text, signal, preview);
+          answer = result.answer;
+          if (result.limited) toast('Reached the 256-token output limit.');
+        } else if (model) {
+          preview('Running Browser AI…');
+          session = await model.create({ signal });
+          signal.throwIfAborted();
+          answer = await session.prompt(text, { signal });
+        }
+        signal.throwIfAborted();
+        if (!answer.trim()) throw Error('No answer returned.');
+        edit(s.id, { answer, stage: 'Done' });
+      } catch (error) {
+        edit(s.id, { stage: s.stage });
+        if (!signal.aborted) {
+          const message =
+            error instanceof Error && /^(Shorten|No answer|Select an instruct)/.test(error.message)
+              ? error.message
+              : 'Could not run. Try a smaller chat model, a shorter task or another browser.';
+          signalError((old) => ({ ...old, [s.id]: message }));
+        }
+      } finally {
+        preview('');
+        session?.destroy();
+      }
+    });
+  }
+  const local = slots.filter(
+    (s) => ready(s) && (s.task.trim() || brief.trim()) && !s.answer && !busy.includes(s.id),
+  );
+  function card(s: Slot) {
+    const i = slots.indexOf(s),
+      target = options.find((o) => o.id === s.provider),
+      url = inspectUrl(target?.officialUrl ?? '').href;
+    const working = busy.includes(s.id);
+
+    async function copy() {
+      try {
+        await navigator.clipboard.writeText(prompt(brief, s));
+        toast(
+          desktop
+            ? 'Prompt copied. Paste it in the provider panel or browser.'
+            : 'Prompt copied. Paste it in your AI tab.',
+        );
+      } catch {
+        select(s.id);
+        show('copy');
+      }
+    }
+    return (
+      <article
+        key={s.id}
+        className={'station tint' + (i % 4)}
+        onDragOver={(e) => {
+          if (dragged.current) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!dragged.current) return;
+          e.preventDefault();
+          move(dragged.current, i);
+          dragged.current = '';
+        }}
+      >
+        <div className="line">
+          {view === 'Grid' && (
+            <span
+              className="handle"
+              aria-hidden="true"
+              draggable
+              title="Drag to reorder"
+              onDragStart={(e) => {
+                dragged.current = s.id;
+                e.dataTransfer.setData('text/plain', s.id);
+              }}
+              onDragEnd={() => {
+                dragged.current = '';
+              }}
+            >
+              <GripVertical />
+            </span>
+          )}
+          <Mark i={i} />
+          <div className="identity">
+            <input
+              id={'role-' + s.id}
+              aria-label="Agent role"
+              value={s.role}
+              placeholder="Name your agent"
+              maxLength={70}
+              disabled={working}
+              onChange={(e) => edit(s.id, { role: e.target.value })}
+            />
+            <select
+              aria-label="AI service"
+              disabled={working}
+              value={s.provider}
+              onChange={(e) => {
+                edit(s.id, { provider: e.target.value });
+                signalError((old) => ({ ...old, [s.id]: '' }));
+                if (e.target.value === 'gguf' && !file && !busy.length) show('engine');
+              }}
+            >
+              {!target && s.provider !== 'local' && s.provider !== 'gguf' && (
+                <option value={s.provider}>Choose service</option>
+              )}
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+              <option value="gguf">Local GGUF file{file ? ' · ' + file.name : ''}</option>
+              <option value="local" disabled={!available}>
+                Browser AI{available ? '' : ' · unavailable'}
+              </option>
+            </select>
+          </div>
+          <button
+            aria-label={'Options for ' + s.role}
+            disabled={working}
+            onClick={() => {
+              select(s.id);
+              show('agent');
+            }}
+          >
+            <Ellipsis />
+          </button>
+        </div>
+        <label>
+          Assignment
+          <textarea
+            rows={view === 'Focus' ? 5 : 2}
+            disabled={working}
+            value={s.task}
+            placeholder="What should this agent do?"
+            onChange={(e) => edit(s.id, { task: e.target.value })}
+          />
+        </label>
+        <div className="line actions">
+          {s.provider === 'local' || s.provider === 'gguf' ? (
+            working ? (
+              <button onClick={() => pool.stop(s.id)}>
+                <Square />
+                Stop
+              </button>
+            ) : !ready(s) ? (
+              <button className="launch" disabled={busy.length > 0} onClick={() => show('engine')}>
+                Set up local AI
+              </button>
+            ) : (
+              <button
+                className="launch"
+                disabled={!(brief.trim() || s.task.trim())}
+                onClick={() => {
+                  if (!s.answer || confirm('Replace this result?')) void run(s);
+                }}
+              >
+                <Play />
+                Run locally
+              </button>
+            )
+          ) : (
+            <>
+              <button
+                disabled={!brief.trim() && !s.task.trim()}
+                onClick={() => void copy()}
+                aria-label="Copy prompt"
+                title="Copy prompt"
+              >
+                <Copy />
+                Copy
+              </button>
+              {url ? (
+                <a
+                  className="launch"
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={url}
+                  onClick={() => {
+                    if (brief.trim() || s.task.trim()) void copy();
+                    if (s.stage === 'Ready') edit(s.id, { stage: 'In progress' });
+                  }}
+                >
+                  {brief.trim() || s.task.trim() ? 'Copy & open' : 'Open'} <ArrowUpRight />
+                </a>
+              ) : (
+                <span>Choose service</span>
+              )}
+            </>
+          )}
+        </div>
+        <div className="result-box">
+          {!s.answer && !working && (
+            <button
+              className="paste"
+              title="Paste from clipboard"
+              onClick={async () => {
+                const input = document.getElementById(
+                  'reply-' + s.id,
+                ) as HTMLTextAreaElement | null;
+                try {
+                  const answer = await navigator.clipboard.readText();
+                  if (answer.trim() && input?.value === '') edit(s.id, { answer, stage: 'Done' });
+                  else input?.focus();
+                } catch {
+                  input?.focus();
+                  toast('Paste your answer into Result using the keyboard or touch menu.');
+                }
+              }}
+            >
+              <ClipboardPaste /> Paste
+            </button>
+          )}
+          <label>
+            Result
+            <textarea
+              id={'reply-' + s.id}
+              rows={view === 'Split' ? 8 : view === 'Focus' ? 10 : 2}
+              disabled={working}
+              value={working ? streams[s.id] || 'Queued…' : s.answer}
+              placeholder={working ? 'Working locally…' : 'Paste a response or write notes…'}
+              onChange={(e) =>
+                edit(s.id, {
+                  answer: e.target.value,
+                  stage: e.target.value.trim() ? 'Done' : s.stage === 'Done' ? 'Ready' : s.stage,
+                })
+              }
+            />
+          </label>
+        </div>
+        {errors[s.id] && <small role="alert">{errors[s.id]}</small>}
+        <div className="line foot">
+          <select
+            aria-label="Task status"
+            disabled={working}
+            value={s.stage}
+            onChange={(e) => edit(s.id, { stage: e.target.value as Slot['stage'] })}
+          >
+            {stages.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+          {s.answer.trim() && (
+            <>
+              <button
+                title="Save to Notes"
+                aria-label="Save to Notes"
+                onClick={async () => {
+                  const now = nowIso();
+                  try {
+                    await saveNote({
+                      id: createId('note'),
+                      title: s.role + ' · ' + (brief || s.task).slice(0, 50),
+                      body: s.answer,
+                      folderId: null,
+                      tags: ['agent'],
+                      pinned: false,
+                      workspaceIds: space ? [space] : [],
+                      agentIds: [],
+                      promptIds: [],
+                      createdAt: now,
+                      updatedAt: now,
+                    });
+                    toast('Saved to Notes.');
+                  } catch {
+                    toast('Could not save note. Export your board.');
+                  }
+                }}
+              >
+                <NotebookPen />
+              </button>
+              <button
+                onClick={() => {
+                  select(s.id);
+                  show('handoff');
+                }}
+              >
+                Hand off <ArrowRight />
+              </button>
+            </>
+          )}
+        </div>
+      </article>
+    );
+  }
+  return (
+    <div className="desk">
+      <header>
+        <a className="word" href="#/">
+          <img src={import.meta.env.BASE_URL + 'favicon.svg'} width="34" alt="" />
+          AGORA <span className="version">2.0</span>
+        </a>
+        <select
+          aria-label="Workspace"
+          disabled={busy.length > 0}
+          value={space}
+          onChange={(e) => {
+            if (e.target.value === 'new') location.hash = '#/workspaces';
+            else void patchSettings({ activeWorkspaceId: e.target.value });
+          }}
+        >
+          {!space && <option value="">Personal</option>}
+          {spaces.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name}
+            </option>
+          ))}
+          <option value="new">Manage workspaces…</option>
+        </select>
+        <button
+          className="search-button"
+          title="Quick commands"
+          aria-label="Quick commands Ctrl K"
+          onClick={() => useAgora.getState().setCommandOpen(true)}
+        >
+          <Search />
+          <span>Ctrl K</span>
+        </button>
+        {!desktop && (
+          <button
+            className="install-button"
+            title="Install AGORA"
+            aria-label="Install AGORA"
+            onClick={() => show('install')}
+          >
+            <MonitorDown />
+            <span>Install</span>
+          </button>
+        )}
+        <button
+          className="engine"
+          aria-label="Local AI"
+          disabled={busy.length > 0}
+          onClick={() => show('engine')}
+        >
+          <Cpu />
+          <span>Local AI</span>
+        </button>
+        <button disabled={busy.length > 0} onClick={() => show('tools')}>
+          <Settings2 />
+          Tools
+        </button>
+      </header>
+      <main tabIndex={-1} id="main">
+        <div className="workspace-intro">
+          <div className="line title">
+            <div className="work-heading">
+              <small className="overline">
+                <i />
+                {slots.length} {slots.length === 1 ? 'agent' : 'agents'} · {done} complete
+              </small>
+              <h1>Agent workspace</h1>
+            </div>
+            <div className="project-controls">
+              <button
+                className="create-project"
+                disabled={busy.length > 0}
+                onClick={() => show('project')}
+              >
+                <FolderPlus />
+                New project
+              </button>
+              <button
+                className="primary"
+                disabled={slots.length >= 12}
+                onClick={() => add(agent('', 'muse-web'))}
+              >
+                <Plus />
+                Add agent
+              </button>
+            </div>
+          </div>
+          <TeamMap open={() => show('map')} />
+        </div>
+        {failed && (
+          <p role="alert" className="recovery">
+            {failed} <button onClick={() => show('export')}>Export a copy</button>
+          </p>
+        )}
+        <div className="briefbox">
+          <div className="line">
+            <strong>
+              <Layers />
+              Shared brief
+            </strong>
+            <small role="status">
+              {failed ? (
+                'Unsaved · export now'
+              ) : (
+                <>
+                  <Check />
+                  Saved locally
+                </>
+              )}
+            </small>
+          </div>
+          <textarea
+            rows={2}
+            aria-label="Shared brief"
+            disabled={busy.length > 0}
+            value={brief}
+            onChange={(e) => update({ brief: e.target.value })}
+            placeholder="What should your team accomplish? Give all agents the same context…"
+          />
+        </div>
+        <div className="line views">
+          <div>
+            {modes.map(([name, Icon]) => (
+              <button
+                key={name}
+                aria-pressed={view === name}
+                onClick={() => update({ view: name })}
+              >
+                <Icon />
+                {name}
+              </button>
+            ))}
+          </div>
+          {local.length > 0 && (
+            <button className="primary" onClick={() => local.forEach((s) => void run(s))}>
+              Run local ({local.length})
+            </button>
+          )}
+          {results > 0 && (
+            <button className="combine" onClick={() => show('review')}>
+              <GitMerge />
+              Review ({results})
+            </button>
+          )}
+          <button aria-label="Export board" title="Export board" onClick={() => show('export')}>
+            <Download />
+          </button>
+        </div>
+        <div className="guidance">
+          <p className="hint">
+            {slots.every((s) => s.provider === 'gguf' || s.provider === 'local')
+              ? 'Run on this device. Verify model answers before using them.'
+              : desktop
+                ? 'Paste the copied prompt in the provider panel, then paste the reply below. Each panel has a temporary sign-in.'
+                : 'Copy & open a task, paste it in the AI tab, then bring the reply back here. Tabs share sign-in.'}
+          </p>
+          <small>
+            <progress max={slots.length} value={done} aria-label="Team progress" />
+            {done}/{slots.length} done
+          </small>
+        </div>
+        {view === 'Split' ? (
+          <Split plan={plan} update={update} card={card} />
+        ) : view === 'Grid' ? (
+          <>
+            <nav className="jump" aria-label="Jump to agent">
+              {slots.map((s, i) => (
+                <button
+                  key={s.id}
+                  className={'tint' + (i % 4)}
+                  onClick={() => {
+                    const input = document.getElementById('role-' + s.id);
+                    input?.closest('article')?.scrollIntoView({ block: 'start' });
+                    input?.focus({ preventScroll: true });
+                  }}
+                >
+                  <Mark i={i} />
+                  {s.role || 'Untitled'}
+                </button>
+              ))}
+            </nav>
+            <div className="tiles">{slots.map(card)}</div>
+          </>
+        ) : view === 'Focus' ? (
+          <div className="focusgrid">
+            <nav>
+              {slots.map((s, i) => (
+                <button
+                  className={'tint' + (i % 4)}
+                  key={s.id}
+                  aria-pressed={s.id === selected.id}
+                  onClick={() => select(s.id)}
+                >
+                  <Mark i={i} />
+                  {s.role || 'Untitled'}
+                </button>
+              ))}
+            </nav>
+            {card(selected)}
+          </div>
+        ) : (
+          <div className="tiles lanes">
+            {stages.map((stage, n) => (
+              <section
+                key={stage}
+                onDragOver={(e) => {
+                  if (dragged.current) e.preventDefault();
+                }}
+                onDrop={(e) => {
+                  if (!dragged.current || busy.includes(dragged.current)) return;
+                  e.preventDefault();
+                  edit(dragged.current, { stage });
+                  dragged.current = '';
+                  toast('Moved to ' + stage + '.');
+                }}
+              >
+                <h2>
+                  {stage} · {slots.filter((s) => s.stage === stage).length}
+                </h2>
+                {slots
+                  .filter((s) => s.stage === stage)
+                  .map((s) => (
+                    <div
+                      className="ticket"
+                      key={s.id}
+                      draggable={!busy.includes(s.id)}
+                      onDragStart={(e) => {
+                        dragged.current = s.id;
+                        e.dataTransfer.setData('text/plain', s.id);
+                      }}
+                      onDragEnd={() => {
+                        dragged.current = '';
+                      }}
+                    >
+                      <button
+                        onClick={() => {
+                          select(s.id);
+                          update({ view: 'Focus' });
+                        }}
+                      >
+                        {s.role || 'Untitled'}
+                        <ArrowUpRight />
+                      </button>
+                      <p>{s.task || brief || 'No assignment'}</p>
+                      <button
+                        disabled={busy.includes(s.id)}
+                        onClick={() => edit(s.id, { stage: stages[(n + 1) % 3] })}
+                      >
+                        {['Start', 'Complete', 'Reopen'][n]} <ArrowRight />
+                      </button>
+                    </div>
+                  ))}
+              </section>
+            ))}
+          </div>
+        )}
+      </main>
+      {menu === 'map' && (
+        <Dialog title="Team map" onClose={() => show('')}>
+          <div className="kit">
+            <p>Select an agent to focus on its assignment.</p>
+            {slots.map((s, i) => (
+              <button
+                key={s.id}
+                className={'member tint' + (i % 4)}
+                onClick={() => focusAgent(s.id)}
+              >
+                <Mark i={i} />
+                <span>
+                  {s.role || 'Untitled'}
+                  <small>
+                    {options.find((p) => p.id === s.provider)?.name ??
+                      (s.provider === 'gguf'
+                        ? 'Local model'
+                        : s.provider === 'local'
+                          ? 'Browser AI'
+                          : 'Choose service')}
+                  </small>
+                </span>
+                <small>{busy.includes(s.id) ? 'Working' : s.stage}</small>
+                <ArrowRight />
+              </button>
+            ))}
+            <button
+              onClick={() => {
+                void patchSettings({ animations: !useAgora.getState().settings?.animations });
+              }}
+            >
+              {useAgora.getState().settings?.animations ? 'Pause animations' : 'Enable animations'}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {menu === 'install' && (
+        <Dialog title="Install AGORA" onClose={() => show('')}>
+          <Install
+            install={
+              install
+                ? () => {
+                    show('');
+                    install();
+                  }
+                : undefined
+            }
+          />
+        </Dialog>
+      )}
+      {menu === 'engine' && (
+        <Dialog title="Local AI" onClose={() => show('')}>
+          <LocalSetup
+            file={file}
+            attach={attach}
+            native={available}
+            close={() => show('')}
+            enable={(provider) => {
+              update({ slots: slots.map((s) => ({ ...s, provider })) });
+              show('');
+            }}
+          />
+        </Dialog>
+      )}
+      {menu === 'project' && (
+        <Dialog title="New project" onClose={() => show('')}>
+          <Projects close={() => show('')} />
+        </Dialog>
+      )}
+      {menu === 'review' && (
+        <Dialog title="Review results" onClose={() => show('')}>
+          <Review slots={slots} add={add} />
+        </Dialog>
+      )}
+      {menu === 'export' && (
+        <Dialog title="Export board" onClose={() => show('')}>
+          <ExportBoard
+            plan={plan}
+            name={spaces.find((w) => w.id === space)?.name ?? 'Personal'}
+            label={(s) =>
+              s.provider === 'local'
+                ? 'Browser AI'
+                : s.provider === 'gguf'
+                  ? 'Local GGUF'
+                  : (options.find((o) => o.id === s.provider)?.name ?? 'Unknown service')
+            }
+          />
+        </Dialog>
+      )}
+      {['tools', 'handoff', 'agent', 'copy'].includes(menu) && (
+        <Dialog
+          title={
+            menu === 'tools'
+              ? 'Workspace tools'
+              : menu === 'handoff'
+                ? 'Pass result to…'
+                : menu === 'copy'
+                  ? 'Copy manually'
+                  : 'Agent options'
+          }
+          onClose={() => show('')}
+        >
+          {menu === 'tools' ? (
+            <>
+              <div className="toolset">
+                {[
+                  ['workspaces', 'Workspaces'],
+                  ['agents', 'Agent profiles'],
+                  ['notes', 'Notes'],
+                  ['prompts', 'Prompts'],
+                  ['providers', 'AI services'],
+                  ['settings', 'Settings'],
+                  ['home', 'Dashboard'],
+                  ['privacy', 'Privacy'],
+                ].map(([path, label]) => (
+                  <a key={path} href={'#/' + path}>
+                    {label}
+                    <ArrowRight />
+                  </a>
+                ))}
+              </div>
+              <p>
+                Boards are stored unencrypted on this device. Export separately before clearing site
+                data. Local AI supports a compatible on-device browser model or a GGUF chat file you
+                choose.
+              </p>
+            </>
+          ) : menu === 'copy' ? (
+            <textarea
+              readOnly
+              rows={10}
+              onFocus={(e) => e.target.select()}
+              value={prompt(brief, selected)}
+            />
+          ) : menu === 'handoff' ? (
+            <>
+              {slots
+                .filter((s) => s !== selected)
+                .map((s) => (
+                  <button
+                    key={s.id}
+                    disabled={busy.includes(s.id)}
+                    onClick={() => {
+                      edit(s.id, {
+                        task: s.task + '\n\nFrom ' + selected.role + ':\n' + selected.answer,
+                        stage: 'Ready',
+                      });
+                      select(s.id);
+                      update({ view: 'Focus' });
+                      show('');
+                    }}
+                  >
+                    {s.role || 'Untitled'}
+                  </button>
+                ))}
+              <button
+                onClick={() =>
+                  add(agent('Reviewer', 'claude', 'Review this response:\n' + selected.answer))
+                }
+              >
+                New reviewer
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                disabled={slots.length >= 12}
+                onClick={() => add(agent(selected.role + ' 2', selected.provider, selected.task))}
+              >
+                Duplicate agent
+              </button>
+              <button
+                disabled={slots.indexOf(selected) === 0}
+                onClick={() => {
+                  move(selected.id, slots.indexOf(selected) - 1);
+                  show('');
+                }}
+              >
+                <ArrowUp /> Move earlier
+              </button>
+              <button
+                disabled={slots.indexOf(selected) === slots.length - 1}
+                onClick={() => {
+                  move(selected.id, slots.indexOf(selected) + 1);
+                  show('');
+                }}
+              >
+                <ArrowDown /> Move later
+              </button>
+              <button
+                disabled={slots.length === 1}
+                onClick={() => {
+                  if (confirm('Remove this assignment and result?')) {
+                    update({ pair: undefined, slots: slots.filter((s) => s !== selected) });
+                    show('');
+                  }
+                }}
+              >
+                Remove agent
+              </button>
+            </>
+          )}
+        </Dialog>
+      )}
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 export function AboutPage() {
   return (
     <article className="panel stack">
-      <h1>About AGORA</h1>
+      <h1>About AGORA 2.0</h1>
       <p>Beyond Intelligence. Toward Wisdom.</p>
       <p>An open universe of intelligence, built for human potential.</p>
       <p>
@@ -9,13 +9,13 @@ export function AboutPage() {
         organize providers, prompts, notes, agents, and comparisons without requiring an account.
       </p>
       <p>
-        Founder: Mongwoiching Marma. Site:{' '}
-        <a href="https://mongwoilabs.me" target="_blank" rel="noopener noreferrer">
-          mongwoilabs.me
+        Mongwoiching Marma founded{' '}
+        <a href="https://mongwoilabs.me/products/agora/" target="_blank" rel="noopener noreferrer">
+          Mongwoi Labs
         </a>
-        , home of the free TOHKHHUI Learning Hub.
+        to build tools for learning and creative work.
       </p>
-      <p>License: MIT.</p>
+      <p>Released under the MIT license.</p>
     </article>
   );
 }
@@ -26,14 +26,16 @@ export function PrivacyPage() {
       <h1>Privacy</h1>
       <p>AGORA does not require an account, telemetry, or trackers.</p>
       <p>
-        Workspace data is stored in this browser’s IndexedDB. That storage is local, not encrypted,
+        Workspace data is saved in IndexedDB and agent boards in local storage. Both are unencrypted
         and can be read by anyone with access to this browser profile.
       </p>
       <p>
         When you open a provider, you leave AGORA. That provider’s privacy policy and account
         controls apply. AGORA cannot see those conversations.
       </p>
-      <p>No absolute security guarantee is offered. Export backups and keep them yourself.</p>
+      <p>
+        No absolute security guarantee is offered. Export boards separately from Settings backups.
+      </p>
     </article>
   );
 }

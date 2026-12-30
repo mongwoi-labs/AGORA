@@ -1,0 +1,1 @@
+var e=`2.0.0`,t=`2026-12-29`;export{t as n,e as t};

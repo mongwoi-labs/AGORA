@@ -11,7 +11,7 @@ import {
   Menu,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Landing } from '../features/landing/Landing';
+import { Board } from '../features/board/Board';
 import { Dialog } from '../design-system/Dialog';
 import { SkipLink } from '../design-system/SkipLink';
 import { activateWaitingWorker, registerServiceWorker } from '../pwa/register';
@@ -129,7 +129,7 @@ export function App() {
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
-    if (route.id === 'landing' || useAgora.getState().ready) return;
+    if (useAgora.getState().ready) return;
     void hydrate();
   }, [hydrate, route.id]);
 
@@ -231,7 +231,7 @@ export function App() {
     }
   }, [route]);
 
-  if (error && route.id !== 'landing') {
+  if (error) {
     return (
       <main className="hero">
         <h1>Storage unavailable</h1>
@@ -243,8 +243,7 @@ export function App() {
     );
   }
 
-  if (route.id === 'landing' || route.id === 'about' || route.id === 'privacy') {
-    if (route.id === 'landing') return <Landing />;
+  if (route.id === 'about' || route.id === 'privacy') {
     return (
       <div className="landing">
         <header className="app-header">
@@ -252,7 +251,7 @@ export function App() {
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={36} height={36} />
             <strong>AGORA</strong>
           </a>
-          <button className="btn" type="button" onClick={() => navigate({ id: 'home' })}>
+          <button className="btn" type="button" onClick={() => navigate({ id: 'landing' })}>
             Enter workspace
           </button>
         </header>
@@ -274,7 +273,13 @@ export function App() {
   }
 
   return (
-    <div className={`app-shell ${settings?.sidebarCollapsed ? 'collapsed' : ''}`}>
+    <div
+      className={
+        route.id === 'landing'
+          ? 'board-shell'
+          : `app-shell ${settings?.sidebarCollapsed ? 'collapsed' : ''}`
+      }
+    >
       <SkipLink />
       {!online ? (
         <div className="offline-banner">
@@ -300,104 +305,119 @@ export function App() {
           </button>
         </div>
       ) : null}
-      <header className="app-header">
-        <a className="brand-lockup" href="#/home">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={32} height={32} />
-          <strong>AGORA</strong>
-        </a>
-        <div className="row">
-          <button className="btn" type="button" onClick={() => setSearchOpen(true)}>
-            Search
-          </button>
-          <button className="btn" type="button" onClick={() => setCommandOpen(true)}>
-            Command
-          </button>
-          {installEvent ? (
-            <button
-              className="btn"
-              type="button"
-              onClick={() => {
-                void installEvent.prompt();
-                setInstallEvent(null);
-              }}
-            >
-              Install
-            </button>
-          ) : null}
-        </div>
-      </header>
-      <nav className="sidebar" aria-label="Primary">
-        {NAV.map(([id, label]) => {
-          const Icon = icons[id];
-          return (
-            <button
-              key={id}
-              className="nav-btn"
-              aria-label={label}
-              title={label}
-              type="button"
-              aria-current={route.id === id ? 'page' : undefined}
-              onClick={() => navigate({ id })}
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-            </button>
-          );
-        })}
-      </nav>
-      <main id="main" className="main" tabIndex={-1}>
-        {!settings?.onboardingComplete ? (
-          <aside className="row tip">
-            <span>Saved on this device · Use Ctrl / ⌘ K for commands</span>
-            <button
-              className="btn"
-              onClick={() => void patchSettings({ onboardingComplete: true })}
-            >
-              Dismiss
-            </button>
-          </aside>
-        ) : null}
-        <Suspense key={route.id + ':' + route.param} fallback={<PageFallback />}>
-          {page}
-        </Suspense>
-      </main>
-      <nav className="mobile-nav" aria-label="Mobile">
-        {NAV.filter(([id]) => ['home', 'prompts', 'notes', 'compare'].includes(id)).map(
-          ([id, label]) => {
-            const Icon = icons[id];
-            return (
-              <button
-                key={id}
-                aria-current={route.id === id ? 'page' : undefined}
-                onClick={() => navigate({ id })}
-              >
-                <Icon size={19} />
-                {label}
+      {route.id === 'landing' ? (
+        <Board
+          install={
+            installEvent
+              ? () => {
+                  void installEvent.prompt();
+                  setInstallEvent(null);
+                }
+              : undefined
+          }
+        />
+      ) : (
+        <>
+          <header className="app-header">
+            <a className="brand-lockup" href="#/" aria-label="AGORA · Back to agent workspace">
+              <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={32} height={32} />
+              <strong>AGORA</strong>
+            </a>
+            <div className="row">
+              <button className="btn" type="button" onClick={() => setSearchOpen(true)}>
+                Search
               </button>
-            );
-          },
-        )}
-        <button onClick={() => setMore(true)}>
-          <Menu size={19} />
-          More
-        </button>
-      </nav>
-      {more ? (
-        <Dialog title="Navigation" onClose={() => setMore(false)}>
-          {NAV.map(([id, label]) => (
-            <button
-              key={id}
-              className="nav-btn"
-              onClick={() => {
-                setMore(false);
-                navigate({ id });
-              }}
-            >
-              {label}
+              <button className="btn" type="button" onClick={() => setCommandOpen(true)}>
+                Command
+              </button>
+              {installEvent ? (
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => {
+                    void installEvent.prompt();
+                    setInstallEvent(null);
+                  }}
+                >
+                  Install
+                </button>
+              ) : null}
+            </div>
+          </header>
+          <nav className="sidebar" aria-label="Primary">
+            {NAV.map(([id, label]) => {
+              const Icon = icons[id];
+              return (
+                <button
+                  key={id}
+                  className="nav-btn"
+                  aria-label={label}
+                  title={label}
+                  type="button"
+                  aria-current={route.id === id ? 'page' : undefined}
+                  onClick={() => navigate({ id })}
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+          <main id="main" className="main" tabIndex={-1}>
+            {!settings?.onboardingComplete ? (
+              <aside className="row tip">
+                <span>Saved on this device · Use Ctrl / ⌘ K for commands</span>
+                <button
+                  className="btn"
+                  onClick={() => void patchSettings({ onboardingComplete: true })}
+                >
+                  Dismiss
+                </button>
+              </aside>
+            ) : null}
+            <Suspense key={route.id + ':' + route.param} fallback={<PageFallback />}>
+              {page}
+            </Suspense>
+          </main>
+          <nav className="mobile-nav" aria-label="Mobile">
+            {NAV.filter(([id]) => ['home', 'prompts', 'notes', 'compare'].includes(id)).map(
+              ([id, label]) => {
+                const Icon = icons[id];
+                return (
+                  <button
+                    key={id}
+                    aria-current={route.id === id ? 'page' : undefined}
+                    onClick={() => navigate({ id })}
+                  >
+                    <Icon size={19} />
+                    {label}
+                  </button>
+                );
+              },
+            )}
+            <button onClick={() => setMore(true)}>
+              <Menu size={19} />
+              More
             </button>
-          ))}
-        </Dialog>
-      ) : null}
+          </nav>
+          {more ? (
+            <Dialog title="Navigation" onClose={() => setMore(false)}>
+              {NAV.map(([id, label]) => (
+                <button
+                  key={id}
+                  className="nav-btn"
+                  onClick={() => {
+                    setMore(false);
+                    navigate({ id });
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </Dialog>
+          ) : null}
+        </>
+      )}
       {commandOpen ? (
         <Suspense fallback={null}>
           <CommandPalette />

@@ -12,3 +12,11 @@ test-results
 artifacts/*.zip
 .vite
 *.tsbuildinfo
+*.gguf
+*.p12
+*.pem
+*.keystore
+*.jks
+*.apk
+
+!downloads/AGORA-2.0.0-Android.apk

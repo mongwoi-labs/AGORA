@@ -1,0 +1,82 @@
+name: AGORA 2.0 distributions
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/release-2.0.0.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agora-release-2
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'mongwoi-labs/AGORA' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify workspace and signed Android asset
+        run: |
+          test "$(node -p 'require("./package.json").version')" = 2.0.0
+          sha256sum -c desktop/release-2.0.0.txt
+          npm ci
+          npm run lint
+          npm test
+          AGORA_PAGES=1 npm run build
+          mkdir bundle
+          cp downloads/AGORA-2.0.0-Android.apk bundle/
+          (cd dist && zip -q -r ../bundle/AGORA-2.0.0-Web.zip .)
+      - name: Package standalone desktop apps from checked inputs
+        working-directory: desktop
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y nsis 7zip
+          npm ci --ignore-scripts
+          npm run stage
+          export ELECTRON_ZIPS="$RUNNER_TEMP"
+          for target in win32-x64 darwin-arm64 darwin-x64; do
+            f="electron-v45.8.3-$target.zip"
+            curl --fail --retry 3 -L "https://github.com/electron/electron/releases/download/v45.8.3/$f" -o "$RUNNER_TEMP/$f"
+          done
+          node scripts/package.mjs win32 x64
+          node scripts/windows.mjs
+          SEVENZIP="$(command -v 7zz || command -v 7z)" python3 tests/check-installer.py
+          node scripts/package.mjs darwin arm64
+          node scripts/package.mjs darwin x64
+          name=apple-codesign-0.29.0-x86_64-unknown-linux-musl
+          curl --fail --retry 3 -L "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/$name.tar.gz" -o "$RUNNER_TEMP/tool.tar.gz"
+          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  $RUNNER_TEMP/tool.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/tool.tar.gz" -C "$RUNNER_TEMP"
+          RCODESIGN="$RUNNER_TEMP/$name/rcodesign" bash scripts/mac.sh
+          python3 tests/check-archives.py
+          cp out/*.exe out/*.zip ../bundle/
+          (cd ../bundle && sha256sum AGORA-* >SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AGORA-installers
+          path: bundle
+          retention-days: 1
+          compression-level: 0
+  publish:
+    runs-on: ubuntu-24.04
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AGORA-installers
+          path: bundle
+      - name: Publish the verified files together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd bundle && sha256sum -c SHA256SUMS.txt)
+          gh release create v2.0.0 bundle/* --target "$GITHUB_SHA" --title 'AGORA 2.0' --notes 'Four workspace layouts, local model runs and project handoffs. Browser workspace at https://mongwoi-labs.github.io/AGORA/ . The developer-signed native Android APK includes offline project boards, manual handoffs and JSON interchange. Local inference is available on web and desktop. Desktop packages are for evaluation. Windows is unsigned. The Mac archives have ad hoc signatures and no Apple notarization. Your OS may prevent opening them. Use the web version when blocked. External providers require their own accounts and manual submission. No AI model is bundled.'
