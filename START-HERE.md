@@ -6,6 +6,18 @@
 
 Open [AGORA](https://mongwoi-labs.github.io/AGORA/) without registration, or see [platform downloads](https://mongwoilabs.me/products/agora/). Tap the sphere to find a team member. In desktop, use the top toolbar to open up to four panels and choose a layout. Click the diamond to make a panel the main view. Closing a provider panel ends its local session. A provider task may continue on the service. On Android, provider links open externally after confirmation.
 
+## Android
+
+Download the APK on the Mongwoi Labs product page. Open it from Downloads and install it if your device permits direct installation. Keep Play Protect enabled. Use the web app if Android blocks the installation.
+
+1. Open Home and write your shared brief. Use Projects to start another board.
+2. Tap Edit & reply to change the role, provider and assignment. You can reuse a service on several cards.
+3. Choose Copy & open and confirm the destination. Paste and submit the prompt in the provider’s own interface. Return to Focus and paste the reply into Result.
+4. Hand off appends the response to another assignment. View work by status in Pipeline or compare two answers in Split.
+5. In More, export a JSON backup or Markdown report. To continue on the web, import the JSON under New project. Projects are saved separately on each device.
+
+The native app keeps the board offline and opens provider sites externally. Use web or desktop for local inference and the extended workspace tools.
+
 ## Optional local web preview from source
 
 1. Extract the entire ZIP. Keep its folders together.

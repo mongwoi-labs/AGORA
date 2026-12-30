@@ -1,4 +1,4 @@
-import{C as e,S as t}from"./index-BX24ajfK.js";var n=[{title:`Design a maintainable module`,category:`Software engineering`,tags:[`architecture`,`review`],body:`You are a careful software architect. Help me design {{module_name}} for {{product}}.
+import{C as e,S as t}from"./index-GMSUygOo.js";var n=[{title:`Design a maintainable module`,category:`Software engineering`,tags:[`architecture`,`review`],body:`You are a careful software architect. Help me design {{module_name}} for {{product}}.
 
 Constraints:
 - Prefer simple boundaries

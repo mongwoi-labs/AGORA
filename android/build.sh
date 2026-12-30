@@ -1,20 +1,17 @@
 #!/usr/bin/env bash
-# Build from a verified AGORA_PAGES=1 production export. No signing material in the source tree.
+# Build the offline, native Android board using Android SDK 35. No signing material in the source tree.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?Set ANDROID_JAR to platforms/android-35/android.jar}"
 : "${AGORA_KEYSTORE:?Set AGORA_KEYSTORE to your signing keystore path}"
 : "${AGORA_PASS_FILE:?Set AGORA_PASS_FILE to a private password file}"
-test -f ../dist/index.html
-grep -q 'src="/AGORA/assets/' ../dist/index.html
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
-mkdir -p "$out"/{classes,dex,package/AGORA,res/drawable-nodpi} out
-cp -R ../dist/. "$out/package/AGORA/"
+mkdir -p "$out"/{classes,dex,res/drawable-nodpi} out
 cp -R res/. "$out/res/"
-cp ../dist/icons/icon-512-maskable.png "$out/res/drawable-nodpi/agora.png"
+cp ../public/icons/icon-512-maskable.png "$out/res/drawable-nodpi/agora.png"
 aapt2 compile --dir "$out/res" -o "$out/res.zip"
-aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A "$out/package" -o "$out/base.apk" "$out/res.zip"
+aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -o "$out/base.apk" "$out/res.zip"
 if command -v javac >/dev/null; then compiler=(javac); else compiler=(java com.sun.tools.javac.Main);fi
 "${compiler[@]}" -source 8 -target 8 -bootclasspath "$(dirname "$(command -v d8)")/core-lambda-stubs.jar:$ANDROID_JAR" -d "$out/classes" src/me/mongwoilabs/agora/*.java
 d8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out"/classes/me/mongwoilabs/agora/*.class

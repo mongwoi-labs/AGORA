@@ -16,7 +16,7 @@ AGORA is a local-first, open-source AI workspace by Mongwoi Labs. Write one brie
 
 ## Choose an edition
 
-The web workspace installs as a progressive web app on supported browsers. The developer-signed Android APK bundles the workspace and opens external providers through Android. The desktop edition adds up to four panels including the workspace, with independent temporary browser sessions. Desktop installers are evaluation builds. Windows is unsigned and macOS has ad hoc signatures without notarization. Leave system protections enabled and use the web edition if blocked.
+The web workspace installs as a progressive web app on supported browsers. The native Android APK lets you manage projects, edit assignments, compare replies and hand work to another agent offline. External services open separately. Use the web or desktop edition for local inference, prompts and notes. The desktop edition adds up to four panels including the workspace, with independent temporary browser sessions. Desktop installers are evaluation builds. Windows is unsigned and macOS has ad hoc signatures without notarization. Leave system protections enabled and use the web edition if blocked.
 
 AGORA does not control provider websites, automatically submit tasks to external agents, pool accounts, bypass usage limits or include commercial model access. Sign-in support varies. See [Privacy](PRIVACY.md).
 

@@ -29,4 +29,4 @@ Browser storage, device access, and exported files remain the user’s responsib
 
 ## Installed editions
 
-The Android APK embeds local resources, uses the system picker for import and export, and opens third-party services in the phone’s browser. AGORA does not request network permission in the APK. Clipboard actions rely on system permissions. The desktop app creates a separate temporary session for each website. Providers process your activity inside their own panels. Closing AGORA does not delete remote data or cancel remote jobs.
+The Android APK keeps project boards in private app preferences without additional encryption, uses the system picker for import and export, and opens third-party services in the phone’s browser. AGORA does not request network permission in the APK. Clipboard actions rely on system permissions. The desktop app creates a separate temporary session for each website. Providers process your activity inside their own panels. Closing AGORA does not delete remote data or cancel remote jobs.

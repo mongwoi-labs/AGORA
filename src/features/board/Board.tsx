@@ -40,7 +40,6 @@ import { TeamMap } from './TeamMap';
 import './board.css';
 import './studio.css';
 const desktop = location.protocol === 'agora:';
-const android = location.hostname === 'appassets.androidplatform.net';
 type Props = { install?: () => void };
 
 const modes = [
@@ -530,7 +529,7 @@ function Desk({
           <Search />
           <span>Ctrl K</span>
         </button>
-        {!desktop && !android && (
+        {!desktop && (
           <button
             className="install-button"
             title="Install AGORA"
