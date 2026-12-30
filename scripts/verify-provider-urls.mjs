@@ -1,5 +1,6 @@
 const urls = [
   'https://chatgpt.com',
+  'https://chatgpt.com/dots/start',
   'https://chatgpt.com/gpts',
   'https://claude.ai',
   'https://claude.ai/projects',

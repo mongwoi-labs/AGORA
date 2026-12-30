@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -7,8 +9,18 @@ import { SITE, appBase, pagesEnabled } from './site.config.ts';
 function siteUrlPlugin(): Plugin {
   return {
     name: 'agora-site-urls',
-    transformIndexHtml(html) {
-      return html.replaceAll('%SITE_URL%', SITE.siteUrl);
+    transformIndexHtml: {
+      order: 'pre',
+      handler() {
+        const html = readFileSync(resolve(import.meta.dirname, 'index.source.html'), 'utf8');
+        return html
+          .replace(
+            '<!--AGORA_ENTRY-->',
+            readFileSync(resolve(import.meta.dirname, 'src/features/landing/entry.html'), 'utf8'),
+          )
+          .replace('src="./favicon.svg"', 'src="/favicon.svg"')
+          .replaceAll('%SITE_URL%', SITE.siteUrl);
+      },
     },
     closeBundle() {
       if (!pagesEnabled()) return;
@@ -67,6 +79,14 @@ function writePrecacheManifest(dist: string) {
           .split('/')
           .some((part) => part.startsWith('.')),
     );
+  const worker = resolve(dist, 'sw.js');
+  const hash = createHash('sha256');
+  for (const url of urls.sort()) hash.update(url).update(readFileSync(resolve(dist, url)));
+  const template = readFileSync(resolve(import.meta.dirname, 'public/sw.js'), 'utf8');
+  writeFileSync(
+    worker,
+    template.replace('__BUILD__', hash.update(template).digest('hex').slice(0, 20)),
+  );
   writeFileSync(resolve(dist, 'precache.json'), `${JSON.stringify(urls, null, 2)}\n`);
 }
 
@@ -85,7 +105,7 @@ export default defineConfig({
   plugins: [react(), siteUrlPlugin(), precachePlugin()],
   build: {
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: false,
     cssCodeSplit: true,
     rollupOptions: {
       output: {

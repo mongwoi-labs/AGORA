@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mongwoi-labs.github.io/AGORA/sitemap.xml

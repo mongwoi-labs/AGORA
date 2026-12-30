@@ -27,6 +27,25 @@ const seeds: CatalogSeed[] = [
     verificationNotes: 'HTTP 200 on 2026-12-29.',
   },
   {
+    id: 'openai-dots',
+    name: 'OpenAI Dots',
+    officialUrl: 'https://chatgpt.com/dots/start',
+    description: 'Open the official ChatGPT starting point for a personal dot.',
+    category: 'assistant',
+    accessMethods: ['official-web', 'browser-profile'],
+    authRequirements:
+      'Sign in through ChatGPT. Eligibility depends on plan and organization settings.',
+    integrationStatus: 'official-link',
+    limitations: [
+      'Local profiles store your own references. AGORA cannot read, direct or synchronize dots.',
+    ],
+    privacyUrl: 'https://openai.com/policies/privacy-policy',
+    docsUrl: 'https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/',
+    lastVerified: '2026-12-30',
+    verificationNotes:
+      'Destination checked via the Meet your dot link on OpenAI’s product announcement.',
+  },
+  {
     id: 'openai-gpts',
     name: 'OpenAI GPTs',
     officialUrl: 'https://chatgpt.com/gpts',
@@ -120,7 +139,8 @@ const seeds: CatalogSeed[] = [
     description: 'Google studio for prototyping with Gemini models.',
     category: 'studio',
     accessMethods: ['official-web', 'official-account-switcher', 'browser-profile'],
-    authRequirements: 'Google account. API keys stay in Google AI Studio, never in AGORA by default.',
+    authRequirements:
+      'Google account. API keys stay in Google AI Studio, never in AGORA by default.',
     integrationStatus: 'official-link',
     limitations: [
       'AGORA does not ship API keys and does not call Gemini APIs.',
@@ -135,8 +155,7 @@ const seeds: CatalogSeed[] = [
     id: 'notebooklm',
     name: 'Gemini Notebook (NotebookLM)',
     officialUrl: 'https://notebooklm.google.com',
-    description:
-      'Google research notebook, formerly NotebookLM, now presented as Gemini Notebook.',
+    description: 'Google research notebook, formerly NotebookLM, now presented as Gemini Notebook.',
     category: 'research',
     accessMethods: ['official-web', 'official-account-switcher', 'browser-profile'],
     authRequirements: 'Google account.',

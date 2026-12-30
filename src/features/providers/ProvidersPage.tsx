@@ -12,7 +12,8 @@ export function ProvidersPage() {
   const requestLeave = useAgora((s) => s.requestLeave);
   const toast = useAgora((s) => s.toast);
   const touchRecent = useAgora((s) => s.touchRecent);
-  const [query, setQuery] = useState('');
+  const param = useAgora((s) => s.route.param);
+  const [query, setQuery] = useState(providers.find((p) => p.id === param)?.name ?? '');
   const [category, setCategory] = useState<'all' | ProviderCategory>('all');
   const [sort, setSort] = useState<'name' | 'category' | 'favorite'>('name');
   const [form, setForm] = useState({
@@ -91,7 +92,8 @@ export function ProvidersPage() {
             </div>
             <p>{provider.description}</p>
             <p className="muted">
-              {provider.category} · {provider.integrationStatus} · verified {provider.lastVerified}
+              {provider.category} · {provider.integrationStatus} ·{' '}
+              {provider.builtIn ? 'checked ' + provider.lastVerified : 'unverified'}
             </p>
             <p className="muted">{provider.authRequirements}</p>
             <ul>
@@ -103,7 +105,7 @@ export function ProvidersPage() {
               Custom icon
               <input
                 value={provider.customIcon}
-                maxLength={2}
+                maxLength={8}
                 onChange={(e) => void patchProvider(provider.id, { customIcon: e.target.value })}
               />
             </label>
@@ -138,7 +140,7 @@ export function ProvidersPage() {
                   requestLeave(provider.officialUrl, provider.name);
                 }}
               >
-                Open official site
+                {provider.builtIn ? 'Open official site' : 'Open custom site'}
               </button>
               {provider.privacyUrl ? (
                 <a href={provider.privacyUrl} target="_blank" rel="noopener noreferrer">
@@ -154,7 +156,9 @@ export function ProvidersPage() {
                 <button
                   className="btn btn-danger"
                   type="button"
-                  onClick={() => void deleteCustomProvider(provider.id)}
+                  onClick={() =>
+                    confirm('Delete this provider?') && void deleteCustomProvider(provider.id)
+                  }
                 >
                   Delete
                 </button>
@@ -192,6 +196,7 @@ export function ProvidersPage() {
         <label className="field">
           Name
           <input
+            maxLength={120}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
@@ -200,6 +205,7 @@ export function ProvidersPage() {
         <label className="field">
           Official https URL
           <input
+            maxLength={2048}
             value={form.officialUrl}
             onChange={(e) => setForm({ ...form, officialUrl: e.target.value })}
             required
@@ -208,6 +214,7 @@ export function ProvidersPage() {
         <label className="field">
           Description
           <textarea
+            maxLength={2000}
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
@@ -215,6 +222,7 @@ export function ProvidersPage() {
         <label className="field">
           Privacy URL
           <input
+            maxLength={2048}
             value={form.privacyUrl}
             onChange={(e) => setForm({ ...form, privacyUrl: e.target.value })}
           />
@@ -222,6 +230,7 @@ export function ProvidersPage() {
         <label className="field">
           Docs URL
           <input
+            maxLength={2048}
             value={form.docsUrl}
             onChange={(e) => setForm({ ...form, docsUrl: e.target.value })}
           />

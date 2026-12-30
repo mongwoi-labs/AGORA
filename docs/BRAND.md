@@ -20,3 +20,7 @@ Keep at least the height of the inner mint disc around the mark.
 - Add robot, brain, or sparkle clichés
 - Stretch or rotate the mark
 - Imply endorsement by third-party AI providers
+
+## Release candidate typography
+
+DM Serif Display sets primary headings. Manrope handles controls and text. Both ship locally with license files. The entry illustration uses a projected family of twisted latitude lines, violet illumination and warm satellites. The related Three.js workspace scene places selectable provider nodes around a filament globe. Preserve the text and list alternatives when adapting the artwork.

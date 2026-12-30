@@ -15,6 +15,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL,
+    launchOptions: { executablePath: process.env.CHROME_PATH },
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },

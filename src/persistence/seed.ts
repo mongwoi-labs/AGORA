@@ -7,7 +7,14 @@ import { db } from './db';
 
 export async function ensureSeeded(): Promise<void> {
   const settings = await db.settings.get('settings');
-  if (settings) return;
+  if (settings) {
+    await db.transaction('rw', db.providers, async () => {
+      const ids = new Set(await db.providers.toCollection().primaryKeys());
+      const added = builtInProviders().filter((p) => !ids.has(p.id));
+      if (added.length) await db.providers.bulkAdd(added);
+    });
+    return;
+  }
 
   const stamp = nowIso();
   const profile: AccountProfile = {
@@ -48,14 +55,7 @@ export async function ensureSeeded(): Promise<void> {
 
   await db.transaction(
     'rw',
-    [
-      db.settings,
-      db.providers,
-      db.profiles,
-      db.workspaces,
-      db.teams,
-      db.prompts,
-    ],
+    [db.settings, db.providers, db.profiles, db.workspaces, db.teams, db.prompts],
     async () => {
       await db.settings.put(nextSettings);
       await db.providers.bulkPut(builtInProviders());

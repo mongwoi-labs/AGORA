@@ -52,6 +52,7 @@ export const profileSchema = z.object({
 });
 
 export const workspaceSchema = z.object({
+  layout: z.enum(['list', 'grid']).optional(),
   id,
   name: z.string().min(1).max(120),
   description: z.string().max(2000),

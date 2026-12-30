@@ -1,31 +1,17 @@
 export const SCHEMA_VERSION = 1;
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 export const LAST_VERIFIED = '2026-12-29';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type Density = 'comfortable' | 'compact';
 export type AccentId = 'violet' | 'mint' | 'gold';
 export type ProfileKind =
-  | 'personal'
-  | 'professional'
-  | 'education'
-  | 'research'
-  | 'development'
-  | 'creative'
-  | 'business';
+  'personal' | 'professional' | 'education' | 'research' | 'development' | 'creative' | 'business';
 
-export type ProviderCategory =
-  | 'assistant'
-  | 'research'
-  | 'studio'
-  | 'hub'
-  | 'custom';
+export type ProviderCategory = 'assistant' | 'research' | 'studio' | 'hub' | 'custom';
 
 export type IntegrationStatus =
-  | 'official-link'
-  | 'user-defined'
-  | 'unsupported-embedded'
-  | 'unsupported-api';
+  'official-link' | 'user-defined' | 'unsupported-embedded' | 'unsupported-api';
 
 export type AccessMethod = 'official-web' | 'official-account-switcher' | 'browser-profile';
 
@@ -64,6 +50,7 @@ export interface AccountProfile {
 }
 
 export interface Workspace {
+  layout?: 'list' | 'grid';
   id: string;
   name: string;
   description: string;

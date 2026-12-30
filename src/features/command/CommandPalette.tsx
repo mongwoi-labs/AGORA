@@ -30,6 +30,18 @@ export function CommandPalette() {
   const commands = useMemo<Command[]>(() => {
     const base: Command[] = [
       {
+        id: 'profiles',
+        label: 'Organize profiles',
+        hint: 'Navigate',
+        run: () => navigate({ id: 'profiles' }),
+      },
+      {
+        id: 'create-prompt',
+        label: 'Create prompt',
+        hint: 'Template',
+        run: () => navigate({ id: 'prompts', param: 'new' }),
+      },
+      {
         id: 'home',
         label: 'Go to dashboard',
         hint: 'Navigate',
@@ -86,23 +98,27 @@ export function CommandPalette() {
             folderId: null,
             tags: [],
             pinned: false,
-            workspaceIds: [],
+            workspaceIds: useAgora.getState().settings?.activeWorkspaceId
+              ? [useAgora.getState().settings!.activeWorkspaceId!]
+              : [],
             agentIds: [],
             promptIds: [],
             createdAt: stamp,
             updatedAt: stamp,
           });
-          navigate({ id: 'notes' });
+          navigate({ id: 'notes', param: id });
         },
       },
     ];
 
-    const providerCmds = providers.map((provider) => ({
-      id: `launch-${provider.id}`,
-      label: `Launch ${provider.name}`,
-      hint: 'Provider',
-      run: () => requestLeave(provider.officialUrl, provider.name),
-    }));
+    const providerCmds = [...providers]
+      .sort((a, b) => Number(b.favorite) - Number(a.favorite))
+      .map((provider) => ({
+        id: `launch-${provider.id}`,
+        label: `Launch ${provider.name}`,
+        hint: provider.favorite ? 'Favorite provider' : 'Provider',
+        run: () => requestLeave(provider.officialUrl, provider.name),
+      }));
 
     const workspaceCmds = workspaces
       .filter((w) => !w.archived)
@@ -120,21 +136,21 @@ export function CommandPalette() {
       id: `prm-${prompt.id}`,
       label: `Retrieve prompt: ${prompt.title}`,
       hint: 'Prompt',
-      run: () => navigate({ id: 'prompts' }),
+      run: () => navigate({ id: 'prompts', param: prompt.id }),
     }));
 
     const agentCmds = agents.map((agent) => ({
       id: `agt-${agent.id}`,
       label: `Open agent: ${agent.name}`,
       hint: 'Agent',
-      run: () => navigate({ id: 'agents' }),
+      run: () => navigate({ id: 'agents', param: agent.id }),
     }));
 
     const noteCmds = notes.map((note) => ({
       id: `nte-${note.id}`,
       label: `Open note: ${note.title || 'Untitled'}`,
       hint: 'Note',
-      run: () => navigate({ id: 'notes' }),
+      run: () => navigate({ id: 'notes', param: note.id }),
     }));
 
     const recentCmds = recents.slice(0, 8).map((item) => ({
@@ -143,11 +159,11 @@ export function CommandPalette() {
       hint: item.kind,
       run: () => {
         if (item.kind === 'workspace') navigate({ id: 'workspace', param: item.targetId });
-        else if (item.kind === 'provider') navigate({ id: 'providers' });
-        else if (item.kind === 'prompt') navigate({ id: 'prompts' });
-        else if (item.kind === 'note') navigate({ id: 'notes' });
-        else if (item.kind === 'agent') navigate({ id: 'agents' });
-        else navigate({ id: 'compare' });
+        else if (item.kind === 'provider') navigate({ id: 'providers', param: item.targetId });
+        else if (item.kind === 'prompt') navigate({ id: 'prompts', param: item.targetId });
+        else if (item.kind === 'note') navigate({ id: 'notes', param: item.targetId });
+        else if (item.kind === 'agent') navigate({ id: 'agents', param: item.targetId });
+        else navigate({ id: 'compare', param: item.targetId });
       },
     }));
 
@@ -191,7 +207,7 @@ export function CommandPalette() {
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
-              setActive((n) => Math.min(n + 1, commands.length - 1));
+              setActive((n) => Math.max(0, Math.min(n + 1, 39, commands.length - 1)));
             }
             if (event.key === 'ArrowUp') {
               event.preventDefault();

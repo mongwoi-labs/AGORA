@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { Collection } from './Collection';
+import { Assignments } from '../../design-system/Assignments';
+import { useRef, useEffect, useMemo, useState } from 'react';
 import { downloadText } from '../../app/search';
 import { useAgora } from '../../app/store';
 import { MarkdownView } from '../../design-system/MarkdownView';
@@ -7,30 +9,44 @@ import { applyVariables, countText, extractVariables } from '../../domain/starte
 import type { PromptRecord } from '../../domain/types';
 
 export function PromptsPage() {
+  const param = useAgora((s) => s.route.param);
+  const [filter, setFilter] = useState('');
   const prompts = useAgora((s) => s.prompts);
   const versions = useAgora((s) => s.promptVersions);
   const savePrompt = useAgora((s) => s.savePrompt);
   const patchPrompt = useAgora((s) => s.patchPrompt);
   const deletePrompt = useAgora((s) => s.deletePrompt);
   const toast = useAgora((s) => s.toast);
-  const [selectedId, setSelectedId] = useState<string | null>(prompts[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    prompts.find((x) => x.id === param)?.id ?? prompts[0]?.id ?? null,
+  );
   const selected = prompts.find((p) => p.id === selectedId) ?? null;
   const [values, setValues] = useState<Record<string, string>>({});
   const vars = useMemo(() => (selected ? extractVariables(selected.body) : []), [selected]);
   const counts = selected ? countText(selected.body) : { chars: 0, words: 0 };
 
-  function createPrompt() {
+  const initialized = useRef(false);
+  useEffect(() => {
+    if (param === 'new' && !initialized.current) {
+      initialized.current = true;
+      createPrompt();
+      history.replaceState(null, '', '#/prompts');
+    }
+  });
+  function createPrompt(body = '', title = 'Untitled prompt') {
     const stamp = nowIso();
     const prompt: PromptRecord = {
       id: createId('prm'),
-      title: 'Untitled prompt',
-      body: '',
+      title,
+      body,
       category: 'Productivity',
       tags: [],
       favorite: false,
       providerNotes: '',
       version: 1,
-      workspaceIds: [],
+      workspaceIds: useAgora.getState().settings?.activeWorkspaceId
+        ? [useAgora.getState().settings!.activeWorkspaceId!]
+        : [],
       createdAt: stamp,
       updatedAt: stamp,
     };
@@ -47,27 +63,63 @@ export function PromptsPage() {
       </header>
       <div className="split">
         <aside className="panel stack">
-          <button className="btn btn-primary" type="button" onClick={createPrompt}>
+          <button className="btn btn-primary" type="button" onClick={() => createPrompt()}>
             New prompt
           </button>
-          {prompts.map((prompt) => (
-            <button
-              key={prompt.id}
-              className="nav-btn"
-              type="button"
-              aria-current={prompt.id === selectedId ? 'page' : undefined}
-              onClick={() => setSelectedId(prompt.id)}
-            >
-              {prompt.favorite ? '★ ' : ''}
-              {prompt.title}
-            </button>
-          ))}
+          <input
+            type="search"
+            placeholder="Search tags or text"
+            aria-label="Search prompts"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+          <Collection />
+          <label className="field">
+            Import Markdown
+            <input
+              type="file"
+              accept=".md,.txt"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                e.target.value = '';
+                if (file.size > 50000) return toast('Choose a file under 50 KB.');
+                createPrompt(await file.text(), file.name.slice(0, 200));
+              }}
+            />
+          </label>
+          {prompts
+            .filter((p) =>
+              [p.title, p.body, p.category, ...p.tags]
+                .join(' ')
+                .toLowerCase()
+                .includes(filter.toLowerCase()),
+            )
+            .map((prompt) => (
+              <button
+                key={prompt.id}
+                className="nav-btn"
+                type="button"
+                aria-current={prompt.id === selectedId ? 'page' : undefined}
+                onClick={() => {
+                  setSelectedId(prompt.id);
+                  setValues({});
+                  void useAgora
+                    .getState()
+                    .touchRecent({ kind: 'prompt', targetId: prompt.id, label: prompt.title });
+                }}
+              >
+                {prompt.favorite ? '★ ' : ''}
+                {prompt.title}
+              </button>
+            ))}
         </aside>
         {selected ? (
           <section className="panel stack">
             <label className="field">
               Title
               <input
+                maxLength={200}
                 value={selected.title}
                 onChange={(e) => void patchPrompt(selected.id, { title: e.target.value })}
               />
@@ -75,14 +127,17 @@ export function PromptsPage() {
             <label className="field">
               Category
               <input
+                maxLength={80}
                 value={selected.category}
                 onChange={(e) => void patchPrompt(selected.id, { category: e.target.value })}
               />
             </label>
+            <Assignments value={selected} change={(p) => void patchPrompt(selected.id, p)} />
             <label className="field">
               Tags, comma separated
               <input
-                value={selected.tags.join(', ')}
+                key={selected.id + '-tags'}
+                defaultValue={selected.tags.join(', ')}
                 onChange={(e) =>
                   void patchPrompt(selected.id, {
                     tags: e.target.value
@@ -97,6 +152,7 @@ export function PromptsPage() {
               Body
               <textarea
                 className="editor"
+                maxLength={50000}
                 value={selected.body}
                 onChange={(e) => void patchPrompt(selected.id, { body: e.target.value })}
               />
@@ -120,6 +176,7 @@ export function PromptsPage() {
             <label className="field">
               Provider notes
               <textarea
+                maxLength={4000}
                 value={selected.providerNotes}
                 onChange={(e) => void patchPrompt(selected.id, { providerNotes: e.target.value })}
               />
@@ -143,8 +200,10 @@ export function PromptsPage() {
                 className="btn"
                 type="button"
                 onClick={() => {
-                  void navigator.clipboard.writeText(applyVariables(selected.body, values));
-                  toast('Prompt copied.');
+                  void navigator.clipboard
+                    .writeText(applyVariables(selected.body, values))
+                    .then(() => toast('Prompt copied.'))
+                    .catch(() => toast('Clipboard access denied. Select the preview to copy.'));
                 }}
               >
                 Copy
@@ -157,7 +216,7 @@ export function PromptsPage() {
                   const copy = {
                     ...selected,
                     id: createId('prm'),
-                    title: `${selected.title} copy`,
+                    title: selected.title.slice(0, 195) + ' copy',
                     createdAt: stamp,
                   };
                   void savePrompt(copy, false).then(() => setSelectedId(copy.id));
@@ -175,7 +234,9 @@ export function PromptsPage() {
               <button
                 className="btn btn-danger"
                 type="button"
-                onClick={() => void deletePrompt(selected.id)}
+                onClick={() => {
+                  if (confirm('Delete this prompt?')) void deletePrompt(selected.id);
+                }}
               >
                 Delete
               </button>

@@ -54,6 +54,7 @@ export function ProfilesPage() {
           <label className="field">
             Name
             <input
+              maxLength={120}
               value={profile.name}
               onChange={(e) => void patchProfile(profile.id, { name: e.target.value })}
             />
@@ -76,6 +77,7 @@ export function ProfilesPage() {
           <label className="field">
             Notes
             <textarea
+              maxLength={4000}
               value={profile.notes}
               onChange={(e) => void patchProfile(profile.id, { notes: e.target.value })}
             />
@@ -83,7 +85,8 @@ export function ProfilesPage() {
           <label className="field">
             Labels
             <input
-              value={profile.labels.join(', ')}
+              key={profile.id + '-labels'}
+              defaultValue={profile.labels.join(', ')}
               onChange={(e) =>
                 void patchProfile(profile.id, {
                   labels: e.target.value
@@ -97,7 +100,8 @@ export function ProfilesPage() {
           <label className="field">
             Projects
             <input
-              value={profile.projectNames.join(', ')}
+              key={profile.id + '-projectNames'}
+              defaultValue={profile.projectNames.join(', ')}
               onChange={(e) =>
                 void patchProfile(profile.id, {
                   projectNames: e.target.value

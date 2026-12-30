@@ -3,6 +3,7 @@ import { useAgora } from '../../app/store';
 import { createId, nowIso } from '../../domain/ids';
 
 export function WorkspaceDetail({ id }: { id: string }) {
+  const comparisons = useAgora((s) => s.comparisons);
   const workspace = useAgora((s) => s.workspaces.find((w) => w.id === id));
   const providers = useAgora((s) => s.providers);
   const notes = useAgora((s) => s.notes);
@@ -28,7 +29,7 @@ export function WorkspaceDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="stack">
+    <div className={'stack project ' + (workspace.layout ?? 'list')}>
       <header className="row" style={{ justifyContent: 'space-between' }}>
         <div>
           <h1>
@@ -36,6 +37,14 @@ export function WorkspaceDetail({ id }: { id: string }) {
           </h1>
           <p className="muted">{workspace.description}</p>
         </div>
+        <button
+          className="btn"
+          onClick={() =>
+            void patchWorkspace(id, { layout: workspace.layout === 'grid' ? 'list' : 'grid' })
+          }
+        >
+          {workspace.layout === 'grid' ? 'List layout' : 'Grid layout'}
+        </button>
         <button
           className="btn"
           type="button"
@@ -48,7 +57,7 @@ export function WorkspaceDetail({ id }: { id: string }) {
         Icon
         <input
           value={workspace.icon}
-          maxLength={2}
+          maxLength={8}
           onChange={(e) => void patchWorkspace(workspace.id, { icon: e.target.value })}
         />
       </label>
@@ -79,16 +88,37 @@ export function WorkspaceDetail({ id }: { id: string }) {
       </section>
       <section className="panel">
         <h2>Assigned library</h2>
-        <p>
-          Notes:{' '}
-          {
-            notes.filter(
-              (n) => workspace.noteIds.includes(n.id) || n.workspaceIds.includes(workspace.id),
-            ).length
-          }
-        </p>
-        <p>Prompts: {prompts.filter((p) => p.workspaceIds.includes(workspace.id)).length}</p>
-        <p>Agents: {agents.filter((a) => a.workspaceIds.includes(workspace.id)).length}</p>
+        <div className="row">
+          {notes
+            .filter((n) => n.workspaceIds.includes(id) || workspace.noteIds.includes(n.id))
+            .map((n) => (
+              <a className="btn" key={n.id} href={'#/notes/' + encodeURIComponent(n.id)}>
+                Note · {n.title}
+              </a>
+            ))}
+          {prompts
+            .filter((n) => n.workspaceIds.includes(id))
+            .map((n) => (
+              <a className="btn" key={n.id} href={'#/prompts/' + encodeURIComponent(n.id)}>
+                Prompt · {n.title}
+              </a>
+            ))}
+          {agents
+            .filter((n) => n.workspaceIds.includes(id))
+            .map((n) => (
+              <a className="btn" key={n.id} href={'#/agents/' + encodeURIComponent(n.id)}>
+                Agent · {n.name}
+              </a>
+            ))}
+          {comparisons
+            .filter((n) => n.workspaceId === id)
+            .map((n) => (
+              <a className="btn" key={n.id} href={'#/compare/' + encodeURIComponent(n.id)}>
+                Comparison · {n.title}
+              </a>
+            ))}
+        </div>
+        <p className="muted">Choose this workspace in any editor to add a reference here.</p>
       </section>
       <section className="panel stack">
         <h2>Tasks</h2>
@@ -127,6 +157,15 @@ export function WorkspaceDetail({ id }: { id: string }) {
                 onChange={() => void saveTask({ ...task, done: !task.done })}
               />
               {task.title}
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  if (confirm('Remove task?')) void useAgora.getState().deleteTask(task.id);
+                }}
+              >
+                Remove
+              </button>
             </label>
           ))}
       </section>
@@ -171,7 +210,15 @@ export function WorkspaceDetail({ id }: { id: string }) {
             <p key={item.id}>
               <a href={item.url} target="_blank" rel="noopener noreferrer">
                 {item.title}
-              </a>
+              </a>{' '}
+              <button
+                className="btn"
+                onClick={() => {
+                  if (confirm('Remove bookmark?')) void useAgora.getState().deleteBookmark(item.id);
+                }}
+              >
+                Remove
+              </button>
             </p>
           ))}
       </section>

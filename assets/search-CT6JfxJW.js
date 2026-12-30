@@ -1,0 +1,1 @@
+function e(e,t){let n=t.trim().toLowerCase();return!n||e.toLowerCase().includes(n)}function t(e,t,n=`application/json`){let r=new Blob([t],{type:n}),i=URL.createObjectURL(r),a=document.createElement(`a`);a.href=i,a.download=e,a.rel=`noopener`,a.click(),URL.revokeObjectURL(i)}function n(e){return e.text()}export{e as n,n as r,t};

@@ -47,7 +47,11 @@ export function WorkspacesPage() {
           });
         }}
       >
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="New workspace name" />
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="New workspace name"
+        />
         <button className="btn btn-primary" type="submit">
           Create
         </button>
@@ -92,10 +96,25 @@ export function WorkspacesPage() {
                 {workspace.icon} {workspace.name} {workspace.archived ? '(archived)' : ''}
               </h2>
               <div className="row">
-                <button className="btn" type="button" onClick={() => navigate({ id: 'workspace', param: workspace.id })}>
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => {
+                    void useAgora.getState().touchRecent({
+                      kind: 'workspace',
+                      targetId: workspace.id,
+                      label: workspace.name,
+                    });
+                    navigate({ id: 'workspace', param: workspace.id });
+                  }}
+                >
                   Open
                 </button>
-                <button className="btn" type="button" onClick={() => void duplicateWorkspace(workspace.id)}>
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => void duplicateWorkspace(workspace.id)}
+                >
                   Duplicate
                 </button>
                 <button
@@ -115,7 +134,11 @@ export function WorkspacesPage() {
                 >
                   {workspace.archived ? 'Restore' : 'Archive'}
                 </button>
-                <button className="btn btn-danger" type="button" onClick={() => setPendingDelete(workspace.id)}>
+                <button
+                  className="btn btn-danger"
+                  type="button"
+                  onClick={() => setPendingDelete(workspace.id)}
+                >
                   Delete
                 </button>
               </div>
@@ -127,12 +150,12 @@ export function WorkspacesPage() {
       {pendingDelete ? (
         <Confirm
           title="Delete workspace?"
-          body="This removes the workspace record. Notes and prompts stay in the library unless you delete them separately."
+          body="Delete this workspace, its tasks and bookmarks? Notes, prompts, agents and comparisons will remain in the library."
           confirmLabel="Delete"
           danger
           onClose={() => setPendingDelete(null)}
           onConfirm={() => {
-            void deleteWorkspace(pendingDelete).then(() => toast('Workspace deleted.', async () => undefined));
+            void deleteWorkspace(pendingDelete).then(() => toast('Workspace deleted.'));
             setPendingDelete(null);
           }}
         />

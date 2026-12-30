@@ -1,5 +1,7 @@
 # AGORA
 
+**AGORA v1.1.0** · [Guide and verification](docs/CANDIDATE.md) · [Current test report](docs/reports/CANDIDATE_TESTS.md)
+
 **Beyond Intelligence. Toward Wisdom.**
 
 An open universe of intelligence, built for human potential.
@@ -41,7 +43,7 @@ AGORA_PAGES=1 npm run build
 AGORA_PAGES=1 npx vite preview --base /AGORA/
 ```
 
-The live Pages URL is `https://mongwoi-labs.github.io/AGORA/`.
+Open [AGORA](https://mongwoi-labs.github.io/AGORA/). The repository root includes the compiled GitHub Pages release. Edit index.source.html and src, then rebuild before publishing. See [the release guide](docs/CANDIDATE.md).
 
 ## Scripts
 

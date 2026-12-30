@@ -8,13 +8,13 @@ export function Sphere2D({
   onSelect: (provider: ProviderRecord) => void;
 }) {
   return (
-    <div className="sphere-2d" role="list" aria-label="Provider constellation">
+    <div className="sphere-2d" role="group" aria-label="Provider constellation">
       {providers.map((provider) => (
         <button
           key={provider.id}
           className="card"
           type="button"
-          role="listitem"
+
           onClick={() => onSelect(provider)}
         >
           <strong>{provider.customIcon || provider.name.slice(0, 1)}</strong>

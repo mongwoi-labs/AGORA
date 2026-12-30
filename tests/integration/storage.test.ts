@@ -62,3 +62,55 @@ describe('local persistence', () => {
     await expect(decryptBackup(cipher, 'wrong-password-value')).rejects.toThrow();
   });
 });
+
+describe('release safeguards', () => {
+  beforeEach(async () => {
+    await db.delete();
+    await db.open();
+    await ensureSeeded();
+  });
+  it('rejects provider impersonation even if a backup marks it as built in', async () => {
+    const copy = await collectBackup();
+    copy.data.providers[0].officialUrl = 'https://example.org/';
+    await expect(restoreBackup(copy)).rejects.toThrow();
+    expect((await db.providers.get(copy.data.providers[0].id))?.officialUrl).not.toBe(
+      'https://example.org/',
+    );
+  });
+  it('checks optional custom reference URLs', async () => {
+    const b = await collectBackup();
+    Object.assign(b.data.providers[0], {
+      builtIn: false,
+      id: 'custom',
+      integrationStatus: 'user-defined',
+      docsUrl: 'javascript:bad()',
+    });
+    expect(() => verifyBackup(b)).toThrow();
+  });
+  it('exports a consistent snapshot and parses it again', async () => {
+    const { parseBackupText, exportPlainBackup } = await import('../../src/persistence/backup');
+    expect(parseBackupText(await exportPlainBackup())).toHaveProperty('app', 'AGORA');
+  });
+});
+it('duplicates tasks independently and keeps library references on deletion', async () => {
+  const { changeWorkspace } = await import('../../src/persistence/workspaces');
+  await db.delete();
+  await db.open();
+  await ensureSeeded();
+  const workspace = (await db.workspaces.toArray())[0];
+  const p = (await db.prompts.toArray())[0];
+  await db.prompts.update(p.id, { workspaceIds: [workspace.id] });
+  await db.tasks.add({
+    id: 'task',
+    workspaceId: workspace.id,
+    title: 'Test',
+    done: false,
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+  });
+  await changeWorkspace(workspace.id, { ...workspace, id: 'copy' });
+  expect(await db.tasks.count()).toBe(2);
+  await changeWorkspace(workspace.id);
+  expect((await db.prompts.get(p.id))?.workspaceIds).toEqual(['copy']);
+  expect(await db.tasks.count()).toBe(1);
+});

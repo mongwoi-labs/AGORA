@@ -19,7 +19,11 @@ export function Confirm({
     <Dialog title={title} onClose={onClose}>
       <p>{body}</p>
       <div className="row">
-        <button className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} type="button" onClick={onConfirm}>
+        <button
+          className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
+          type="button"
+          onClick={onConfirm}
+        >
           {confirmLabel}
         </button>
         <button className="btn" type="button" onClick={onClose}>

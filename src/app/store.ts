@@ -221,6 +221,16 @@ export const useAgora = create<AgoraState>((set, get) => ({
     if (!current) return;
     const next = { ...current, ...patch, updatedAt: nowIso() };
     await (await getDb()).settings.put(next);
+    if ('animations' in patch || 'reducedMotionOverride' in patch) {
+      try {
+        localStorage.setItem(
+          'agora.motion',
+          next.animations && !next.reducedMotionOverride ? 'on' : 'off',
+        );
+      } catch {
+        /* optional entry preference */
+      }
+    }
     set({ settings: next });
   },
 
@@ -269,6 +279,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   addCustomProvider: async (input) => {
+    if (!input.name.trim()) throw Error('Enter a provider name.');
     const url = inspectUrl(input.officialUrl);
     if (!url.ok) throw new Error(url.reason);
     if (input.privacyUrl && !inspectUrl(input.privacyUrl).ok) {
@@ -385,14 +396,14 @@ export const useAgora = create<AgoraState>((set, get) => ({
     const copy: Workspace = {
       ...source,
       id: createId('wsp'),
-      name: `${source.name} copy`,
+      name: source.name.slice(0, 115) + ' copy',
       archived: false,
       order: get().workspaces.length,
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
-    await (await getDb()).workspaces.put(copy);
-    set({ workspaces: [...get().workspaces, copy] });
+    await (await import('../persistence/workspaces')).changeWorkspace(id, copy);
+    set(await loadAll());
   },
 
   archiveWorkspace: async (id, archived) => {
@@ -402,13 +413,8 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   deleteWorkspace: async (id) => {
-    await (await getDb()).workspaces.delete(id);
-    const settings = get().settings;
-    set({ workspaces: get().workspaces.filter((w) => w.id !== id) });
-    if (settings?.activeWorkspaceId === id) {
-      const next = get().workspaces.find((w) => !w.archived);
-      await get().patchSettings({ activeWorkspaceId: next?.id ?? null });
-    }
+    await (await import('../persistence/workspaces')).changeWorkspace(id);
+    set(await loadAll());
   },
 
   reorderWorkspaces: async (ids) => {
@@ -448,7 +454,11 @@ export const useAgora = create<AgoraState>((set, get) => ({
   saveTeam: async (team) => {
     const next = { ...team, updatedAt: nowIso() };
     await (await getDb()).teams.put(next);
-    set({ teams: get().teams.map((t) => (t.id === next.id ? next : t)) });
+    set({
+      teams: [...get().teams.filter((t) => t.id !== next.id), next].sort((a, b) =>
+        a.name.localeCompare(b.name),
+      ),
+    });
   },
 
   savePrompt: async (prompt, recordVersion = true) => {

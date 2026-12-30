@@ -1,4 +1,10 @@
-import { APP_VERSION, SCHEMA_VERSION, type BackupPayload, type EncryptedBackup } from '../domain/types';
+import { builtInProviders } from '../providers/catalog';
+import {
+  APP_VERSION,
+  SCHEMA_VERSION,
+  type BackupPayload,
+  type EncryptedBackup,
+} from '../domain/types';
 import { backupSchema, encryptedBackupSchema, assertSupportedSchema } from '../domain/schemas';
 import { decryptBackup, encryptBackup } from '../security/crypto';
 import { safeJsonParse } from '../security/pollution';
@@ -39,7 +45,20 @@ export function verifyBackup(raw: unknown): BackupPayload {
   const parsed = backupSchema.parse(raw);
   assertSupportedSchema(parsed.schemaVersion);
   for (const provider of parsed.data.providers) {
-    if (!provider.builtIn) {
+    const catalog = builtInProviders().find((p) => p.id === provider.id);
+    if (provider.builtIn) {
+      if (!catalog || catalog.officialUrl !== provider.officialUrl)
+        throw Error('Unrecognized built-in provider');
+      Object.assign(provider, catalog, {
+        favorite: provider.favorite,
+        customIcon: provider.customIcon,
+        workspaceIds: provider.workspaceIds,
+      });
+    } else {
+      if (catalog || provider.integrationStatus !== 'user-defined')
+        throw Error('Invalid custom provider identity');
+      for (const url of [provider.docsUrl, provider.privacyUrl])
+        if (url && !inspectUrl(url).ok) throw Error('Invalid reference URL');
       const check = inspectUrl(provider.officialUrl);
       if (!check.ok) {
         throw new Error(`Backup contains an unsafe provider URL for ${provider.name}.`);
@@ -52,6 +71,7 @@ export function verifyBackup(raw: unknown): BackupPayload {
     }
   }
   for (const agent of parsed.data.agents) {
+    if (agent.resources.some((r) => !inspectUrl(r.url).ok)) throw Error('Invalid resource URL');
     if (agent.link && !inspectUrl(agent.link).ok) {
       throw new Error(`Backup contains an unsafe agent link for ${agent.name}.`);
     }
@@ -131,12 +151,20 @@ export async function restoreBackup(payload: BackupPayload): Promise<void> {
 }
 
 export async function exportPlainBackup(): Promise<string> {
-  return JSON.stringify(await collectBackup(), null, 2);
+  const text = JSON.stringify(
+    verifyBackup(await db.transaction('r', db.tables, () => collectBackup())),
+    null,
+    2,
+  );
+  parseBackupText(text);
+  return text;
 }
 
 export async function exportEncryptedBackup(password: string): Promise<string> {
   const plain = await exportPlainBackup();
-  return JSON.stringify(await encryptBackup(plain, password), null, 2);
+  const text = JSON.stringify(await encryptBackup(plain, password));
+  parseBackupText(text);
+  return text;
 }
 
 export async function importBackupText(text: string, password?: string): Promise<BackupPayload> {

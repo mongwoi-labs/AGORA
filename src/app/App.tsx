@@ -1,3 +1,15 @@
+import {
+  LayoutDashboard,
+  Orbit,
+  Layers,
+  Users,
+  SquareTerminal,
+  NotebookPen,
+  Columns2,
+  Contact,
+  Settings,
+  Menu,
+} from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Landing } from '../features/landing/Landing';
 import { Dialog } from '../design-system/Dialog';
@@ -50,6 +62,17 @@ const WorkspacesPage = lazy(() =>
   import('../features/workspaces/WorkspacesPage').then((mod) => ({ default: mod.WorkspacesPage })),
 );
 
+const icons = {
+  home: LayoutDashboard,
+  providers: Orbit,
+  workspaces: Layers,
+  agents: Users,
+  prompts: SquareTerminal,
+  notes: NotebookPen,
+  compare: Columns2,
+  profiles: Contact,
+  settings: Settings,
+};
 const NAV = [
   ['home', 'Home'],
   ['providers', 'Providers'],
@@ -100,17 +123,21 @@ export function App() {
   const toasts = useAgora((s) => s.toasts);
   const dismissToast = useAgora((s) => s.dismissToast);
   const patchSettings = useAgora((s) => s.patchSettings);
+  const [more, setMore] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [updateReg, setUpdateReg] = useState<ServiceWorkerRegistration | null>(null);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
-    if (route.id === 'landing') return;
+    if (route.id === 'landing' || useAgora.getState().ready) return;
     void hydrate();
   }, [hydrate, route.id]);
 
   useEffect(() => {
-    const sync = () => setRoute(parseHash());
+    const sync = () => {
+      setRoute(parseHash());
+      window.scrollTo(0, 0);
+    };
     sync();
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
@@ -118,24 +145,39 @@ export function App() {
 
   useEffect(() => {
     if (!settings) return;
-    applyTheme(settings.theme, settings.accent, settings.density, settings.animations);
+    applyTheme(
+      settings.theme,
+      settings.accent,
+      settings.density,
+      settings.animations && !settings.reducedMotionOverride,
+    );
   }, [settings]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const mod = event.metaKey || event.ctrlKey;
-      if (mod && event.key.toLowerCase() === 'k') {
+      const chord = 'mod+' + (event.shiftKey ? 'shift+' : '') + event.key.toLowerCase();
+      if (
+        mod &&
+        !event.altKey &&
+        (chord === 'mod+k' || chord === settings?.shortcuts.commandPalette.toLowerCase().trim())
+      ) {
         event.preventDefault();
         setCommandOpen(!commandOpen);
-      }
-      if (mod && event.key === '/') {
+      } else if (mod && chord === settings?.shortcuts.search) {
         event.preventDefault();
         setSearchOpen(true);
+      } else if (
+        mod &&
+        (chord === settings?.shortcuts.newNote || chord === settings?.shortcuts.newPrompt)
+      ) {
+        event.preventDefault();
+        navigate({ id: chord === settings?.shortcuts.newNote ? 'notes' : 'prompts', param: 'new' });
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [commandOpen, setCommandOpen, setSearchOpen]);
+  }, [commandOpen, setCommandOpen, setSearchOpen, settings]);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -215,7 +257,9 @@ export function App() {
           </button>
         </header>
         <main className="section">
-          <Suspense fallback={<PageFallback />}>{page}</Suspense>
+          <Suspense key={route.id + ':' + route.param} fallback={<PageFallback />}>
+            {page}
+          </Suspense>
         </main>
       </div>
     );
@@ -244,8 +288,12 @@ export function App() {
             className="btn"
             type="button"
             onClick={() => {
+              navigator.serviceWorker.addEventListener(
+                'controllerchange',
+                () => window.location.reload(),
+                { once: true },
+              );
               activateWaitingWorker(updateReg);
-              window.location.reload();
             }}
           >
             Reload
@@ -254,12 +302,7 @@ export function App() {
       ) : null}
       <header className="app-header">
         <a className="brand-lockup" href="#/home">
-          <img
-            src={`${import.meta.env.BASE_URL}brand/logo-mono.svg`}
-            alt=""
-            width={32}
-            height={32}
-          />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={32} height={32} />
           <strong>AGORA</strong>
         </a>
         <div className="row">
@@ -284,44 +327,77 @@ export function App() {
         </div>
       </header>
       <nav className="sidebar" aria-label="Primary">
-        {NAV.map(([id, label]) => (
-          <button
-            key={id}
-            className="nav-btn"
-            type="button"
-            aria-current={route.id === id ? 'page' : undefined}
-            onClick={() => navigate({ id })}
-          >
-            {label}
-          </button>
-        ))}
+        {NAV.map(([id, label]) => {
+          const Icon = icons[id];
+          return (
+            <button
+              key={id}
+              className="nav-btn"
+              aria-label={label}
+              title={label}
+              type="button"
+              aria-current={route.id === id ? 'page' : undefined}
+              onClick={() => navigate({ id })}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </nav>
       <main id="main" className="main" tabIndex={-1}>
         {!settings?.onboardingComplete ? (
-          <section className="panel stack" style={{ marginBottom: '1rem' }}>
-            <h2>Optional orientation</h2>
-            <p>
-              AGORA keeps work on this device. Open providers through official links. Use Ctrl/Cmd+K
-              for the command center.
-            </p>
+          <aside className="row tip">
+            <span>Saved on this device · Use Ctrl / ⌘ K for commands</span>
             <button
-              className="btn btn-primary"
-              type="button"
+              className="btn"
               onClick={() => void patchSettings({ onboardingComplete: true })}
             >
-              Begin
+              Dismiss
             </button>
-          </section>
+          </aside>
         ) : null}
-        <Suspense fallback={<PageFallback />}>{page}</Suspense>
+        <Suspense key={route.id + ':' + route.param} fallback={<PageFallback />}>
+          {page}
+        </Suspense>
       </main>
       <nav className="mobile-nav" aria-label="Mobile">
-        {NAV.slice(0, 5).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => navigate({ id })}>
-            {label}
-          </button>
-        ))}
+        {NAV.filter(([id]) => ['home', 'prompts', 'notes', 'compare'].includes(id)).map(
+          ([id, label]) => {
+            const Icon = icons[id];
+            return (
+              <button
+                key={id}
+                aria-current={route.id === id ? 'page' : undefined}
+                onClick={() => navigate({ id })}
+              >
+                <Icon size={19} />
+                {label}
+              </button>
+            );
+          },
+        )}
+        <button onClick={() => setMore(true)}>
+          <Menu size={19} />
+          More
+        </button>
       </nav>
+      {more ? (
+        <Dialog title="Navigation" onClose={() => setMore(false)}>
+          {NAV.map(([id, label]) => (
+            <button
+              key={id}
+              className="nav-btn"
+              onClick={() => {
+                setMore(false);
+                navigate({ id });
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </Dialog>
+      ) : null}
       {commandOpen ? (
         <Suspense fallback={null}>
           <CommandPalette />
@@ -335,7 +411,7 @@ export function App() {
       {leavePrompt ? (
         <Dialog title="Leaving AGORA" onClose={clearLeave}>
           <p>
-            You are about to open {leavePrompt.name} at its official site. AGORA cannot see or
+            You are about to open {leavePrompt.name} at the address below. AGORA cannot see or
             protect activity there. The provider’s terms and privacy policy apply.
           </p>
           <p className="muted">{leavePrompt.url}</p>
@@ -348,7 +424,7 @@ export function App() {
                 clearLeave();
               }}
             >
-              Continue to official site
+              Continue to site
             </button>
             <button className="btn" type="button" onClick={clearLeave}>
               Stay in AGORA

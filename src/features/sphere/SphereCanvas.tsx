@@ -58,12 +58,51 @@ export function SphereCanvas({
       }),
     );
     scene.add(sphere);
+    // Spherical filaments follow the same undulating latitudes as the entry artwork.
+    const threads = new THREE.Group();
+    for (let i = -36; i <= 36; i++) {
+      const latitude = (i / 37) * 1.51;
+      const points = Array.from({ length: 160 }, (_, j) => {
+        const a = (j / 160) * Math.PI * 2;
+        const b =
+          latitude +
+          Math.cos(latitude) *
+            (0.21 * Math.sin(3 * a + latitude * 5) + 0.08 * Math.sin(5 * a - latitude * 3));
+        return new THREE.Vector3(
+          Math.cos(b) * Math.cos(a),
+          Math.sin(b),
+          Math.cos(b) * Math.sin(a),
+        ).multiplyScalar(1.39);
+      });
+      threads.add(
+        new THREE.LineLoop(
+          new THREE.BufferGeometry().setFromPoints(points),
+          new THREE.LineBasicMaterial({
+            color: i % 9 ? 0xb9a6ff : 0xffdd9c,
+            transparent: true,
+            opacity: 0.64,
+            blending: THREE.AdditiveBlending,
+          }),
+        ),
+      );
+    }
+    threads.rotation.z = -0.32;
+    scene.add(threads);
+    const stars = new THREE.BufferGeometry().setFromPoints(
+      Array.from(
+        { length: 1050 },
+        (_, i) =>
+          new THREE.Vector3(Math.sin(i * 43.2) * 12, Math.sin(i * 9.52) * 6, -3 - Math.cos(i) * 2),
+      ),
+    );
+    scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ size: 0.018, color: 0xd2caff })));
 
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(2.15, 0.015, 12, weak ? 64 : 128),
       new THREE.MeshBasicMaterial({ color: 0xd6b77a }),
     );
-    ring.rotation.x = Math.PI / 2.4;
+    ring.rotation.x = Math.PI / 2.65;
+    ring.rotation.y = 0.65;
     scene.add(ring);
 
     const ring2 = new THREE.Mesh(
@@ -71,7 +110,7 @@ export function SphereCanvas({
       new THREE.MeshBasicMaterial({ color: 0x50e5c2 }),
     );
     ring2.rotation.x = Math.PI / 1.8;
-    ring2.rotation.y = 0.4;
+    ring2.rotation.y = -0.54;
     scene.add(ring2);
 
     const nodes: THREE.Mesh[] = [];
@@ -97,11 +136,14 @@ export function SphereCanvas({
     let dragging = false;
     let lastX = 0;
     let yaw = 0;
+    let focus = 0;
+    let startX = 0;
 
     function resize() {
       const width = el?.clientWidth || 640;
       const height = el?.clientHeight || 360;
       camera.aspect = width / height;
+      camera.position.z = 7.2 / Math.min(1, camera.aspect);
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     }
@@ -110,7 +152,7 @@ export function SphereCanvas({
       nodes.forEach((node, i) => {
         const a = (i / nodes.length) * Math.PI * 2 + t;
         const r = 2.35 + (i % 3) * 0.12;
-        node.position.set(Math.cos(a) * r, Math.sin(a * 1.3) * 0.45, Math.sin(a) * r);
+        node.position.set(Math.cos(a) * r, Math.sin(a) * r * 0.81, Math.sin(a * 2) * 1.24);
       });
     }
 
@@ -126,11 +168,14 @@ export function SphereCanvas({
     function tick() {
       raf = requestAnimationFrame(tick);
       if (!onScreen || document.hidden || document.querySelector('[aria-modal="true"]')) return;
-      frame += reduced ? 0 : 0.004;
+      frame += reduced || dragging ? 0 : 0.0016;
+      threads.rotation.y = yaw + frame;
+      camera.position.x += (focus - camera.position.x) * 0.07;
+      camera.lookAt(0, 0, 0);
       sphere.rotation.y = yaw + frame;
       ring.rotation.z = frame * 0.6;
       ring2.rotation.z = -frame * 0.4;
-      placeNodes(frame);
+      placeNodes(frame + yaw);
       renderer.render(scene, camera);
       if (reduced) cancelAnimationFrame(raf);
     }
@@ -151,11 +196,14 @@ export function SphereCanvas({
 
     function onPointerDown(event: PointerEvent) {
       dragging = true;
+      startX = event.clientX;
+      renderer.domElement.setPointerCapture(event.pointerId);
       lastX = event.clientX;
     }
 
     function onPointerUp(event: PointerEvent) {
       dragging = false;
+      if (Math.abs(startX - event.clientX) > 4) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -163,9 +211,17 @@ export function SphereCanvas({
       const hit = raycaster.intersectObjects(nodes)[0];
       const id = hit?.object.userData.providerId as string | undefined;
       const provider = providers.find((p) => p.id === id);
-      if (provider) selectRef.current(provider);
+      if (provider && hit) {
+        focus = hit.object.position.x * 0.55;
+        for (const node of nodes) node.scale.setScalar(node === hit.object ? 1.5 : 1);
+        selectRef.current(provider);
+      }
     }
 
+    function cancelDrag() {
+      dragging = false;
+    }
+    renderer.domElement.addEventListener('pointercancel', cancelDrag);
     resize();
     tick();
     const observer = new ResizeObserver(resize);
@@ -181,6 +237,13 @@ export function SphereCanvas({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points) {
+          obj.geometry.dispose();
+          obj.material.dispose();
+        }
+      });
+      renderer.domElement.removeEventListener('pointercancel', cancelDrag);
       renderer.dispose();
       el.removeChild(renderer.domElement);
     };

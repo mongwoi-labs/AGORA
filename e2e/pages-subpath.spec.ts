@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('app shell loads under the configured base path', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: /Beyond Intelligence/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Enter without registration' }).click();
+  await page.getByRole('button', { name: 'Open workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 });
 

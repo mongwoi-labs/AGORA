@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { Assignments } from '../../design-system/Assignments';
+import { useRef, useEffect, useState } from 'react';
 import { downloadText, matchesQuery } from '../../app/search';
 import { useAgora } from '../../app/store';
 import { MarkdownView } from '../../design-system/MarkdownView';
@@ -7,6 +8,7 @@ import { db } from '../../persistence/db';
 import type { NoteRecord } from '../../domain/types';
 
 export function NotesPage() {
+  const param = useAgora((s) => s.route.param);
   const notes = useAgora((s) => s.notes);
   const folders = useAgora((s) => s.folders);
   const saveNote = useAgora((s) => s.saveNote);
@@ -17,39 +19,56 @@ export function NotesPage() {
   const clearDraft = useAgora((s) => s.clearDraft);
   const toast = useAgora((s) => s.toast);
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(notes[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    notes.find((x) => x.id === param)?.id ?? notes[0]?.id ?? null,
+  );
   const selected = notes.find((n) => n.id === selectedId) ?? null;
   const [recovery, setRecovery] = useState<{ title: string; body: string } | null>(null);
 
   useEffect(() => {
-    if (!selected) return;
-    void db.drafts.get(selected.id).then((draft) => {
-      if (draft && (draft.body !== selected.body || draft.title !== selected.title)) {
-        setRecovery({ title: draft.title, body: draft.body });
-      } else {
-        setRecovery(null);
-      }
+    if (!selectedId) return;
+    let live = true;
+    void db.drafts.get(selectedId).then((d) => {
+      if (!live) return;
+      const n = useAgora.getState().notes.find((n) => n.id === selectedId);
+      setRecovery(
+        d && n && d.updatedAt > n.updatedAt && (d.body !== n.body || d.title !== n.title)
+          ? { title: d.title, body: d.body }
+          : null,
+      );
     });
-  }, [selected]);
-
-  useEffect(() => {
+    return () => {
+      live = false;
+    };
+  }, [selectedId]);
+  function edit(field: 'title' | 'body', text: string) {
     if (!selected) return;
-    const handle = window.setTimeout(() => {
-      void saveDraft(selected.id, selected.title, selected.body);
-    }, 400);
-    return () => window.clearTimeout(handle);
-  }, [selected, saveDraft]);
-
-  function createNote() {
+    const next = { ...selected, [field]: text };
+    void saveDraft(next.id, next.title, next.body).catch(() => toast('Draft storage unavailable.'));
+    void patchNote(next.id, { [field]: text }).catch(() =>
+      toast('Save failed. Keep this tab open and copy the note.'),
+    );
+  }
+  const initialized = useRef(false);
+  useEffect(() => {
+    if (param === 'new' && !initialized.current) {
+      initialized.current = true;
+      createNote();
+      history.replaceState(null, '', '#/notes');
+    }
+  });
+  function createNote(body = '', title = 'Untitled note') {
     const stamp = nowIso();
     const note: NoteRecord = {
       id: createId('nte'),
-      title: 'Untitled note',
-      body: '',
+      title,
+      body,
       folderId: null,
       tags: [],
       pinned: false,
-      workspaceIds: [],
+      workspaceIds: useAgora.getState().settings?.activeWorkspaceId
+        ? [useAgora.getState().settings!.activeWorkspaceId!]
+        : [],
       agentIds: [],
       promptIds: [],
       createdAt: stamp,
@@ -58,7 +77,9 @@ export function NotesPage() {
     void saveNote(note).then(() => setSelectedId(note.id));
   }
 
+  const [folder, setFolder] = useState('');
   const visible = notes
+    .filter((n) => !folder || folder === n.folderId)
     .filter((n) => matchesQuery(`${n.title} ${n.body} ${n.tags.join(' ')}`, query))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned));
 
@@ -70,7 +91,7 @@ export function NotesPage() {
       </header>
       <div className="split">
         <aside className="panel stack">
-          <button className="btn btn-primary" type="button" onClick={createNote}>
+          <button className="btn btn-primary" type="button" onClick={() => createNote()}>
             New note
           </button>
           <button
@@ -97,18 +118,30 @@ export function NotesPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search notes"
           />
-          {folders.map((folder) => (
-            <p key={folder.id} className="muted">
-              {folder.name}
-            </p>
-          ))}
+          <select
+            aria-label="Filter by folder"
+            value={folder}
+            onChange={(e) => setFolder(e.target.value)}
+          >
+            <option value="">All folders</option>
+            {folders.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
           {visible.map((note) => (
             <button
               key={note.id}
               className="nav-btn"
               type="button"
               aria-current={note.id === selectedId ? 'page' : undefined}
-              onClick={() => setSelectedId(note.id)}
+              onClick={() => {
+                setSelectedId(note.id);
+                void useAgora
+                  .getState()
+                  .touchRecent({ kind: 'note', targetId: note.id, label: note.title });
+              }}
             >
               {note.pinned ? '📌 ' : ''}
               {note.title || 'Untitled'}
@@ -135,8 +168,9 @@ export function NotesPage() {
             <label className="field">
               Title
               <input
+                maxLength={200}
                 value={selected.title}
-                onChange={(e) => void patchNote(selected.id, { title: e.target.value })}
+                onChange={(e) => edit('title', e.target.value)}
               />
             </label>
             <label className="field">
@@ -153,10 +187,12 @@ export function NotesPage() {
                 ))}
               </select>
             </label>
+            <Assignments links value={selected} change={(p) => void patchNote(selected.id, p)} />
             <label className="field">
               Tags
               <input
-                value={selected.tags.join(', ')}
+                key={selected.id + '-tags'}
+                defaultValue={selected.tags.join(', ')}
                 onChange={(e) =>
                   void patchNote(selected.id, {
                     tags: e.target.value
@@ -171,8 +207,9 @@ export function NotesPage() {
               Markdown
               <textarea
                 className="editor"
+                maxLength={100000}
                 value={selected.body}
-                onChange={(e) => void patchNote(selected.id, { body: e.target.value })}
+                onChange={(e) => edit('body', e.target.value)}
               />
             </label>
             <MarkdownView source={selected.body} />
@@ -197,6 +234,7 @@ export function NotesPage() {
                 className="btn btn-danger"
                 type="button"
                 onClick={() => {
+                  if (!confirm('Delete this note?')) return;
                   void deleteNote(selected.id).then(() => {
                     void clearDraft(selected.id);
                     toast('Note deleted.');

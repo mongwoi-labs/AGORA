@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 test('landing and enter workspace', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: /Beyond Intelligence/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Enter without registration' }).click();
+  await page.getByRole('button', { name: 'Open workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 });
 
@@ -35,12 +35,15 @@ test('create a note and persist after reload', async ({ page }) => {
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error);
         });
-        const notes = await new Promise<Array<{ title: string; body: string }>>((resolve, reject) => {
-          const tx = db.transaction('notes', 'readonly');
-          const request = tx.objectStore('notes').getAll();
-          request.onsuccess = () => resolve(request.result as Array<{ title: string; body: string }>);
-          request.onerror = () => reject(request.error);
-        });
+        const notes = await new Promise<Array<{ title: string; body: string }>>(
+          (resolve, reject) => {
+            const tx = db.transaction('notes', 'readonly');
+            const request = tx.objectStore('notes').getAll();
+            request.onsuccess = () =>
+              resolve(request.result as Array<{ title: string; body: string }>);
+            request.onerror = () => reject(request.error);
+          },
+        );
         db.close();
         return notes.find((note) => note.title === 'Field notes')?.body ?? '';
       }),

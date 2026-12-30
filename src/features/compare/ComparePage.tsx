@@ -49,7 +49,11 @@ export function ComparePage() {
   const providers = useAgora((s) => s.providers);
   const saveComparison = useAgora((s) => s.saveComparison);
   const deleteComparison = useAgora((s) => s.deleteComparison);
-  const [current, setCurrent] = useState<ComparisonRecord>(comparisons[0] ?? blank());
+  const workspaces = useAgora((s) => s.workspaces);
+  const param = useAgora((s) => s.route.param);
+  const [current, setCurrent] = useState<ComparisonRecord>(
+    comparisons.find((c) => c.id === param) ?? comparisons[0] ?? blank(),
+  );
 
   function persist(next: ComparisonRecord) {
     setCurrent(next);
@@ -83,13 +87,32 @@ export function ComparePage() {
         ))}
       </div>
       <label className="field">
+        Workspace
+        <select
+          value={current.workspaceId ?? ''}
+          onChange={(e) => persist({ ...current, workspaceId: e.target.value || null })}
+        >
+          <option value="">Unassigned</option>
+          {workspaces.map((w) => (
+            <option value={w.id} key={w.id}>
+              {w.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
         Title
-        <input value={current.title} onChange={(e) => persist({ ...current, title: e.target.value })} />
+        <input
+          maxLength={200}
+          value={current.title}
+          onChange={(e) => persist({ ...current, title: e.target.value })}
+        />
       </label>
       <label className="field">
         Shared prompt
         <textarea
           className="editor"
+          maxLength={50000}
           value={current.prompt}
           onChange={(e) => persist({ ...current, prompt: e.target.value })}
         />
@@ -98,15 +121,20 @@ export function ComparePage() {
         {current.panels.map((panel) => (
           <article className="card stack" key={panel.id}>
             <input
+              aria-label="Panel name"
+              maxLength={120}
               value={panel.label}
               onChange={(e) =>
                 persist({
                   ...current,
-                  panels: current.panels.map((p) => (p.id === panel.id ? { ...p, label: e.target.value } : p)),
+                  panels: current.panels.map((p) =>
+                    p.id === panel.id ? { ...p, label: e.target.value } : p,
+                  ),
                 })
               }
             />
             <select
+              aria-label="Provider"
               value={panel.providerId}
               onChange={(e) =>
                 persist({
@@ -123,9 +151,35 @@ export function ComparePage() {
                 </option>
               ))}
             </select>
-            <p className="badge">Manual import</p>
+            <div className="row">
+              <span className="badge">Manual import</span>
+              <button
+                className="btn"
+                onClick={() => {
+                  const p = providers.find((p) => p.id === panel.providerId);
+                  if (p) useAgora.getState().requestLeave(p.officialUrl, p.name);
+                }}
+              >
+                Open provider ↗
+              </button>
+              <button
+                className="btn"
+                disabled={current.panels.length <= 2}
+                onClick={() => {
+                  if (confirm('Remove panel?'))
+                    persist({
+                      ...current,
+                      panels: current.panels.filter((p) => p.id !== panel.id),
+                    });
+                }}
+              >
+                Remove
+              </button>
+            </div>
             <textarea
               className="editor"
+              aria-label="Imported response"
+              maxLength={100000}
               value={panel.importedResponse}
               placeholder="Paste the provider response here"
               onChange={(e) =>
@@ -144,7 +198,10 @@ export function ComparePage() {
               <textarea
                 value={current.strengths[panel.id] ?? ''}
                 onChange={(e) =>
-                  persist({ ...current, strengths: { ...current.strengths, [panel.id]: e.target.value } })
+                  persist({
+                    ...current,
+                    strengths: { ...current.strengths, [panel.id]: e.target.value },
+                  })
                 }
               />
             </label>
@@ -166,6 +223,7 @@ export function ComparePage() {
       <button
         className="btn"
         type="button"
+        disabled={current.panels.length >= 8}
         onClick={() =>
           persist({
             ...current,
@@ -188,6 +246,7 @@ export function ComparePage() {
       <label className="field">
         Citation review
         <textarea
+          maxLength={8000}
           value={current.citationNotes}
           onChange={(e) => persist({ ...current, citationNotes: e.target.value })}
         />
@@ -202,7 +261,9 @@ export function ComparePage() {
               onChange={() =>
                 persist({
                   ...current,
-                  factCheck: current.factCheck.map((f) => (f.id === item.id ? { ...f, done: !f.done } : f)),
+                  factCheck: current.factCheck.map((f) =>
+                    f.id === item.id ? { ...f, done: !f.done } : f,
+                  ),
                 })
               }
             />
@@ -215,6 +276,8 @@ export function ComparePage() {
         {current.criteria.map((criterion) => (
           <div key={criterion.id} className="stack">
             <input
+              aria-label="Criterion name"
+              maxLength={80}
               value={criterion.label}
               onChange={(e) =>
                 persist({
@@ -238,7 +301,13 @@ export function ComparePage() {
                       ...current,
                       criteria: current.criteria.map((c) =>
                         c.id === criterion.id
-                          ? { ...c, scores: { ...c.scores, [panel.id]: Number(e.target.value) } }
+                          ? {
+                              ...c,
+                              scores: {
+                                ...c.scores,
+                                [panel.id]: Math.max(0, Math.min(10, Number(e.target.value))),
+                              },
+                            }
                           : c,
                       ),
                     })
@@ -249,12 +318,16 @@ export function ComparePage() {
           </div>
         ))}
         <button
+          disabled={current.criteria.length >= 20}
           className="btn"
           type="button"
           onClick={() =>
             persist({
               ...current,
-              criteria: [...current.criteria, { id: createId('cr'), label: 'New criterion', scores: {} }],
+              criteria: [
+                ...current.criteria,
+                { id: createId('cr'), label: 'New criterion', scores: {} },
+              ],
             })
           }
         >
@@ -264,6 +337,8 @@ export function ComparePage() {
       <label className="field">
         Annotation
         <textarea
+          maxLength={4000}
+          disabled={current.annotations.length >= 100}
           onBlur={(e) => {
             if (!e.target.value.trim()) return;
             persist({
@@ -296,13 +371,22 @@ export function ComparePage() {
           onClick={() => {
             const md = `# ${current.title}\n\n## Prompt\n\n${current.prompt}\n\n${current.panels
               .map((p) => `## ${p.label}\n\n_Manually imported_\n\n${p.importedResponse}`)
-              .join('\n\n')}`;
+              .join(
+                '\n\n',
+              )}\n\n## Review\n${current.citationNotes}\n${current.factCheck.map((f) => '- [' + (f.done ? 'x' : ' ') + '] ' + f.label).join('\n')}\n${current.annotations.map((a) => a.body).join('\n')}\n${current.panels.map((p) => [p.label, p.providerId, 'Strengths', current.strengths[p.id], 'Weaknesses', current.weaknesses[p.id], ...current.criteria.map((c) => c.label + ' ' + (c.scores[p.id] ?? '—'))].join('\n')).join('\n\n')}`;
             downloadText(`${current.title}.md`, md, 'text/markdown');
           }}
         >
           Export Markdown
         </button>
-        <button className="btn btn-danger" type="button" onClick={() => void deleteComparison(current.id)}>
+        <button
+          className="btn btn-danger"
+          type="button"
+          onClick={() => {
+            if (confirm('Delete comparison?'))
+              void deleteComparison(current.id).then(() => setCurrent(blank()));
+          }}
+        >
           Delete
         </button>
       </div>

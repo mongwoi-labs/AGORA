@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { downloadText, readFileText } from '../../app/search';
 import { useAgora } from '../../app/store';
 import { DEFAULT_DASHBOARD } from '../../domain/defaults';
-import { exportEncryptedBackup, exportPlainBackup, importBackupText } from '../../persistence/backup';
+import {
+  exportEncryptedBackup,
+  exportPlainBackup,
+  importBackupText,
+} from '../../persistence/backup';
 import type { AccentId, Density, ThemeMode } from '../../domain/types';
 
 export function SettingsPage() {
@@ -21,7 +25,9 @@ export function SettingsPage() {
     <div className="stack">
       <header>
         <h1>Settings</h1>
-        <p className="muted">Personalization stays on this device. Local storage is not encryption.</p>
+        <p className="muted">
+          Personalization stays on this device. Local storage is not encryption.
+        </p>
       </header>
       <section className="panel stack">
         <label className="field">
@@ -92,7 +98,12 @@ export function SettingsPage() {
           Default workspace
           <select
             value={settings.defaultWorkspaceId ?? ''}
-            onChange={(e) => void patchSettings({ defaultWorkspaceId: e.target.value || null })}
+            onChange={(e) =>
+              void patchSettings({
+                defaultWorkspaceId: e.target.value || null,
+                activeWorkspaceId: e.target.value || null,
+              })
+            }
           >
             {workspaces.map((w) => (
               <option key={w.id} value={w.id}>
@@ -101,29 +112,55 @@ export function SettingsPage() {
             ))}
           </select>
         </label>
-        <label className="field">
-          Dashboard order, comma separated
+        <label className="row">
           <input
-            value={settings.dashboardOrder.join(', ')}
+            type="checkbox"
+            checked={!!settings.reducedMotionOverride}
             onChange={(e) =>
-              void patchSettings({
-                dashboardOrder: e.target.value
-                  .split(',')
-                  .map((s) => s.trim())
-                  .filter(Boolean),
-              })
+              void patchSettings({ reducedMotionOverride: e.target.checked || null })
             }
           />
+          Reduce motion
         </label>
-        <label className="field">
-          Command palette shortcut
-          <input
-            value={settings.shortcuts.commandPalette}
-            onChange={(e) =>
-              void patchSettings({ shortcuts: { ...settings.shortcuts, commandPalette: e.target.value } })
-            }
-          />
-        </label>
+        <h2>Dashboard order</h2>
+        {Array.from(new Set([...settings.dashboardOrder, ...DEFAULT_DASHBOARD]))
+          .filter((id) => DEFAULT_DASHBOARD.includes(id))
+          .map((id, i, order) => (
+            <div className="row" key={id}>
+              <button
+                className="btn"
+                aria-label={'Move ' + id + ' up'}
+                disabled={i === 0}
+                onClick={() => {
+                  const next = [...order];
+                  next.splice(i, 1);
+                  next.splice(i - 1, 0, id);
+                  void patchSettings({ dashboardOrder: next });
+                }}
+              >
+                ↑
+              </button>
+              {id}
+            </div>
+          ))}
+        <h2>Keyboard shortcuts</h2>
+        <p>
+          Use mod for Ctrl or ⌘. Mod+K always opens commands. Browser shortcuts can take priority.
+        </p>
+        {(['commandPalette', 'search', 'newNote', 'newPrompt'] as const).map((key, i) => (
+          <label className="field" key={key}>
+            {['Command palette', 'Search', 'New note', 'New prompt'][i]}
+            <input
+              maxLength={40}
+              value={settings.shortcuts[key]}
+              onChange={(e) =>
+                void patchSettings({
+                  shortcuts: { ...settings.shortcuts, [key]: e.target.value.toLowerCase() },
+                })
+              }
+            />
+          </label>
+        ))}
         <button
           className="btn"
           type="button"
@@ -134,6 +171,7 @@ export function SettingsPage() {
               density: 'comfortable',
               sidebarCollapsed: false,
               animations: true,
+              reducedMotionOverride: null,
               enable3d: true,
               pointerLighting: true,
               dashboardOrder: [...DEFAULT_DASHBOARD],
@@ -151,7 +189,9 @@ export function SettingsPage() {
             className="btn"
             type="button"
             onClick={() =>
-              void exportPlainBackup().then((text) => downloadText('agora-backup.json', text))
+              void exportPlainBackup()
+                .then((text) => downloadText('agora-backup.json', text))
+                .catch(() => toast('Export failed. Check record lengths and backup size.'))
             }
           >
             Export JSON
@@ -167,7 +207,9 @@ export function SettingsPage() {
           onClick={() =>
             void exportEncryptedBackup(password)
               .then((text) => downloadText('agora-backup.encrypted.json', text))
-              .catch((error: unknown) => toast(error instanceof Error ? error.message : 'Export failed'))
+              .catch((error: unknown) =>
+                toast(error instanceof Error ? error.message : 'Export failed'),
+              )
           }
         >
           Export encrypted
@@ -188,6 +230,13 @@ export function SettingsPage() {
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (!file) return;
+              event.target.value = '';
+              if (
+                !confirm(
+                  'Replace all local data with this backup? Export a copy first if you want to keep your current work.',
+                )
+              )
+                return;
               void readFileText(file)
                 .then((text) => importBackupText(text, importPassword || undefined))
                 .then(() => hydrate())
