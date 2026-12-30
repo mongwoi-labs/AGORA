@@ -38,7 +38,12 @@ self.addEventListener('fetch', (event) => {
       const match = await cache.match(req.mode === 'navigate' ? './index.html' : req, {
         ignoreVary: true,
       });
-      return match || fetch(req);
+      if (match) return match;
+      const response = await fetch(req);
+      if (response.ok && new URL(req.url).pathname.endsWith('.wasm') && !req.headers.has('range')) {
+        await cache.put(req, response.clone()).catch(() => {});
+      }
+      return response;
     })(),
   );
 });

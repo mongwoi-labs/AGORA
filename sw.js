@@ -1,5 +1,5 @@
 const PREFIX = 'agora-shell:' + self.registration.scope + ':';
-const VERSION = PREFIX + 'bc03c400197ddbae7631';
+const VERSION = PREFIX + '10b332d15e4c271bd6f6';
 self.addEventListener('install', (event) =>
   event.waitUntil(
     (async () => {
@@ -38,7 +38,12 @@ self.addEventListener('fetch', (event) => {
       const match = await cache.match(req.mode === 'navigate' ? './index.html' : req, {
         ignoreVary: true,
       });
-      return match || fetch(req);
+      if (match) return match;
+      const response = await fetch(req);
+      if (response.ok && new URL(req.url).pathname.endsWith('.wasm') && !req.headers.has('range')) {
+        await cache.put(req, response.clone()).catch(() => {});
+      }
+      return response;
     })(),
   );
 });

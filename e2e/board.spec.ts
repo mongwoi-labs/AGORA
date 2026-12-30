@@ -1,0 +1,158 @@
+import { test, expect } from '@playwright/test';
+test('keep assignments across all views and reload, hand off and duplicate', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Shared brief').fill('Write a guide');
+  await expect(page.locator('.station')).toHaveCount(3);
+  await expect(page.locator('.launch').first()).toHaveAttribute('href', 'https://muse.ai/');
+  await page.getByRole('textbox', { name: 'Result', exact: true }).first().fill('Draft A');
+  await page.getByText('Hand off').click();
+  await page.getByRole('dialog').getByText('Builder').click();
+  await expect(page.getByLabel('Assignment')).toHaveValue(/Draft A/);
+  await page.getByLabel('Task status').selectOption('Done');
+  await page.getByText('Pipeline', { exact: true }).click();
+  await expect(page.locator('.lanes section').last()).toContainText('Builder');
+  await page.reload();
+  await expect(page.locator('.lanes section').last()).toContainText('Builder');
+  await page.getByRole('button', { name: 'Grid', exact: true }).click();
+  await page.getByLabel('Options for Researcher').click();
+  await page.getByText('Duplicate agent').click();
+  await expect(page.locator('.station')).toHaveCount(4);
+  await expect(page.getByLabel('Shared brief')).toHaveValue('Write a guide');
+  for (const width of [360, 390, 430, 768, 1024, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+});
+test('browser model adapter uses distinct sessions and delivers each result to its own card', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let count = 0;
+    Object.defineProperty(window, 'LanguageModel', {
+      value: {
+        availability: async () => 'available',
+        create: async () => {
+          const id = ++count;
+          return { prompt: async (text: string) => 'fixture ' + id + ' ' + text, destroy() {} };
+        },
+      },
+    });
+  });
+  await page.goto('./');
+  for (const i of [0, 1]) await page.getByLabel('AI service').nth(i).selectOption('local');
+  await page.getByText('Run local (2)').click();
+  await expect(page.getByRole('textbox', { name: 'Result', exact: true }).first()).toHaveValue(
+    /fixture 1 Role: Researcher/,
+  );
+  await expect(page.getByRole('textbox', { name: 'Result', exact: true }).nth(1)).toHaveValue(
+    /fixture 2 Role: Builder/,
+  );
+});
+test('create a project and review only the chosen outputs', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Shared brief').fill('Original');
+  await page.getByRole('button', { name: 'New project' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Project name').fill('New film');
+  await dialog.getByRole('button', { name: /Create a video/ }).click();
+  await dialog.getByLabel('Shared brief').fill('History of cloth');
+  await dialog.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByLabel('Agent role').first()).toHaveValue('Story producer');
+  for (const [i, v] of ['Keep this', 'Ignore this'].entries())
+    await page.getByRole('textbox', { name: 'Result', exact: true }).nth(i).fill(v);
+  await page.getByText('Review (2)').click();
+  await dialog.getByRole('checkbox').nth(1).uncheck();
+  await dialog.getByText('Challenge', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create review card' }).click();
+  await expect(page.getByLabel('Assignment')).toHaveValue(/Keep this/);
+  await expect(page.getByLabel('Assignment')).not.toHaveValue(/Ignore this/);
+  await page.getByLabel('Workspace', { exact: true }).selectOption({ label: 'Home' });
+  await expect(page.getByLabel('Shared brief')).toHaveValue('Original');
+});
+test('export, validate and restore a JSON board to a new workspace', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Shared brief').fill('Preserve this');
+  await page.getByLabel('Export board').click();
+  const download = page.waitForEvent('download');
+  await page.getByText('Save restorable JSON').click();
+  const path = await (await download).path();
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Shared brief').fill('Second version');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByText('Restore a board from a JSON backup').click();
+  await page.getByLabel('Import board').setInputFiles({
+    name: 'invalid.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  });
+  await expect(page.getByRole('alert')).toContainText('valid');
+  await page.getByLabel('Import board').setInputFiles(path);
+  await page.getByLabel('Project name').fill('Imported');
+  await page.getByText('Restore as new project').click();
+  await expect(page.getByLabel('Shared brief')).toHaveValue('Preserve this');
+  await page.getByLabel('Workspace', { exact: true }).selectOption({ label: 'Home' });
+  await expect(page.getByLabel('Shared brief')).toHaveValue('Second version');
+});
+test('reject non-model input and do not fetch runtime on first paint', async ({ page }) => {
+  const urls: string[] = [];
+  page.on('request', (r) => urls.push(r.url()));
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Local AI', exact: true }).click();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'bad.gguf',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.alloc(4096),
+  });
+  await expect(page.getByRole('alert')).toContainText('GGUF');
+  expect(urls.filter((s) => s.endsWith('.wasm'))).toHaveLength(0);
+});
+test('a stale tab cannot silently replace an updated board', async ({ page, context }) => {
+  await page.goto('./');
+  await page.getByLabel('Shared brief').fill('Base');
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other.getByLabel('Shared brief')).toHaveValue('Base');
+  await page.getByLabel('Shared brief').fill('Original tab change');
+  await expect(other.getByRole('alert')).toContainText('Another tab');
+  await other.getByLabel('Shared brief').fill('Stale tab change');
+  await page.reload();
+  await expect(page.getByLabel('Shared brief')).toHaveValue('Original tab change');
+  await other.close();
+});
+test('split view compares selected assignments, swaps them and remembers the divider', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  await expect(page.locator('.station')).toHaveCount(2);
+  await page.getByLabel('Second agent').selectOption('2');
+  await page.getByRole('button', { name: 'Swap agents' }).click();
+  await expect(page.getByLabel('Agent role').first()).toHaveValue('Reviewer');
+  await page.setViewportSize({ width: 1280, height: 820 });
+  const divider = page.getByRole('separator', { name: 'Resize agent panels' });
+  await divider.press('ArrowLeft');
+  await page.reload();
+  await expect(divider).toHaveAttribute('aria-valuenow', '48');
+  await expect(page.getByLabel('Agent role').first()).toHaveValue('Reviewer');
+  await page.getByRole('button', { name: 'Team map' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Builder/ })
+    .click();
+  await expect(page.getByLabel('Agent role')).toHaveValue('Builder');
+});
+test('move a role using the keyboard and find platform instructions', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Options for Builder').click();
+  await page.getByText('Move earlier').press('Enter');
+  await expect(page.getByLabel('Agent role').first()).toHaveValue('Builder');
+  await page.reload();
+  await expect(page.getByLabel('Agent role').first()).toHaveValue('Builder');
+  await page.getByRole('button', { name: 'Install AGORA' }).click();
+  await expect(page.getByRole('dialog').getByRole('link')).toHaveAttribute(
+    'href',
+    'https://mongwoilabs.me/products/agora/#install',
+  );
+});

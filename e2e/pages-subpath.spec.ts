@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('app shell loads under the configured base path', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: /Beyond Intelligence/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Open workspace' }).click();
+  await expect(page.getByRole('heading', { name: 'Agent workspace' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tools' }).click();
+  await page.getByRole('link', { name: 'Dashboard' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 });
 
@@ -22,7 +23,7 @@ test('manifest and service worker stay under the configured base path', async ({
   expect(manifest.ok()).toBe(true);
   const body = await manifest.json();
   expect(body.name).toBe('AGORA');
-  expect(body.start_url).toBe('./#/home');
+  expect(body.start_url).toBe('./');
   await page.goto('./#/home');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.waitForFunction(async () => {

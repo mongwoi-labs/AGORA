@@ -1,0 +1,671 @@
+.desk {
+  --edge: 1px solid color-mix(in srgb, var(--fg) 13%, transparent);
+  --ink: color-mix(in srgb, var(--fg) 82%, var(--bg));
+  min-height: 100vh;
+  background: radial-gradient(ellipse 55% 30% at 70% -6%, #987aff18, transparent), var(--bg);
+  font-size: 14px;
+}
+.desk header,
+.desk main {
+  max-width: 1480px;
+  margin: auto;
+  padding-inline: clamp(16px, 5vw, 80px);
+}
+.desk header,
+.desk .line,
+.desk .views > div,
+.desk strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.desk header {
+  height: 74px;
+  border-bottom: var(--edge);
+}
+.desk .word {
+  letter-spacing: 0.2em;
+  font-weight: 750;
+  font-size: 16px;
+  gap: 10px;
+  padding: 0;
+}
+.desk button,
+.desk a,
+.desk select,
+.desk input,
+.desk textarea {
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  color: inherit;
+  min-width: 0;
+}
+.desk button,
+.desk a,
+.desk select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  cursor: pointer;
+  padding: 9px 12px;
+  min-height: 40px;
+  font-weight: 550;
+}
+.desk button:not(:disabled):hover,
+.desk a:hover,
+.desk select:hover,
+.desk [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+  color: var(--fg);
+}
+.desk button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.desk svg:not([viewBox^='-25']) {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.desk select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.desk option {
+  color: var(--fg);
+  background: var(--bg);
+}
+.desk header select {
+  margin-right: auto;
+  max-width: 40%;
+  color: var(--ink);
+}
+.desk main {
+  padding-block: clamp(24px, 4vw, 56px) 80px;
+}
+.desk h1 {
+  font-size: clamp(28px, 4vw, 52px);
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.desk .line {
+  justify-content: space-between;
+}
+.desk .primary {
+  background: color-mix(in srgb, var(--accent) 78%, white);
+  color: #120c24;
+  padding: 11px 18px;
+}
+.desk .primary:not(:disabled):hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.desk .briefbox,
+.desk .station,
+.desk .ticket {
+  border: var(--edge);
+  border-radius: 19px;
+  padding: 20px;
+  background: color-mix(in srgb, var(--elev-1) 68%, var(--bg));
+  min-width: 0;
+}
+.desk .briefbox {
+  margin: 26px 0 22px;
+  background:
+    linear-gradient(105deg, #987aff12, transparent 70%),
+    color-mix(in srgb, var(--elev-1) 64%, var(--bg));
+}
+.desk small,
+.desk .hint,
+.desk .views,
+.desk label,
+.desk .identity select {
+  color: var(--ink);
+  font-size: 13px;
+}
+.desk small {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.desk textarea {
+  resize: vertical;
+  width: 100%;
+  display: block;
+  line-height: 1.55;
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 400;
+}
+.desk textarea::placeholder,
+.desk input::placeholder {
+  color: var(--fg-muted);
+  opacity: 1;
+}
+.desk .briefbox textarea {
+  margin-top: 12px;
+  font-size: 16px;
+}
+.desk .views > div {
+  border: var(--edge);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 2px;
+  margin-right: auto;
+}
+.desk .hint {
+  margin: 14px 0 20px;
+}
+.desk .tiles,
+.desk .focusgrid,
+.desk .toolset {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.desk .station {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  background:
+    radial-gradient(
+      ellipse 95% 36% at 0 0,
+      color-mix(in srgb, var(--tone) 10%, transparent),
+      transparent
+    ),
+    color-mix(in srgb, var(--elev-1) 66%, var(--bg));
+}
+.desk .tint0 {
+  --tone: #ad94ff;
+}
+.desk .tint1 {
+  --tone: #50e5c2;
+}
+.desk .tint2 {
+  --tone: #efbd78;
+}
+.desk .tint3 {
+  --tone: #90c8ff;
+}
+.desk svg[viewBox^='-25'] {
+  color: color-mix(in srgb, var(--tone) 86%, var(--fg));
+  flex-shrink: 0;
+}
+.desk .identity {
+  flex: 1;
+  min-width: 0;
+}
+.desk .identity input {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  width: 100%;
+  padding: 0 4px;
+}
+.desk .identity select,
+.desk .foot select {
+  padding: 1px;
+  min-height: 32px;
+}
+.desk label {
+  font-weight: 500;
+}
+.desk label textarea,
+.desk .dialog textarea {
+  border: var(--edge);
+  background: color-mix(in srgb, var(--bg) 56%, transparent);
+  margin-top: 7px;
+  padding: 12px;
+}
+.desk .actions > * {
+  border: var(--edge);
+  font-size: 13px;
+  flex: auto;
+  white-space: nowrap;
+}
+.desk .launch {
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.desk .foot {
+  border-top: var(--edge);
+  padding-top: 10px;
+  font-size: 13px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.desk .foot select {
+  margin-right: auto;
+}
+.desk .focusgrid {
+  grid-template-columns: minmax(185px, 24%) minmax(0, 1fr);
+}
+.desk nav button {
+  width: 100%;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.desk nav svg {
+  width: 32px;
+  height: 32px;
+}
+.desk .lanes section {
+  border-top: 2px solid var(--accent);
+  padding-top: 14px;
+}
+.desk .lanes section:nth-child(2) {
+  border-color: var(--accent-3);
+}
+.desk .lanes section:last-child {
+  border-color: var(--accent-2);
+}
+.desk h2 {
+  font: 600 18px var(--font-ui);
+  margin: 0 0 16px;
+}
+.desk .ticket {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.desk .ticket button {
+  padding: 4px;
+  text-align: left;
+  max-width: 100%;
+}
+.desk .ticket p {
+  white-space: pre-wrap;
+  max-height: 10em;
+  overflow: auto;
+  color: var(--ink);
+}
+.desk .toolset {
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.desk .toolset a {
+  justify-content: space-between;
+  border: var(--edge);
+}
+@media (max-width: 1090px) {
+  .desk .tiles:not(.lanes) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .desk .tiles,
+  .desk .tiles:not(.lanes),
+  .desk .focusgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk header {
+    gap: 4px;
+    height: 64px;
+  }
+  .desk .word {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .desk .word img {
+    width: 26px;
+  }
+  .desk button,
+  .desk a,
+  .desk select,
+  .desk .primary {
+    padding: 9px 8px;
+    font-size: 13px;
+  }
+  .desk .station,
+  .desk .briefbox {
+    padding: 15px;
+  }
+  .desk .views {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .desk .views > div {
+    padding: 2px;
+  }
+  .desk textarea {
+    font-size: 16px;
+  }
+  .desk nav {
+    display: flex;
+    overflow: auto;
+  }
+  .desk nav button {
+    width: auto;
+    flex-shrink: 0;
+  }
+  .desk .title {
+    flex-wrap: wrap;
+  }
+  .desk .toolset {
+    grid-template-columns: 1fr;
+  }
+  .desk .hint {
+    margin-block: 12px;
+  }
+  .desk .identity select,
+  .desk .foot select {
+    min-height: 40px;
+  }
+}
+.desk header select,
+.desk .foot select {
+  width: auto;
+}
+.desk .identity input[id] {
+  border: 0;
+  background: transparent;
+  padding: 0 4px;
+}
+.desk .identity input[id]:hover {
+  background: var(--bg);
+}
+.desk main {
+  padding-top: clamp(20px, 2.2vw, 32px);
+}
+.desk .briefbox {
+  margin: 18px 0 16px;
+  padding: 14px 20px;
+}
+.desk .briefbox textarea {
+  margin-top: 7px;
+}
+.desk .hint {
+  margin: 10px 0 16px;
+}
+.desk .station {
+  gap: 12px;
+  padding: 17px;
+}
+@media (max-width: 740px) {
+  .desk header,
+  .desk main {
+    padding-inline: 14px;
+  }
+  .desk h1 {
+    font-size: clamp(23px, 6.55vw, 31px);
+  }
+  .desk .briefbox {
+    padding: 12px 14px;
+  }
+  .desk .briefbox textarea {
+    line-height: 1.4;
+  }
+  .desk .station {
+    padding: 14px;
+  }
+  .desk header select {
+    max-width: 37%;
+  }
+}
+.desk .kit {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.desk .kit p {
+  margin: 0;
+}
+.desk .kit a {
+  display: inline;
+  padding: 0;
+  text-decoration: underline;
+}
+.desk .kit label input {
+  display: block;
+  margin-top: 6px;
+}
+.desk .kit small {
+  display: block;
+}
+.desk .engine {
+  border: var(--edge);
+}
+@media (max-width: 640px) {
+  .desk .engine span {
+    display: none;
+  }
+  .desk header select {
+    max-width: 30%;
+  }
+}
+.desk .project-controls,
+.desk .guidance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.desk .guidance {
+  justify-content: space-between;
+}
+.desk .guidance small {
+  flex-shrink: 0;
+}
+.desk progress {
+  width: 66px;
+  height: 6px;
+  accent-color: var(--accent-2);
+}
+.desk .create-project,
+.desk .combine {
+  border: var(--edge);
+}
+.desk .actions a {
+  font-weight: 650;
+}
+.desk .title {
+  flex-wrap: wrap;
+}
+.desk .kit .choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.desk .kit button {
+  border: var(--edge);
+}
+.desk .kit .choices button {
+  display: grid;
+  justify-items: start;
+  justify-content: start;
+  text-align: left;
+  gap: 6px;
+  align-content: start;
+  padding: 13px;
+}
+.desk .choices button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.desk .choices span,
+.desk .kit p,
+.desk .excerpt span span {
+  font-size: 13px;
+  color: var(--ink);
+}
+.desk .kit summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.desk .kit pre,
+.desk .excerpt span span {
+  display: block;
+  overflow: auto;
+  max-height: 140px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.desk .excerpt {
+  border: var(--edge);
+  display: flex;
+  align-items: start;
+  padding: 12px 14px;
+  gap: 10px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.desk .excerpt input {
+  width: 18px;
+  min-width: 18px;
+  accent-color: var(--accent);
+}
+.desk .kit .excerpt > span {
+  min-width: 0;
+  flex: 1;
+}
+.desk .excerpt strong {
+  margin-bottom: 4px;
+}
+.desk .kit label input:not([type='checkbox']) {
+  background: var(--bg);
+  border: var(--edge);
+  width: 100%;
+  padding: 10px 12px;
+}
+.desk .dialog h2 {
+  margin: 0;
+}
+.desk .dialog .kit {
+  margin-top: 16px;
+}
+.desk .station .actions {
+  flex-wrap: wrap;
+}
+.desk .views {
+  flex-wrap: wrap;
+}
+.desk .line.views > .combine {
+  order: 0;
+}
+.desk .dialog .kit .row {
+  gap: 4px;
+}
+.desk .station .line:first-child {
+  gap: 7px;
+}
+.desk .foot button {
+  padding-inline: 7px;
+}
+.desk .foot select {
+  max-width: 50%;
+}
+.desk .kit .preview {
+  padding: 15px;
+  border: var(--edge);
+}
+.desk .identity select:focus-visible,
+.desk .identity input:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.desk button,
+.desk a,
+.desk .station {
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
+}
+.desk .station:focus-within {
+  border-color: color-mix(in srgb, var(--tone) 52%, var(--bg));
+}
+@media (max-width: 760px) {
+  .desk .guidance small {
+    display: none;
+  }
+  .desk .kit .choices {
+    grid-template-columns: 1fr;
+  }
+  .desk .kit .choices button {
+    padding: 10px;
+    gap: 1px;
+  }
+  .desk .project-controls {
+    gap: 6px;
+  }
+  .desk .project-controls button {
+    font-size: 13px;
+  }
+  .desk .title {
+    row-gap: 12px;
+  }
+  .desk .title h1 {
+    font-size: 30px;
+  }
+  .desk .dialog {
+    padding: 16px;
+  }
+  .desk .views > div button {
+    padding-inline: 7px;
+  }
+  .desk .views > .combine {
+    order: 3;
+    margin-left: auto;
+  }
+  .desk header {
+    gap: 3px;
+  }
+  .desk .word {
+    letter-spacing: 0.12em;
+  }
+  .desk .line.views > .combine {
+    order: 3;
+  }
+}
+.desk .recovery {
+  padding: 12px;
+  border: 1px solid var(--accent-3);
+  border-radius: 12px;
+}
+.desk .recovery button {
+  text-decoration: underline;
+}
+.desk .kit .excerpt input {
+  flex: none;
+}
+.desk .dialog-backdrop {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk .dialog {
+  min-width: 0;
+}
+.desk .dialog > div:first-child {
+  margin-bottom: 12px;
+}
+.desk .guidance {
+  line-height: 1.45;
+}
+@media (max-width: 640px) {
+  .desk .engine span {
+    display: inline;
+  }
+  .desk .engine svg {
+    display: none;
+  }
+  .desk header select {
+    max-width: 25%;
+  }
+  .desk header {
+    padding-inline: 10px;
+  }
+  .desk .engine {
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .desk header button {
+    gap: 4px;
+  }
+  .desk header .word {
+    letter-spacing: 0.07em;
+  }
+  .desk header .word img {
+    width: 23px;
+  }
+  .desk .views > div {
+    flex-shrink: 0;
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+out/
+*.gguf
+*.pem
+.env*
+
+app/web/
+scripts/uninstall.nsh

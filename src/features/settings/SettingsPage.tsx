@@ -183,7 +183,10 @@ export function SettingsPage() {
       </section>
       <section className="panel stack">
         <h2>Backup and restore</h2>
-        <p>Export a verified JSON backup. Encrypted export uses WebCrypto AES-GCM.</p>
+        <p>
+          Back up your library and settings here. Agent boards are separate. Use the download button
+          on each board to save a restorable copy.
+        </p>
         <div className="row">
           <button
             className="btn"

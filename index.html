@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
     />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="dark light" />
@@ -19,7 +19,7 @@
     <link rel="canonical" href="https://mongwoi-labs.github.io/AGORA/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="AGORA" />
-    <meta property="og:title" content="AGORA — Beyond Intelligence. Toward Wisdom." />
+    <meta property="og:title" content="AGORA 2.0 — Beyond Intelligence. Toward Wisdom." />
     <meta
       property="og:description"
       content="An open universe of intelligence, built for human potential. Local-first AI workspace for prompts, notes, agents, and multi-provider work."
@@ -27,7 +27,7 @@
     <meta property="og:url" content="https://mongwoi-labs.github.io/AGORA/" />
     <meta property="og:image" content="https://mongwoi-labs.github.io/AGORA/brand/social-preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="AGORA — Beyond Intelligence. Toward Wisdom." />
+    <meta name="twitter:title" content="AGORA 2.0 — Beyond Intelligence. Toward Wisdom." />
     <meta
       name="twitter:description"
       content="Open-source, local-first universal AI productivity workspace by Mongwoi Labs."
@@ -36,12 +36,13 @@
     <link rel="icon" href="/AGORA/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/AGORA/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/AGORA/manifest.webmanifest" />
-    <title>AGORA — Beyond Intelligence. Toward Wisdom.</title>
+    <title>AGORA 2.0 — Beyond Intelligence. Toward Wisdom.</title>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "AGORA",
+        "softwareVersion": "2.0.0",
         "applicationCategory": "ProductivityApplication",
         "operatingSystem": "Web browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -51,8 +52,10 @@
         "license": "https://opensource.org/licenses/MIT"
       }
     </script>
-    <script type="module" crossorigin src="/AGORA/assets/index-Cq4oSl9F.js"></script>
-    <link rel="stylesheet" crossorigin href="/AGORA/assets/index-DUSw04Ng.css">
+    <script type="module" crossorigin src="/AGORA/assets/index-BX24ajfK.js"></script>
+    <link rel="modulepreload" crossorigin href="/AGORA/assets/rolldown-runtime-BLXQ4ufn.js">
+    <link rel="modulepreload" crossorigin href="/AGORA/assets/react-CU1MWjoB.js">
+    <link rel="stylesheet" crossorigin href="/AGORA/assets/index-D939qDzg.css">
   </head>
   <body>
     <noscript>
@@ -66,56 +69,7 @@
       </main>
     </noscript>
     <div id="root">
-      <div class="entry">
-  <a href="#main" class="skip-link">Skip to content</a>
-  <header>
-    <a class="brand-lockup" href="#/"
-      ><img src="/AGORA/favicon.svg" width="46" height="46" alt="" /><strong>AGORA</strong></a
-    >
-    <nav>
-      <a href="#/about">Philosophy</a><a href="#/privacy">Privacy</a
-      ><a href="#/providers">Providers</a>
-    </nav>
-    <button data-enter-workspace>Enter workspace &nbsp; ↗</button>
-  </header>
-  <main id="main" tabindex="-1">
-    <div class="invitation">
-      <small><i></i>MONGWOI LABS &nbsp; / &nbsp; OPEN SOURCE</small>
-      <h1>Beyond Intelligence.<br /><em>Toward Wisdom.</em></h1>
-      <p>An open universe of intelligence, built for human potential.</p>
-      <div class="row">
-        <button data-enter-workspace>Open workspace <span aria-hidden="true">→</span></button
-        ><a href="#/compare">Compare answers ↗</a>
-      </div>
-    </div>
-    <div class="sky">
-      <canvas width="800" height="700" aria-hidden="true"></canvas
-      ><button type="button" class="pause" aria-label="Pause animation">Ⅱ</button>
-      <a href="#/providers/chatgpt">✳ &nbsp; ChatGPT</a
-      ><a href="#/providers/claude">✺ &nbsp; Claude</a
-      ><a href="#/providers/gemini">✦ &nbsp; Gemini</a><a href="#/providers/grok">◒ &nbsp; Grok</a>
-    </div>
-  </main>
-  <section aria-label="Workspace tools">
-    <a href="#/prompts"
-      ><span>01 &nbsp; / &nbsp; PROMPTS</span><b>Shape a question ↗</b>Build reusable templates with
-      variables.</a
-    >
-    <a href="#/agents"
-      ><span>02 &nbsp; / &nbsp; AGENTS</span><b>Gather your team ↗</b>Organize assistants and their
-      instructions.</a
-    >
-    <a href="#/notes"
-      ><span>03 &nbsp; / &nbsp; NOTES</span><b>Keep an idea ↗</b>Save Markdown notes on this
-      device.</a
-    >
-  </section>
-  <footer>
-    AGORA &nbsp; · &nbsp; Mongwoi Labs &nbsp; · &nbsp; MIT &nbsp; &nbsp; / &nbsp; &nbsp; No
-    registration or tracking
-  </footer>
-</div>
-
+      <p role="status">Opening workspace…</p>
     </div>
   </body>
 </html>

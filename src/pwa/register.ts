@@ -15,6 +15,8 @@ function whenIdle(): Promise<void> {
 }
 
 export async function registerServiceWorker(onUpdate: UpdateHandler): Promise<void> {
+  if (location.protocol === 'agora:' || location.hostname === 'appassets.androidplatform.net')
+    return;
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   await whenIdle();
   const swUrl = `${import.meta.env.BASE_URL}sw.js`;

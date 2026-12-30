@@ -72,6 +72,7 @@ function writePrecacheManifest(dist: string) {
       (url) =>
         url !== './sw.js' &&
         url !== './precache.json' &&
+        !url.endsWith('.wasm') &&
         !url.endsWith('.map') &&
         !url.endsWith('.txt') &&
         !url

@@ -3,7 +3,7 @@
   "short_name": "AGORA",
   "description": "Local-first universal AI productivity workspace. Beyond Intelligence. Toward Wisdom.",
   "id": "./",
-  "start_url": "./#/home",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#080A12",

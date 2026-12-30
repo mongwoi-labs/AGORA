@@ -402,7 +402,14 @@ export const useAgora = create<AgoraState>((set, get) => ({
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
-    await (await import('../persistence/workspaces')).changeWorkspace(id, copy);
+    const board = localStorage.getItem('agora:board:1:' + id);
+    if (board) localStorage.setItem('agora:board:1:' + copy.id, board);
+    try {
+      await (await import('../persistence/workspaces')).changeWorkspace(id, copy);
+    } catch (error) {
+      localStorage.removeItem('agora:board:1:' + copy.id);
+      throw error;
+    }
     set(await loadAll());
   },
 
@@ -414,6 +421,7 @@ export const useAgora = create<AgoraState>((set, get) => ({
 
   deleteWorkspace: async (id) => {
     await (await import('../persistence/workspaces')).changeWorkspace(id);
+    localStorage.removeItem('agora:board:1:' + id);
     set(await loadAll());
   },
 
@@ -597,6 +605,8 @@ export const useAgora = create<AgoraState>((set, get) => ({
   },
 
   resetLocalData: async () => {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith('agora:board:1:')) localStorage.removeItem(key);
     await (await getDb()).delete();
     await (await getDb()).open();
     await ensureSeeded();

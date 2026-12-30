@@ -5,6 +5,15 @@ export function matchesQuery(haystack: string, query: string): boolean {
 }
 
 export function downloadText(filename: string, text: string, type = 'application/json'): void {
+  if (location.hostname === 'appassets.androidplatform.net') {
+    const bridge = (
+      window as Window & { AgoraExport?: { save: (filename: string, body: string) => void } }
+    ).AgoraExport;
+    if (bridge) {
+      bridge.save(filename, text);
+      return;
+    }
+  }
   const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
