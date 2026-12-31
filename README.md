@@ -1,12 +1,15 @@
-# AGORA 2.0
+# AGORA 2.1
 
 **Beyond Intelligence. Toward Wisdom.**
 
 [Open the workspace](https://mongwoi-labs.github.io/AGORA/) · [Install AGORA](https://mongwoilabs.me/products/agora/#install) · [User guide](START-HERE.md) · [Build and verify](docs/RELEASE-2.md)
 
-AGORA is a local-first, open-source AI workspace by Mongwoi Labs. Write one brief, give each agent an assignment, and compare their answers in one project. Your work stays on your device until you choose to share or export it.
+AGORA is a local-first, open-source AI workspace by Mongwoi Labs. Choose a prompt, assign tasks to different AI assistants and compare their answers side by side. Your work stays on your device until you choose to share or export it.
 
 ## What you can do
+
+- Browse 51 offline prompts across 17 topics. Search by task, star a favorite, fill in the fields and add the preview to a shared brief or agent. Web and desktop users can also save a copy in Prompt studio.
+- On Android, open Sessions to run up to four website panels in Focus, Pair or Grid. A compatible Android System WebView is required for separate profiles. Use the external browser if a service requires it.
 
 - Create a project from a team template or start with your own roles. Use the interactive sphere to focus on an agent.
 - Use Grid for an overview, Focus for a single assignment, Pipeline for task status or Split for two adjustable panels.
@@ -16,7 +19,7 @@ AGORA is a local-first, open-source AI workspace by Mongwoi Labs. Write one brie
 
 ## Choose an edition
 
-The web workspace installs as a progressive web app on supported browsers. The native Android APK lets you manage projects, edit assignments, compare replies and hand work to another agent offline. External services open separately. Use the web or desktop edition for local inference, prompts and notes. The desktop edition adds up to four panels including the workspace, with independent temporary browser sessions. Desktop installers are evaluation builds. Windows is unsigned and macOS has ad hoc signatures without notarization. Leave system protections enabled and use the web edition if blocked.
+The web workspace installs as a progressive web app on supported browsers. The native Android APK lets you manage projects, edit assignments, compare replies and hand work to another agent offline. Each Android panel uses a dedicated profile that can keep you signed in until you close the panel. Browser links may share a login. Use web or desktop for local inference and notes. The desktop edition adds up to four panels including the workspace, with independent temporary browser sessions. Desktop installers are evaluation builds. Windows is unsigned and macOS has ad hoc signatures without notarization. Leave system protections enabled and use the web edition if blocked.
 
 AGORA does not control provider websites, automatically submit tasks to external agents, pool accounts, bypass usage limits or include commercial model access. Sign-in support varies. See [Privacy](PRIVACY.md).
 

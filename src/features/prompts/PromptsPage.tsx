@@ -1,3 +1,4 @@
+import { LibraryDialog } from './LibraryDialog';
 import { Collection } from './Collection';
 import { Assignments } from '../../design-system/Assignments';
 import { useRef, useEffect, useMemo, useState } from 'react';
@@ -9,6 +10,7 @@ import { applyVariables, countText, extractVariables } from '../../domain/starte
 import type { PromptRecord } from '../../domain/types';
 
 export function PromptsPage() {
+  const [library, openLibrary] = useState(false);
   const param = useAgora((s) => s.route.param);
   const [filter, setFilter] = useState('');
   const prompts = useAgora((s) => s.prompts);
@@ -33,13 +35,13 @@ export function PromptsPage() {
       history.replaceState(null, '', '#/prompts');
     }
   });
-  function createPrompt(body = '', title = 'Untitled prompt') {
+  function createPrompt(body = '', title = 'Untitled prompt', category = 'Productivity') {
     const stamp = nowIso();
     const prompt: PromptRecord = {
       id: createId('prm'),
       title,
       body,
-      category: 'Productivity',
+      category,
       tags: [],
       favorite: false,
       providerNotes: '',
@@ -62,7 +64,19 @@ export function PromptsPage() {
         </p>
       </header>
       <div className="split">
+        {library && (
+          <LibraryDialog
+            onClose={() => openLibrary(false)}
+            onUse={(p) => {
+              createPrompt(p.body, p.title, p.domain);
+              openLibrary(false);
+            }}
+          />
+        )}
         <aside className="panel stack">
+          <button className="btn" onClick={() => openLibrary(true)}>
+            Prompt library
+          </button>
           <button className="btn btn-primary" type="button" onClick={() => createPrompt()}>
             New prompt
           </button>

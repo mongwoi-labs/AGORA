@@ -669,3 +669,24 @@
     flex-shrink: 0;
   }
 }
+.desk .briefbox .line {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.desk .briefbox .open-library {
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 8%, transparent);
+  font-size: 13px;
+  min-height: 38px;
+  padding-inline: 10px;
+  margin-left: auto;
+}
+@media (max-width: 525px) {
+  .desk .briefbox small[role='status'] {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .desk .briefbox .open-library {
+    min-height: 44px;
+  }
+}

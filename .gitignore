@@ -20,3 +20,6 @@ artifacts/*.zip
 *.apk
 
 !downloads/AGORA-2.0.0-Android.apk
+
+!downloads/AGORA-2.1.0-Android.apk
+android/out/
