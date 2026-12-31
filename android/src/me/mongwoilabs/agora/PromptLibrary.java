@@ -22,6 +22,8 @@ final class PromptLibrary {
     private LinearLayout cards;
     private ScrollView scroll;
     private TextView total;
+    private ListView resultsView;
+    private final ArrayList<JSONObject> matches=new ArrayList<>();
     private Button filter;
     private int group;
     private String query="";
@@ -83,20 +85,39 @@ final class PromptLibrary {
         }));
         total=app.text("",13,MINT,true);
         app.cell(bar,filter,1,0);app.cell(bar,total,0,10);app.add(layout,bar,8);
-        list();results();
+        resultsView=new ListView(app);
+        resultsView.setDivider(null);
+        resultsView.setDividerHeight(app.dp(10));
+        resultsView.setPadding(0,app.dp(10),0,app.dp(12));
+        resultsView.setClipToPadding(false);
+        resultsView.setAdapter(new BaseAdapter(){
+            @Override public int getCount(){return matches.size();}
+            @Override public JSONObject getItem(int pos){return matches.get(pos);}
+            @Override public long getItemId(int pos){return pos;}
+            @Override public View getView(int pos,View old,ViewGroup parent){return makeCard(getItem(pos));}
+        });
+        layout.addView(resultsView,new LinearLayout.LayoutParams(FULL,0,1));
+        results();
     }
     private boolean starred(JSONObject p){return prefs.getBoolean(p.optString("id"),false);}
     private void results(){
-        cards.removeAllViews();
+        matches.clear();
         String[] words=query.trim().toLowerCase(Locale.ROOT).split("\\s+");
-        int count=0;
+
         for(JSONObject p:entries){
             if(group==1&&!starred(p) || group>1&&!domains.get(group).equals(p.optString("domain")))continue;
             String source=(p.optString("domain")+" "+p.optString("title")+" "+p.optString("goal")+" "+p.optString("body")).toLowerCase(Locale.ROOT);
-            boolean matches=true;
-            for(String word:words)if(!source.contains(word))matches=false;
-            if(!matches)continue;
-            count++;
+            boolean match=true;
+            for(String word:words)if(!source.contains(word))match=false;
+            if(!match)continue;
+            matches.add(p);
+        }
+        int count=matches.size();
+        total.setText(count==0?"No results":count+" prompt"+(count==1?"":"s"));
+        ((BaseAdapter)resultsView.getAdapter()).notifyDataSetChanged();
+        resultsView.setSelection(0);
+    }
+    private View makeCard(JSONObject p){
             LinearLayout card=app.card(BORDER),row=app.row();
             app.cell(row,app.text(p.optString("domain"),13,VIOLET,true),1,0);
             Button star=app.action(starred(p)?"★":"☆",false,()->{});
@@ -110,11 +131,7 @@ final class PromptLibrary {
             app.add(card,app.text(p.optString("title"),18,INK,true),3);
             app.add(card,app.text(p.optString("goal"),14,MUTED,false),6);
             card.setOnClickListener(v->edit(p));card.setFocusable(true);
-            app.add(cards,card,10);
-        }
-        total.setText(count+" prompt"+(count==1?"":"s"));
-        if(count==0)app.add(cards,app.text(group==1&&query.isEmpty()?"Tap a star to save a favorite.":"Try a different topic or search.",16,MUTED,false),18);
-        scroll.scrollTo(0,0);
+            return card;
     }
     private void edit(JSONObject p){
         editing=true;

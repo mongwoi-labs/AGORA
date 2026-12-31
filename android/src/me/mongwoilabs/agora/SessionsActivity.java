@@ -12,6 +12,12 @@ import android.view.*;
 import android.webkit.*;
 import android.widget.*;
 import androidx.webkit.ProfileStore;
+import androidx.webkit.WebViewStartUpConfig;
+import androidx.webkit.WebViewStartUpResult;
+import androidx.webkit.WebViewOutcomeReceiver;
+import androidx.webkit.WebViewStartupException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import java.util.*;
@@ -27,7 +33,8 @@ public final class SessionsActivity extends Activity {
     private SharedPreferences prefs;
     private FrameLayout deck;
     private LinearLayout controls, tabs;
-    private boolean supported;
+    private boolean supported, initialized;
+    private final ExecutorService webStart = Executors.newSingleThreadExecutor();
     private String requested;
 
     @Override protected void onCreate(Bundle bundle) {
@@ -59,12 +66,34 @@ public final class SessionsActivity extends Activity {
             if(r-l!=or-ol || b-t!=ob-ot) arrange();
         });
         requested = getIntent().getStringExtra("provider");
-        deck.post(this::restore);
+        LinearLayout loading=stack();
+        loading.setGravity(Gravity.CENTER);
+        loading.addView(new ProgressBar(this));
+        loading.addView(label("Checking browser profiles…",15,MUTED));
+        deck.addView(loading);
+        deck.post(this::startBrowser);
     }
 
-    private void restore() {
+    private void startBrowser(){
+        if(isFinishing() || isDestroyed())return;
+        try{
+            WebViewStartUpConfig config=new WebViewStartUpConfig.Builder(webStart).build();
+            WebViewCompat.startUpWebView(getApplicationContext(),config,
+                new WebViewOutcomeReceiver<WebViewStartUpResult,WebViewStartupException>(){
+                    @Override public void onResult(WebViewStartUpResult result){restore(true);}
+                    @Override public void onError(WebViewStartupException error){restore(false);}
+                });
+        }catch(RuntimeException | LinkageError e){restore(false);}
+        // Never leave the project inaccessible while a slow or broken WebView initializes.
+        deck.postDelayed(()->{if(!initialized)restore(false);},30000);
+    }
+
+    private void restore(boolean started) {
+        if(initialized || isFinishing() || isDestroyed())return;
+        initialized=true;
+        deck.removeAllViews();
         try {
-            supported = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE);
+            supported = started && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE);
             if (supported) {
                 WebView.setWebContentsDebuggingEnabled(false);
                 removeUnused();
@@ -84,7 +113,8 @@ public final class SessionsActivity extends Activity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        offer(intent.getStringExtra("provider"));
+        requested=intent.getStringExtra("provider");
+        if(initialized)offer(requested);
     }
 
     private void offer(String provider) {
@@ -120,6 +150,9 @@ public final class SessionsActivity extends Activity {
         catch(RuntimeException ignored){notice("No browser is available.");}
     }
     private void chooseService() {
+        if(!initialized){
+            notice("Checking profiles. You can use your browser while you wait.");
+        }
         if(panes.size()>=LIMIT){ notice("Close a panel from its menu before adding another."); return; }
         String[] names=new String[SERVICES.length];
         for(int i=0;i<names.length;i++) names[i]=SERVICES[i][1];
@@ -184,7 +217,7 @@ public final class SessionsActivity extends Activity {
             welcome.addView(label(supported?"Your AI accounts":"External browser mode",24,INK));
             welcome.addView(label(supported?
                 "Open up to four panels, including different accounts with the same service. Each panel has its own sign-in. Paste and send tasks in the panel you choose.":
-                "This Android WebView cannot separate accounts. Update Android System WebView and restart AGORA to try again. External links use your browser’s current sign-in.",16,MUTED));
+                "Separate profiles are unavailable right now. Update Android System WebView and restart AGORA to try again. External links use your browser’s current sign-in.",16,MUTED));
             welcome.addView(button(supported?"Add first panel":"Choose a service",true,this::chooseService));
             deck.addView(welcome);
             welcome.setTag("intro");
@@ -322,7 +355,7 @@ public final class SessionsActivity extends Activity {
             }catch(RuntimeException | LinkageError e){failed("This WebView could not start an isolated panel.");}
         }
     }
-    @Override protected void onDestroy(){for(Pane p:panes)p.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){webStart.shutdown();for(Pane p:panes)p.destroy();super.onDestroy();}
     private void notice(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     private int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
     private LinearLayout line(){LinearLayout v=new LinearLayout(this);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
