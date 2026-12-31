@@ -18,7 +18,7 @@ import java.util.*;
 import org.json.*;
 import static me.mongwoilabs.agora.Team.*;
 
-/** Native Android project board. Only the document picker and user-confirmed links leave this app. */
+/** Native Android project board. Sessions run in a dedicated process. Provider pages never receive board text automatically. */
 public final class MainActivity extends Activity {
     static final int BG=0xFF080A12,PANEL=0xFF121525,SOFT=0xFF1E2234,BORDER=0xFF31354A,
         INK=0xFFF7F4EF,MUTED=0xFFB6BDD3,VIOLET=0xFFB7A1FF,MINT=0xFF60E3C5,GOLD=0xFFE5BE7A;
@@ -62,6 +62,7 @@ public final class MainActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);render();}
     @Override public void onBackPressed(){if(board().mode!=0){board().mode=0;render();}else super.onBackPressed();}
     Team board(){return teams.get(current);}
+    @Override public void onNewIntent(Intent intent){super.onNewIntent(intent);}
     void dirty(){handler.removeCallbacks(persist);handler.postDelayed(persist,350);}
     void save(){
         handler.removeCallbacks(persist);
@@ -105,6 +106,9 @@ public final class MainActivity extends Activity {
         block.setPadding(dp(15),dp(14),dp(15),dp(14));return block;
     }
     EditText editor(String value,String hint,int max,int lines,Change change){
+        return field(value,hint,max,lines,v->{change.set(v);dirty();});
+    }
+    EditText field(String value,String hint,int max,int lines,Change change){
         EditText edit=new EditText(this);
         edit.setTextColor(INK);edit.setHintTextColor(0xFF969FB8);edit.setTextSize(16);
         edit.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|
@@ -122,7 +126,7 @@ public final class MainActivity extends Activity {
         edit.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
-            public void afterTextChanged(Editable s){change.set(s.toString());dirty();}
+            public void afterTextChanged(Editable s){change.set(s.toString());}
         });
         return edit;
     }
@@ -147,7 +151,7 @@ public final class MainActivity extends Activity {
         page.removeAllViews();
         LinearLayout bar=row();
         TextView word=text("AGORA",17,INK,true);word.setLetterSpacing(.16f);
-        cell(bar,word,0,0);cell(bar,text("2.0",13,VIOLET,true),1,7);
+        cell(bar,word,0,0);cell(bar,text("2.1",13,VIOLET,true),1,7);
         cell(bar,action("Projects",false,this::projects),0,8);
         cell(bar,action("More",false,this::tools),0,7);add(page,bar,0);
         LinearLayout head=row(),titles=column();
@@ -157,6 +161,12 @@ public final class MainActivity extends Activity {
         TextView title=text(t.name,33,INK,false);title.setTypeface(Typeface.SERIF);
         title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(titles,title,4);
         cell(head,titles,1,0);head.addView(new Orbit(this),dp(116),dp(78));add(page,head,15);
+        LinearLayout shortcuts=row();
+        Button library=action("Prompt library",false,()->new PromptLibrary(this).show());
+        library.setTextColor(MINT);
+        cell(shortcuts,library,1,0);
+        cell(shortcuts,action("Sessions",false,()->sessions(null)),1,8);
+        add(page,shortcuts,10);
         LinearLayout brief=card(BORDER),line=row();
         cell(line,text("Shared brief",15,INK,true),1,0);cell(line,text(corrupt?"Unsaved":"On device",12,MUTED,false),0,2);
         add(brief,line,0);
@@ -211,7 +221,7 @@ public final class MainActivity extends Activity {
                 for(Agent a:t.agents)if(a.stage.equals(stage))add(page,tile(a,t.agents.indexOf(a)),10);
             }
         }
-        add(page,text("Providers open separately. Paste replies into Focus to save them here.",13,MUTED,false),17);
+        add(page,text("Use Sessions for separate accounts on compatible devices. Copy & open uses your browser. Paste replies into Focus to save them.",13,MUTED,false),17);
         scroll.requestFocus();scroll.post(()->scroll.scrollTo(0,0));dirty();
     }
     LinearLayout tile(Agent a,int index){
@@ -247,6 +257,7 @@ public final class MainActivity extends Activity {
         add(panel,editor(a.task,"Instructions",50000,7,v->a.task=v),6);
         cell(commands,action("Copy",false,()->copy(a.prompt(board().brief))),1,0);
         cell(commands,action("Copy & open",true,()->openAgent(a)),1.45f,8);add(panel,commands,10);
+        add(panel,action("Copy to session",false,()->sessions(a)),8);
         add(panel,text("Result",13,MUTED,true),15);
         add(panel,editor(a.answer,"Paste a reply or write notes",160000,14,v->a.answer=v),6);
         cell(extras,action("Hand off",false,()->handoff(a)),1,0);
@@ -280,6 +291,16 @@ public final class MainActivity extends Activity {
     void open(String address){
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(address)).addCategory(Intent.CATEGORY_BROWSABLE));}
         catch(RuntimeException e){message("No browser is available.");}
+    }
+    void sessions(Agent agent){
+        Intent launch=new Intent(this,SessionsActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        if(agent==null){startActivity(launch);return;}
+        String[] service=service(agent.provider);
+        if(service[2].isEmpty()){provider(agent);return;}
+        confirm("Prepare "+service[1]+" task?","Copy the brief and assignment to the clipboard. Choose a panel, then review, paste and send the prompt yourself.","Continue",()->{
+            copy(agent.prompt(board().brief));
+            startActivity(launch.putExtra("provider",agent.provider));
+        });
     }
     void openAgent(Agent a){
         String[] target=service(a.provider);
@@ -331,12 +352,12 @@ public final class MainActivity extends Activity {
     void tools(){
         Team t=board();
         choose(t.name,new String[]{"Export board · JSON","Export report · Markdown","Import a board","Rename project",
-            "Open web workspace","About AGORA 2.0","Delete project"},i->{
+            "Open web workspace","About AGORA 2.1","Delete project"},i->{
             if(i<2)confirm("Export project?","This unencrypted file includes the brief, assignments and all results. Save it somewhere private.","Choose location",()->write(i==0));
             if(i==2)read();
             if(i==3)name("Rename project",t.name,n->t.name=n);
-            if(i==4)confirm("Open the web workspace?","The web edition adds local models, prompts and notes. Export JSON here and import it under New project to move your work. Your data stays separate.","Open",()->open("https://mongwoi-labs.github.io/AGORA/"));
-            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.0").setMessage("Beyond Intelligence. Toward Wisdom.\n\nWrite a brief and edit each role. Copy & open prepares an assignment for you to paste into the service. Return here to save a reply, then hand it off or compare it in Split.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT").setPositiveButton("Close",null).show();
+            if(i==4)confirm("Open the web workspace?","The web edition adds local models and notes. Export JSON here and import it under New project to move your work. Your data stays separate.","Open",()->open("https://mongwoi-labs.github.io/AGORA/"));
+            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.1").setMessage("Beyond Intelligence. Toward Wisdom.\n\nOpen the prompt library to start a brief or give a role an assignment. Sessions can keep up to four separate sign-ins on compatible WebViews. Close a panel to clear its profile. Copy & open prepares an assignment for you to paste into the service. Return here to save a reply, then hand it off or compare it in Split.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT\nAndroidX WebKit and Core · Apache 2.0").setPositiveButton("Close",null).show();
             if(i==6)confirm("Delete "+t.name+"?","All assignments and results in this project will be removed from this device. This cannot be undone.","Delete",()->{
                 teams.remove(current);if(teams.isEmpty())teams.add(starter("Home"));current=0;render();
             });

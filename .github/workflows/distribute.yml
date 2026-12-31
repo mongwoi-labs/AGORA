@@ -1,8 +1,8 @@
-name: AGORA 2.0 distributions
+name: AGORA 2.1 distributions
 on:
   push:
     branches: [main]
-    paths: ['desktop/release-2.0.0.txt']
+    paths: ['desktop/release-2.1.0.txt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,15 +23,15 @@ jobs:
           node-version: 24
       - name: Verify workspace and signed Android asset
         run: |
-          test "$(node -p 'require("./package.json").version')" = 2.0.0
-          sha256sum -c desktop/release-2.0.0.txt
+          test "$(node -p 'require("./package.json").version')" = 2.1.0
+          sha256sum -c desktop/release-2.1.0.txt
           npm ci
           npm run lint
           npm test
           AGORA_PAGES=1 npm run build
           mkdir bundle
-          cp downloads/AGORA-2.0.0-Android.apk bundle/
-          (cd dist && zip -q -r ../bundle/AGORA-2.0.0-Web.zip .)
+          cp downloads/AGORA-2.1.0-Android.apk bundle/
+          (cd dist && zip -q -r ../bundle/AGORA-2.1.0-Web.zip .)
       - name: Package standalone desktop apps from checked inputs
         working-directory: desktop
         run: |
@@ -79,4 +79,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           (cd bundle && sha256sum -c SHA256SUMS.txt)
-          gh release create v2.0.0 bundle/* --target "$GITHUB_SHA" --title 'AGORA 2.0' --notes 'Four workspace layouts, local model runs and project handoffs. Browser workspace at https://mongwoi-labs.github.io/AGORA/ . The developer-signed native Android APK includes offline project boards, manual handoffs and JSON interchange. Local inference is available on web and desktop. Desktop packages are for evaluation. Windows is unsigned. The Mac archives have ad hoc signatures and no Apple notarization. Your OS may prevent opening them. Use the web version when blocked. External providers require their own accounts and manual submission. No AI model is bundled.'
+          gh release create v2.1.0 bundle/* --target "$GITHUB_SHA" --title 'AGORA 2.1' --notes '51 offline prompts across 17 topics, with favorites, editable fields and direct handoff to the board. Browser workspace at https://mongwoi-labs.github.io/AGORA/ . The developer-signed native Android APK adds up to four separate provider profiles on WebViews supporting multiple profiles. Some sites require an external browser. Individual sign-ins and provider access vary. Local inference is available on web and desktop. Desktop packages are for evaluation. Windows is unsigned. The Mac archives have ad hoc signatures and no Apple notarization. Your OS may prevent opening them. Use the web version when blocked. External providers require their own accounts and manual submission. No AI model is bundled.'

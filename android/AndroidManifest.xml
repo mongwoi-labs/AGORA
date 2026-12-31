@@ -1,9 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="me.mongwoilabs.agora" android:versionCode="20001" android:versionName="2.0.0">
+    package="me.mongwoilabs.agora" android:versionCode="20100" android:versionName="2.1.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher" android:label="AGORA"
         android:hardwareAccelerated="true" android:theme="@style/Agora">
+        <activity android:name=".SessionsActivity" android:exported="false" android:process=":sessions"
+            android:configChanges="screenSize|smallestScreenSize|orientation|keyboardHidden|screenLayout|uiMode"
+            android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".MainActivity" android:exported="true"
             android:configChanges="screenSize|smallestScreenSize|orientation|keyboardHidden|screenLayout|uiMode"
             android:windowSoftInputMode="adjustResize">

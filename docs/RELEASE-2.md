@@ -1,4 +1,4 @@
-# AGORA 2.0.0 release guide
+# AGORA 2.1.0 release guide
 
 ## Compatibility
 
@@ -12,7 +12,13 @@ The service worker caches only first-party shell assets. The GGUF engine is fetc
 
 ## Android
 
-Package me.mongwoilabs.agora, version code 20001. Minimum API 26, target 35. A native Java activity renders all four views without a WebView or network permission. The system picker handles file access. The app opens only predefined HTTPS destinations after confirmation. The board format is agora-board-1. Imports create separate projects. An unrecognized provider must be reassigned before launching. Android currently supports up to 12 agents, 50,000 characters per brief or assignment, 160,000 per result and 12 MB per imported file. Export before uninstalling. Use web or desktop for model inference, prompts and notes. Distributed directly outside Google Play.
+Package me.mongwoilabs.agora, version code 20100. Minimum API 26, target 35. The offline board and prompt catalog use native Android views. A non-exported activity in a separate process uses the Internet permission for provider pages. The system picker handles file access. The app opens only predefined HTTPS destinations after confirmation. The board format is agora-board-1. Imports create separate projects. An unrecognized provider must be reassigned before launching. Android currently supports up to 12 agents, 50,000 characters per brief or assignment, 160,000 per result and 12 MB per imported file. Export before uninstalling. Use web or desktop for model inference and notes. Distributed directly outside Google Play.
+
+Sessions checks AndroidX MULTI_PROFILE before any page load. Each slot receives a distinct random profile, verified before navigation. Only trusted HTTPS top-level destinations are accepted. TLS errors use WebView’s default cancellation. The app grants no file access, geolocation, camera, microphone, script bridge or popups. Sign-in availability depends on the site and WebView. An external browser remains available for unsupported flows. The AGORA board sends only a provider ID when opening a session. Standalone browser links and copied prompts remain manual. Review the [profile API](https://developer.android.com/reference/androidx/webkit/ProfileStore) when changing this lifecycle.
+
+Android and the web share the catalog in src/domain/library.json. Run npm test to validate template completeness and npm run test:e2e to exercise offline use, accessibility and persistence. The first Android build downloads SHA-256-pinned AndroidX WebKit 1.18.0 and selected Core 1.1.0 classes. For offline builds set ANDROID_DEP_CACHE to a directory containing webkit.aar and core.aar from the Google Maven coordinates in android/dependencies.sh. Build tools include Bash, curl, zip, unzip and sha256sum.
+
+Before release, upgrade a 2.0 installation with a saved brief, check the retained text, search the library, append a prompt and verify manual provider fallback. Exercise same-service profiles without real credentials on a compatible WebView. Restrict release claims to the checks performed. To check navigation policy locally, compile android/tests/SessionPolicyTest.java together with android/src/me/mongwoilabs/agora/SessionPolicy.java and run me.mongwoilabs.agora.SessionPolicyTest.
 
 To build your own APK, put Android SDK Build Tools 35 and a JDK on PATH. Point ANDROID_JAR to platforms/android-35/android.jar, AGORA_KEYSTORE to your private PKCS12 keystore with alias agora and AGORA_PASS_FILE to a private password file. Both files must stay outside this repository. Run bash android/build.sh. Verification uses apksigner, zipalign and the package manifest. A fork should use a separate package ID and key. Official updates require the original key and a greater version code. Never share the private signing identity. The published signing certificate SHA-256 is a9f9a1c76e210dee6bd88b1d57302c4eb1dcc74083a7e5653bb0e5e64aab2981.
 

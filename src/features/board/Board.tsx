@@ -1,5 +1,7 @@
+import { LibraryDialog } from '../prompts/LibraryDialog';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import {
+  BookOpen,
   LayoutGrid,
   Columns2,
   GripVertical,
@@ -501,7 +503,7 @@ function Desk({
       <header>
         <a className="word" href="#/">
           <img src={import.meta.env.BASE_URL + 'favicon.svg'} width="34" alt="" />
-          AGORA <span className="version">2.0</span>
+          AGORA <span className="version">2.1</span>
         </a>
         <select
           aria-label="Workspace"
@@ -596,6 +598,13 @@ function Desk({
               <Layers />
               Shared brief
             </strong>
+            <button
+              className="open-library"
+              disabled={busy.length > 0}
+              onClick={() => show('library')}
+            >
+              <BookOpen aria-hidden /> Prompt library
+            </button>
             <small role="status">
               {failed ? (
                 'Unsaved · export now'
@@ -753,6 +762,32 @@ function Desk({
           </div>
         )}
       </main>
+      {menu === 'library' && (
+        <LibraryDialog
+          onClose={() => show('')}
+          targets={slots.map((s, i) => ({
+            id: s.id,
+            name: i + 1 + ' · ' + (s.role || 'Untitled'),
+          }))}
+          onUse={(item, id) => {
+            const slot = slots.find((s) => s.id === id);
+            const original = slot ? slot.task : brief;
+            const next = original + (original ? '\n\n' : '') + item.body;
+            if (next.length > 50000)
+              return toast(
+                'The combined text exceeds 50,000 characters. Shorten it before adding.',
+              );
+            if (slot) {
+              edit(id, { task: next, stage: 'Ready' });
+              focusAgent(id);
+            } else {
+              update({ brief: next });
+              show('');
+            }
+            toast('Prompt added to ' + (slot?.role || (slot ? 'agent' : 'shared brief')) + '.');
+          }}
+        />
+      )}
       {menu === 'map' && (
         <Dialog title="Team map" onClose={() => show('')}>
           <div className="kit">

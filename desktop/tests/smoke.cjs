@@ -33,6 +33,13 @@ async function exercise() {
   await nap(1000);
   console.log('Workspace', main.getURL(), await js('document.body.innerText.slice(0,170)'));
   await until(() => js('document.querySelectorAll(".station").length===3'));
+  await js('document.querySelector(".open-library").click()');
+  await until(() => js('document.querySelectorAll(".catalog-item").length===51'));
+  await js('document.querySelector(".catalog-item").click()');
+  await until(() => js('!!document.querySelector(".catalog-go")'));
+  await js('document.querySelector(".catalog-go").click()');
+  await until(() => js('document.querySelector(".briefbox textarea").value.includes("troubleshoot")'));
+  console.log('Prompt library loaded from desktop bundle and applied');
   assert.equal(await js('typeof require'), 'undefined');
   assert.equal(await js('typeof window.agora'), 'undefined');
   assert.equal(await js('window.isSecureContext'), true);
