@@ -30,7 +30,7 @@ public final class MainActivity extends Activity {
     ScrollView scroll;
     LinearLayout page;
     String pending;
-    boolean corrupt;
+    boolean corrupt, compact;
     final Handler handler=new Handler(Looper.getMainLooper());
     final Runnable persist=this::save;
     interface Change {void set(String text);}
@@ -39,6 +39,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle s){
         super.onCreate(s);
         store=getSharedPreferences("boards-v2",MODE_PRIVATE);
+        compact=store.getBoolean("compact-grid",false);
         try {
             JSONObject state=new JSONObject(store.getString("data","{}"));
             JSONArray rows=state.optJSONArray("projects");
@@ -210,14 +211,24 @@ public final class MainActivity extends Activity {
         }else{
             LinearLayout tools=row();
             cell(tools,text(t.mode==2?"By status":"Your agents",19,INK,true),1,0);
+            if(t.mode==0){
+                Button density=action(compact?"Details":"Compact",false,()->{
+                    int y=scroll.getScrollY();
+                    compact=!compact;
+                    store.edit().putBoolean("compact-grid",compact).apply();
+                    render();
+                    scroll.post(()->scroll.scrollTo(0,y));
+                });
+                density.setTextSize(13);cell(tools,density,0,4);
+            }
             cell(tools,action("+  Agent",false,()->newAgent(null)),0,5);add(page,tools,16);
             if(t.mode==0){
                 LinearLayout cards=null;
                 int width=getResources().getConfiguration().screenWidthDp;
-                int columns=width>=1060?3:width>=700?2:1;
+                int columns=compact?Math.max(1,Math.min(5,width/160)):width>=1060?3:width>=700?2:1;
                 for(int i=0;i<t.agents.size();i++){
-                    if(i%columns==0){cards=row();add(page,cards,10);}
-                    cell(cards,tile(t.agents.get(i),i),1,i%columns==0?0:10);
+                    if(i%columns==0){cards=row();cards.setWeightSum(columns);cards.setGravity(Gravity.TOP);add(page,cards,10);}
+                    cell(cards,compact?compactTile(t.agents.get(i),i):tile(t.agents.get(i),i),1,i%columns==0?0:10);
                 }
             }else for(String stage:STATES){
                 int total=0;
@@ -228,6 +239,27 @@ public final class MainActivity extends Activity {
         }
         add(page,text("Open team reuses matching sessions in panel order. Check the account before sending. Labels do not switch sign-ins. Log each external run after it finishes.",13,MUTED,false),17);
         scroll.requestFocus();scroll.post(()->scroll.scrollTo(0,0));dirty();
+    }
+    LinearLayout compactTile(Agent a,int index){
+        int accent=COLORS[index%COLORS.length];
+        LinearLayout block=card(BORDER),marker=row();
+        block.setPadding(dp(11),dp(12),dp(11),dp(10));
+        TextView number=text(String.format(Locale.ROOT,"%02d",index+1),13,accent,true);
+        cell(marker,number,0,0);
+        TextView stage=text(a.stage,12,a.stage.equals("Done")?MINT:MUTED,false);
+        stage.setGravity(Gravity.END);stage.setSingleLine();stage.setEllipsize(TextUtils.TruncateAt.END);
+        cell(marker,stage,1,5);add(block,marker,0);
+        TextView title=text(a.title(),16,INK,true);
+        title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);add(block,title,11);
+        TextView provider=text(service(a.provider)[1]+(a.account.isEmpty()?"":" · "+a.account),13,accent,false);
+        provider.setSingleLine();provider.setEllipsize(TextUtils.TruncateAt.END);add(block,provider,3);
+        TextView task=text(a.task.isEmpty()?"Set an assignment":a.task,13,MUTED,false);
+        task.setLines(2);task.setEllipsize(TextUtils.TruncateAt.END);add(block,task,9);
+        Button focus=action("Edit & reply",false,()->focus(index));
+        focus.setContentDescription("Edit & reply · "+a.title());focus.setTextSize(13);
+        add(block,focus,10);
+        block.setOnClickListener(v->focus(index));
+        return block;
     }
     LinearLayout tile(Agent a,int index){
         int accent=COLORS[index%COLORS.length];

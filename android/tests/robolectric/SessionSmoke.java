@@ -52,6 +52,19 @@ public class SessionSmoke {
    assertTrue(prefs.getAll().isEmpty());
    System.out.println("PASS unsupported WebView sends Claude to external browser without creating a shared profile");
  }
+ @Test public void selectTwelfthTab()throws Exception {
+   start(12);
+   assertEquals(12,deck.getChildCount());
+   require(page,"Grid").performClick();
+   require(page,"12  Claude").performClick();
+   assertEquals(View.GONE,deck.getChildAt(0).getVisibility());
+   assertEquals(View.VISIBLE,deck.getChildAt(11).getVisibility());
+   assertEquals(11,prefs.getInt("selected",-1));
+   require(page,"Focus").performClick();
+   assertEquals(1,visible());
+   require(page,"Pair").performClick();
+   assertEquals(2,visible());
+ }
  @Test public void restoredPanelsWhileOffline()throws Exception {
    start(4);
    assertEquals(4,deck.getChildCount());

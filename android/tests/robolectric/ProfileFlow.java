@@ -35,16 +35,16 @@ public class ProfileFlow {
   ShadowLooper.idleMainLooper();
  }
  @Test public void assignProfiles(){
-  for(int i=0;i<4;i++)addClaude();
-  assertEquals(4,WebViewCompat.names.size());
-  assertEquals(4,new HashSet<>(WebViewCompat.names.values()).size());
+  for(int i=0;i<12;i++)addClaude();
+  assertEquals(12,WebViewCompat.names.size());
+  assertEquals(12,new HashSet<>(WebViewCompat.names.values()).size());
   for(WebView w:WebViewCompat.names.keySet()){
    assertEquals("https://claude.ai/",w.getUrl());
    assertFalse(w.getSettings().getAllowFileAccess());
    assertFalse(w.getSettings().getAllowContentAccess());
   }
   require(page,"Grid");require(page,"Pair");require(page,"Focus");
-  System.out.println("PASS app requested 4 distinct same-site profiles before navigation (AndroidX test double)");
+  System.out.println("PASS app requested 12 distinct same-site profiles before navigation (AndroidX test double)");
  }
  @Test public void refuseWrongProfile(){
   WebViewCompat.mismatch=true;addClaude();
@@ -65,6 +65,6 @@ public class ProfileFlow {
    assertEquals(4,WebViewCompat.names.size());
    activity.onNewIntent(new Intent().putStringArrayListExtra("team",new ArrayList<>(Arrays.asList("claude","manus-web"))));
    assertEquals(4,WebViewCompat.names.size());
-   System.out.println("PASS team opens after confirmation, preserves separate accounts, reuses slots and refuses overflow");
+   System.out.println("PASS team opens after confirmation, preserves separate accounts, reuses slots and awaits confirmation for new ones");
  }
 }

@@ -33,6 +33,7 @@ public final class SessionsActivity extends Activity {
     private SharedPreferences prefs;
     private FrameLayout deck;
     private LinearLayout controls, tabs;
+    private TextView title;
     private boolean supported, initialized;
     private final ExecutorService webStart = Executors.newSingleThreadExecutor();
     private String requested;
@@ -46,7 +47,7 @@ public final class SessionsActivity extends Activity {
         root.setPadding(dp(6),0,dp(6),0);
         LinearLayout header = line();
         header.addView(button("‹ Board", false, this::boardPage));
-        TextView title = label("Sessions", 18, INK);
+        title = label("Sessions", 16, INK);
         title.setGravity(Gravity.CENTER);
         fill(header,title);
         header.addView(button("+ Panel", true, () -> chooseService()));
@@ -250,6 +251,7 @@ public final class SessionsActivity extends Activity {
     private void focus(int index){selected=index;mode=0;save();refresh();}
     private void refresh(){
         controls.removeAllViews(); tabs.removeAllViews();
+        title.setText(panes.isEmpty()?"Sessions":panes.size()+" / "+LIMIT+" tabs");
         if(panes.isEmpty()){
             deck.removeAllViews();
             LinearLayout welcome=stack();
@@ -289,10 +291,10 @@ public final class SessionsActivity extends Activity {
     private void arrange() {
         int n=panes.size(), w=deck.getWidth(), h=deck.getHeight();
         if(n==0 || w==0 || h==0)return;
-        int capacity=w>=dp(1050)&&h>=dp(580)?9:w>=dp(720)&&h>=dp(400)?6:4;
+        int capacity=w>=dp(1050)&&h>=dp(580)?9:(w>=dp(720)&&h>=dp(400))||(n>=5&&w>=dp(335)&&h>=dp(500))?6:4;
         int start=mode==2?(selected/capacity)*capacity:0;
         int count=mode==0?1:mode==1?Math.min(2,n):Math.min(n-start,capacity);
-        int cols=count==1?1:mode==2&&count>2?(capacity>=6?3:2):w>=h?2:1;
+        int cols=count==1?1:mode==2&&count>2?(w>=dp(720)&&count>=5?3:2):w>=h?2:1;
         int rows=(count+cols-1)/cols;
         for(int i=0;i<n;i++){
             Pane p=panes.get(i);
