@@ -5,7 +5,6 @@ import {
   Users,
   SquareTerminal,
   NotebookPen,
-  Columns2,
   Contact,
   Settings,
   Menu,
@@ -69,18 +68,18 @@ const icons = {
   agents: Users,
   prompts: SquareTerminal,
   notes: NotebookPen,
-  compare: Columns2,
+  landing: LayoutDashboard,
   profiles: Contact,
   settings: Settings,
 };
 const NAV = [
-  ['home', 'Home'],
+  ['home', 'Library home'],
   ['providers', 'Providers'],
   ['workspaces', 'Workspaces'],
   ['agents', 'Agents'],
   ['prompts', 'Prompts'],
   ['notes', 'Notes'],
-  ['compare', 'Compare'],
+  ['landing', 'Team dashboard'],
   ['profiles', 'Profiles'],
   ['settings', 'Settings'],
 ] as const;
@@ -319,7 +318,7 @@ export function App() {
       ) : (
         <>
           <header className="app-header">
-            <a className="brand-lockup" href="#/" aria-label="AGORA · Back to agent workspace">
+            <a className="brand-lockup" href="#/" aria-label="AGORA · Back to team dashboard">
               <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={32} height={32} />
               <strong>AGORA</strong>
             </a>
@@ -380,7 +379,7 @@ export function App() {
             </Suspense>
           </main>
           <nav className="mobile-nav" aria-label="Mobile">
-            {NAV.filter(([id]) => ['home', 'prompts', 'notes', 'compare'].includes(id)).map(
+            {NAV.filter(([id]) => ['landing', 'prompts', 'notes', 'agents'].includes(id)).map(
               ([id, label]) => {
                 const Icon = icons[id];
                 return (

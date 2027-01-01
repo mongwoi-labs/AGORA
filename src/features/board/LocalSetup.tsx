@@ -1,11 +1,13 @@
 import { useState } from 'react';
 export function LocalSetup({
+  forRun,
   file,
   attach,
   native,
   enable,
   close,
 }: {
+  forRun?: boolean;
   file?: File;
   attach: (f?: File) => void;
   native: boolean;
@@ -39,7 +41,7 @@ export function LocalSetup({
         Use a local model on your computer. Each card gets a separate session. Your prompts and
         model file stay in this browser.
       </p>
-      {native && (
+      {native && !forRun && (
         <button className="primary" onClick={() => enable('local')}>
           Use built-in Browser AI on all cards
         </button>
@@ -71,9 +73,9 @@ export function LocalSetup({
           <strong>{file.name}</strong>
           <div className="row">
             <button className="primary" onClick={() => enable('gguf')}>
-              Use file on all cards
+              {forRun ? 'Return to team run' : 'Use file on all cards'}
             </button>
-            <button onClick={close}>Choose per card</button>
+            {!forRun && <button onClick={close}>Choose per card</button>}
             <button onClick={() => attach(undefined)}>Detach</button>
           </div>
         </>

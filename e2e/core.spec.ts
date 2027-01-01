@@ -3,15 +3,15 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('landing and enter workspace', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: 'Agent workspace' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Team dashboard' })).toBeVisible();
   await page.getByRole('button', { name: 'Tools' }).click();
-  await page.getByRole('link', { name: 'Dashboard' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.getByRole('link', { name: 'Library home' }).click();
+  await expect(page.getByRole('heading', { name: 'Library home' })).toBeVisible();
 });
 
 test('command palette opens and navigates', async ({ page }) => {
   await page.goto('./#/home');
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Library home' })).toBeVisible();
   await page.getByRole('button', { name: 'Command' }).click();
   await expect(page.getByRole('dialog', { name: 'Command center' })).toBeVisible();
   const commandSearch = page.getByPlaceholder('Search commands, providers, prompts…');
@@ -65,7 +65,7 @@ test('rejects unsafe custom provider URLs', async ({ page }) => {
 
 test('command palette opens with the keyboard shortcut', async ({ page }) => {
   await page.goto('./#/home');
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Library home' })).toBeVisible();
   await page.keyboard.press('Control+K');
   await expect(page.getByRole('dialog', { name: 'Command center' })).toBeVisible();
 });

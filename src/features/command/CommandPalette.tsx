@@ -43,7 +43,7 @@ export function CommandPalette() {
       },
       {
         id: 'home',
-        label: 'Go to dashboard',
+        label: 'Open library home',
         hint: 'Navigate',
         run: () => navigate({ id: 'home' }),
       },
@@ -73,10 +73,10 @@ export function CommandPalette() {
       },
       { id: 'notes', label: 'Open notes', hint: 'Navigate', run: () => navigate({ id: 'notes' }) },
       {
-        id: 'compare',
-        label: 'Open comparison lab',
+        id: 'team-dashboard',
+        label: 'Open team dashboard',
         hint: 'Navigate',
-        run: () => navigate({ id: 'compare' }),
+        run: () => navigate({ id: 'landing' }),
       },
       {
         id: 'settings',

@@ -33,12 +33,43 @@ async function exercise() {
   await nap(1000);
   console.log('Workspace', main.getURL(), await js('document.body.innerText.slice(0,170)'));
   await until(() => js('document.querySelectorAll(".station").length===3'));
+  const launchTeam = async () => {
+    await js('document.querySelector(".open-team").click()');
+    await until(() => js('document.querySelectorAll(".kit input:checked").length===3'));
+    await js('document.querySelector(".kit button.primary").click()');
+    await until(() => panes().length === 4);
+    await until(() => js('!document.querySelector(".dialog")'));
+  };
+  await launchTeam();
+  const profiles = panes()
+    .slice(1)
+    .map((p) => p.webContents.session);
+  assert.equal(new Set(profiles).size, 3);
+  await launchTeam();
+  assert(
+    panes()
+      .slice(1)
+      .every((p, i) => p.webContents.session === profiles[i]),
+  );
+  assert.equal(await js("document.querySelector('.usage-ring strong').textContent"), '0');
+  await shell('window.confirm=()=>true;true');
+  for (let n = 4; n > 1; n--) {
+    await shell(
+      'document.querySelector(\'button[aria-label^="Close panel"]:not([aria-label*=Workspace])\').click()',
+    );
+    await until(() => panes().length === n - 1);
+  }
+  console.log(
+    'Passed Open team, repeat launch with stable sessions, zero false usage and panel close',
+  );
   await js('document.querySelector(".open-library").click()');
   await until(() => js('document.querySelectorAll(".catalog-item").length===51'));
   await js('document.querySelector(".catalog-item").click()');
   await until(() => js('!!document.querySelector(".catalog-go")'));
   await js('document.querySelector(".catalog-go").click()');
-  await until(() => js('document.querySelector(".briefbox textarea").value.includes("troubleshoot")'));
+  await until(() =>
+    js('document.querySelector(".briefbox textarea").value.includes("troubleshoot")'),
+  );
   console.log('Prompt library loaded from desktop bundle and applied');
   assert.equal(await js('typeof require'), 'undefined');
   assert.equal(await js('typeof window.agora'), 'undefined');
@@ -106,10 +137,27 @@ async function exercise() {
     );
     assert.equal(await js('document.querySelector(".foot select").value'), 'Done');
   }
-  await js('document.querySelectorAll(".station a.launch")[0]?.click()');
-  if (panes().length === 1) await shell("window.agora.command('open','muse')");
-  await shell("window.agora.command('open','muse')");
-  await shell("window.agora.command('open','claude')");
+  if (process.env.AGORA_TEST_GGUF)
+    assert.equal(await js("document.querySelector('.usage-ring strong').textContent"), '1');
+  const openBound = (slot, label, url = 'https://muse.ai/') =>
+    js(
+      'window.agoraPanel.open(' + [url, slot, label].map((x) => JSON.stringify(x)).join(',') + ')',
+    );
+  const roleA = 'slot_demo_1234567890abcdef',
+    roleB = 'slot_demo_9876543210fedcba';
+  assert.equal(await openBound(roleA, 'Work', 'https://example.org/'), 'blocked');
+  assert.equal(await openBound(roleA, 'Work'), 'opened');
+  assert.equal(await openBound(roleA, 'Work'), 'existing');
+  assert.equal(panes().length, 2);
+  assert.equal(await openBound(roleB, 'Personal'), 'opened');
+  assert.equal(await openBound(roleA, 'Personal'), 'opened');
+  assert.equal(await openBound(roleB, 'Work'), 'full');
+  assert.equal(await openBound(roleA, 'Work'), 'existing');
+  assert.notEqual(panes()[1].webContents.session, panes()[3].webContents.session);
+  console.log(
+    'Passed local usage, panel reuse, label separation, provider allowlist and panel cap',
+  );
+
   await until(() => panes().length === 4);
   const a = panes()[1].webContents,
     b = panes()[2].webContents;

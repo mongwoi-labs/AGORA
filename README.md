@@ -1,16 +1,30 @@
-# AGORA 2.1
+# AGORA 2.4
 
 **Beyond Intelligence. Toward Wisdom.**
 
-[Open the workspace](https://mongwoi-labs.github.io/AGORA/) · [Install AGORA](https://mongwoilabs.me/products/agora/#install) · [User guide](START-HERE.md) · [Build and verify](docs/RELEASE-2.md)
+[Open the workspace](https://mongwoi-labs.github.io/AGORA/) · [Get AGORA 2.4.0](https://github.com/mongwoi-labs/AGORA/releases/tag/v2.4.0) · [User guide](START-HERE.md) · [Build and verify](docs/RELEASE-2.md)
 
-AGORA is a local-first, open-source AI workspace by Mongwoi Labs. Choose a prompt, assign tasks to different AI assistants and compare their answers side by side. Your work stays on your device until you choose to share or export it.
+AGORA brings your AI team together on one dashboard. Assign jobs, open independent provider panels on supported devices and pass results between agents. Project data and usage graphs stay on this device. You decide what to send to external services. Built by Mongwoi Labs.
+
+## Install AGORA 2.4.0
+
+[Windows x64](https://github.com/mongwoi-labs/AGORA/releases/download/v2.4.0/AGORA-2.4.0-Windows-x64-Setup.exe) · [Android APK](https://github.com/mongwoi-labs/AGORA/releases/download/v2.4.0/AGORA-2.4.0-Android.apk) · [Mac Apple silicon](https://github.com/mongwoi-labs/AGORA/releases/download/v2.4.0/AGORA-2.4.0-Mac-Apple-Silicon.zip) · [Mac Intel](https://github.com/mongwoi-labs/AGORA/releases/download/v2.4.0/AGORA-2.4.0-Mac-Intel.zip) · [Checksums](https://github.com/mongwoi-labs/AGORA/releases/download/v2.4.0/SHA256SUMS.txt)
+
+Windows is unsigned. Mac archives use ad hoc signatures without Apple notarization. Leave system protections enabled. If installation is blocked, open the [web workspace](https://mongwoi-labs.github.io/AGORA/).
+
+## Team runs
+
+Use **Run team** to select participants and save a project goal. **Parallel** opens independent work. **Relay** moves each completed result to the next assignment. Resume drafts, inspect the handoff and export a Markdown report. The browser and desktop can run supported local models automatically. External sites and the native Android app require manual submission and confirmation.
+
+For a blank window on Windows, see the [upgrade and compatibility instructions](START-HERE.md#upgrading-windows-from-21). Keep the existing profile.
 
 ## What you can do
 
-- Browse 51 offline prompts across 17 topics. Search by task, star a favorite, fill in the fields and add the preview to a shared brief or agent. Web and desktop users can also save a copy in Prompt studio.
-- On Android, open Sessions to run up to four website panels in Focus, Pair or Grid. A compatible Android System WebView is required for separate profiles. Use the external browser if a service requires it.
+- Create up to 12 agent cards in a project. Give each agent its own role, service and optional local account nickname. Use **Open team** on desktop and Android to open several provider panels together.
+- See run counts, percentages and daily activity in **Agent usage**. Filter by agent, provider or account nickname. Successful on-device runs count automatically. Saving a manual result logs it once. Use **Log run** for other completed external work.
 
+- Browse 51 offline prompts in 17 color-coded topics. Copy straight from a card, or choose **Customize** to preview the text with your own details. Add it to a shared brief or an agent. Web and desktop also let you save reusable templates in Prompt studio.
+- On Android, open Sessions to run up to four website panels in Focus, Pair or Grid. A compatible Android System WebView is required for separate profiles. Use the external browser if a service requires it.
 - Create a project from a team template or start with your own roles. Use the interactive sphere to focus on an agent.
 - Use Grid for an overview, Focus for a single assignment, Pipeline for task status or Split for two adjustable panels.
 - Hand off a result, combine selected answers for review and save useful responses to Notes. Use Ctrl/Cmd + K for quick commands.
@@ -19,7 +33,7 @@ AGORA is a local-first, open-source AI workspace by Mongwoi Labs. Choose a promp
 
 ## Choose an edition
 
-The web workspace installs as a progressive web app on supported browsers. The native Android APK lets you manage projects, edit assignments, compare replies and hand work to another agent offline. Each Android panel uses a dedicated profile that can keep you signed in until you close the panel. Browser links may share a login. Use web or desktop for local inference and notes. The desktop edition adds up to four panels including the workspace, with independent temporary browser sessions. Desktop installers are evaluation builds. Windows is unsigned and macOS has ad hoc signatures without notarization. Leave system protections enabled and use the web edition if blocked.
+The web workspace installs as a progressive web app on supported browsers. The native Android APK lets you manage projects, edit assignments, track runs and pass work to another agent offline. Each Android panel uses a dedicated profile that can keep you signed in until you close the panel. Browser links may share a login. Use web or desktop for local inference and notes. The desktop edition adds up to four panels including the workspace, with independent temporary browser sessions. On desktop, keep the dashboard open alongside three supported provider panels.
 
 AGORA does not control provider websites, automatically submit tasks to external agents, pool accounts, bypass usage limits or include commercial model access. Sign-in support varies. See [Privacy](PRIVACY.md).
 
@@ -40,6 +54,8 @@ npm test
 AGORA_PAGES=1 npm run build
 AGORA_PAGES=1 npm run test:e2e
 ```
+
+For a lightweight offline library, run `npm run portable` and open `artifacts/AGORA-Prompt-Library.html` in a modern browser. Fonts, icons and text are embedded. The file lets you search, star, customize, copy and save text without the full workspace.
 
 The branch root contains the static Pages export, including a versioned offline shell. See the [release guide](docs/RELEASE-2.md) for Android, desktop, CI and recovery.
 

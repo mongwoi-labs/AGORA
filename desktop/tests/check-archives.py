@@ -4,7 +4,7 @@ from pathlib import Path
 def digest(b):return hashlib.sha256(b).digest()
 app=Path('out/AGORA-win32-x64/resources/app.asar').read_bytes()
 for tag,cpu in [('Apple-Silicon',0x0100000c),('Intel',0x01000007)]:
- with zipfile.ZipFile('out/AGORA-2.1.0-Mac-'+tag+'.zip') as z:
+ with zipfile.ZipFile('out/AGORA-2.4.0-Mac-'+tag+'.zip') as z:
   assert z.testzip() is None
   base='AGORA.app/Contents/'
   assert z.read(base+'Resources/app.asar')==app

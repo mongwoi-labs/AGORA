@@ -66,4 +66,3 @@ api.onState(({ panes, focus, mode, ratio, narrow }) => {
     main.append(row);
   }
 });
-api.command('init');

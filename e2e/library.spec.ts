@@ -59,7 +59,72 @@ test('catalog is accessible, fits phone and desktop widths and saves into Prompt
   await dialog.getByText('Diagnose a slow computer', { exact: true }).click();
   await dialog.getByLabel('Symptoms').fill('very slow startup');
   await dialog.getByText('Save to studio').click();
-  await expect(page.getByRole('button', { name: 'Diagnose a slow computer' })).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Diagnose a slow computer', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Body', exact: true })).toHaveValue(
+    /very slow startup/,
+  );
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Diagnose a slow computer' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Diagnose a slow computer', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Diagnose a slow computer', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Body', exact: true })).toHaveValue(
+    /very slow startup/,
+  );
+});
+
+test('copy a finished prompt without opening the editor or changing the project', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('./');
+  const brief = page.getByLabel('Shared brief');
+  await brief.fill('My existing work');
+  await page.getByRole('button', { name: 'Prompt library' }).click();
+  const copy = page.getByRole('button', { name: 'Copy prompt · Write a documentary script' });
+  await copy.click();
+  await expect(copy).toContainText('Copied');
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('Write a YouTube documentary');
+  expect(text).toContain('source notes');
+  expect(text.replace('[verify]', '')).not.toMatch(/[{}[\]]/);
+  await expect(brief).toHaveValue('My existing work');
+  await expect(page.locator('.catalog-item')).toHaveCount(51);
+  for (const width of [360, 390, 430, 768, 1024, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(
+      await page
+        .locator('.catalog-list article')
+        .evaluateAll((cards) =>
+          cards.every(
+            (c) =>
+              c.clientHeight >= 140 &&
+              c.scrollHeight <= c.clientHeight + 1 &&
+              c.scrollWidth <= c.clientWidth + 1,
+          ),
+        ),
+    ).toBe(true);
+  }
+});
+test('manual fallback selects the full prompt if the clipboard is blocked', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('Denied')) },
+    }),
+  );
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Prompt library' }).click();
+  await page.getByRole('button', { name: 'Copy prompt · Diagnose a slow computer' }).click();
+  const text = page.getByLabel('Prompt to copy');
+  await expect(text).toBeFocused();
+  await expect(text).toHaveValue(/^Help me troubleshoot a slow computer/);
+  expect(
+    await text.evaluate((el: HTMLTextAreaElement) => el.selectionEnd === el.value.length),
+  ).toBe(true);
+  await page.getByText('All prompts', { exact: true }).click();
+  await expect(page.locator('.catalog-item').first()).toBeFocused();
 });

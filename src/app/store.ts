@@ -1,3 +1,4 @@
+import { schema as exportableBoard } from '../features/board/model';
 import { create } from 'zustand';
 import { WORKSPACE_TEMPLATES } from '../domain/defaults';
 import { createId, nowIso } from '../domain/ids';
@@ -403,7 +404,11 @@ export const useAgora = create<AgoraState>((set, get) => ({
       updatedAt: nowIso(),
     };
     const board = localStorage.getItem('agora:board:1:' + id);
-    if (board) localStorage.setItem('agora:board:1:' + copy.id, board);
+    if (board) {
+      const fresh = exportableBoard.parse(JSON.parse(board));
+      fresh.slots = fresh.slots.map((slot) => ({ ...slot, id: createId('slot') }));
+      localStorage.setItem('agora:board:1:' + copy.id, JSON.stringify(fresh));
+    }
     try {
       await (await import('../persistence/workspaces')).changeWorkspace(id, copy);
     } catch (error) {
@@ -476,15 +481,17 @@ export const useAgora = create<AgoraState>((set, get) => ({
       version: existing && recordVersion ? existing.version + 1 : prompt.version,
       updatedAt: nowIso(),
     };
-    const exists = Boolean(existing);
-    set({
-      prompts: exists
-        ? get().prompts.map((p) => (p.id === next.id ? next : p))
-        : [...get().prompts, next],
-    });
+    // Existing inputs stay responsive. Publish a new entry only after its local write succeeds.
+    if (existing) {
+      set({ prompts: get().prompts.map((p) => (p.id === next.id ? next : p)) });
+    }
     await promptWrites(async () => {
-      const latest = get().prompts.find((p) => p.id === next.id) ?? next;
+      const latest = existing ? get().prompts.find((p) => p.id === next.id) : next;
+      if (!latest) return;
       await (await getDb()).prompts.put(latest);
+      if (!existing) {
+        set({ prompts: [...get().prompts.filter((p) => p.id !== next.id), next] });
+      }
       if (recordVersion) {
         const version: PromptVersion = {
           id: createId('pvr'),

@@ -35,6 +35,7 @@ final class Team {
         return 0;
     }
     static final class Agent {
+        String account="";
         String id=UUID.randomUUID().toString(), role, provider, task, answer="", stage=STATES[0];
         Agent(String role,String provider,String task){
             this.role=role;this.provider=provider;this.task=task;
@@ -44,6 +45,8 @@ final class Team {
             return ("Role: "+title()+"\n\n"+brief.trim()+"\n\n"+task.trim()).trim();
         }
     }
+    TeamRun run;
+    final RunHistory usage=new RunHistory();
     String name, brief="";
     int mode=0, selected=0;
     final ArrayList<Agent> agents=new ArrayList<>();

@@ -24,7 +24,7 @@ import java.util.*;
 import static me.mongwoilabs.agora.MainActivity.*;
 import static me.mongwoilabs.agora.Team.*;
 
-/** Separate process. Only a registry ID crosses the activity boundary. */
+/** Separate process. Only provider registry IDs cross the activity boundary. */
 public final class SessionsActivity extends Activity {
     private static final int LIMIT = 4;
     private final List<Pane> panes = new ArrayList<>();
@@ -36,6 +36,7 @@ public final class SessionsActivity extends Activity {
     private boolean supported, initialized;
     private final ExecutorService webStart = Executors.newSingleThreadExecutor();
     private String requested;
+    private ArrayList<String> team;
 
     @Override protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
@@ -66,6 +67,7 @@ public final class SessionsActivity extends Activity {
             if(r-l!=or-ol || b-t!=ob-ot) arrange();
         });
         requested = getIntent().getStringExtra("provider");
+        team=getIntent().getStringArrayListExtra("team");
         LinearLayout loading=stack();
         loading.setGravity(Gravity.CENTER);
         loading.addView(new ProgressBar(this));
@@ -108,15 +110,50 @@ public final class SessionsActivity extends Activity {
         selected=Math.max(0,Math.min(panes.size()-1,prefs.getInt("selected",0)));
         mode=Math.max(0,Math.min(2,prefs.getInt("layout",0)));
         refresh();
-        offer(requested);
+        handleRequest();
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         requested=intent.getStringExtra("provider");
-        if(initialized)offer(requested);
+        team=intent.getStringArrayListExtra("team");
+        if(initialized)handleRequest();
     }
 
+    private void handleRequest(){
+        if(team==null){offer(requested);return;}
+        List<String> providers=team;team=null;
+        if(providers.isEmpty()||providers.size()>LIMIT)return;
+        for(String id:providers)if(service(id)[2].isEmpty())return;
+        if(!supported){
+            new AlertDialog.Builder(this).setTitle("Separate sessions unavailable")
+                .setMessage("This WebView does not support independent profiles. Use individual browser links instead. Browser links may share a sign-in.")
+                .setPositiveButton("OK",null).show();return;
+        }
+        // Match distinct panels, including multiple accounts at the same service.
+        List<Pane> available=new ArrayList<>(panes);
+        List<String> needed=new ArrayList<>();
+        for(String id:providers){
+            Pane match=null;
+            for(Pane pane:available)if(id.equals(pane.entry[0])){match=pane;break;}
+            if(match==null)needed.add(id);else available.remove(match);
+        }
+        if(needed.size()+panes.size()>LIMIT){
+            notice("Close unused panels first. Existing sessions are unchanged.");return;
+        }
+        Runnable display=()->{
+            for(String id:needed)attach("agora_"+UUID.randomUUID(),service(id));
+            mode=panes.size()>2?2:panes.size()==2?1:0;
+            selected=0;save();refresh();
+            notice("Check each panel’s account before sending. No prompts sent.");
+        };
+        if(needed.isEmpty()){display.run();return;}
+        StringBuilder detail=new StringBuilder("New, separate profiles will open for");
+        for(String id:needed)detail.append("\n• ").append(Uri.parse(service(id)[2]).getHost());
+        detail.append("\n\nMatching panels are reused in order. Sign-ins can persist until each panel closes. Submit tasks yourself.");
+        new AlertDialog.Builder(this).setTitle("Open team sessions?").setMessage(detail.toString())
+            .setNegativeButton("Cancel",null).setPositiveButton("Open",(d,i)->display.run()).show();
+    }
     private void offer(String provider) {
         if(provider==null || service(provider)[2].isEmpty()) return;
         String[] entry=service(provider);

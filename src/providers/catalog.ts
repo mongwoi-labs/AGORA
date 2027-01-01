@@ -200,7 +200,7 @@ const seeds: CatalogSeed[] = [
     integrationStatus: 'official-link',
     limitations: [
       'AGORA cannot import Perplexity citations automatically.',
-      'Paste citations into Comparison Lab for manual review.',
+      'Save citations in your project notes for review.',
     ],
     privacyUrl: 'https://www.perplexity.ai/hub/legal/privacy-notice',
     docsUrl: 'https://docs.perplexity.ai',

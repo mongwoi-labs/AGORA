@@ -16,12 +16,7 @@ const mime = {
   '.json': 'application/json',
   '.webmanifest': 'application/manifest+json',
 };
-const allowed = new Set([
-  ...JSON.parse(readFileSync(join(root, 'precache.json'), 'utf8')).map((x) => x.slice(2)),
-  ...readdirSync(join(root, 'assets'))
-    .filter((x) => x.endsWith('.wasm'))
-    .map((x) => 'assets/' + x),
-]);
+const chromeURL = 'agora://shell/index.html';
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'agora',
@@ -34,6 +29,30 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 function configure() {
+  // Serve just the two local shell assets. Never depend on file URL spelling or Windows paths.
+  session.defaultSession.protocol.handle('agora', async (req) => {
+    if (req.method !== 'GET') return new Response(null, { status: 403 });
+    const page = req.url === chromeURL;
+    if (!page && req.url !== 'agora://shell/shell.js') return new Response(null, { status: 404 });
+    try {
+      return new Response(await readFile(join(__dirname, page ? 'shell.html' : 'shell.js')), {
+        headers: {
+          'Content-Type': page ? mime['.html'] : mime['.js'],
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'no-store',
+        },
+      });
+    } catch {
+      return new Response(null, { status: 404 });
+    }
+  });
+  const allowed = new Set([
+    ...JSON.parse(readFileSync(join(root, 'precache.json'), 'utf8')).map((x) => x.slice(2)),
+    ...readdirSync(join(root, 'assets'))
+      .filter((x) => x.endsWith('.wasm'))
+      .map((x) => 'assets/' + x),
+  ]);
+
   const local = session.fromPartition(partition);
   local.protocol.handle('agora', async (req) => {
     try {
@@ -93,4 +112,4 @@ async function external(win, url) {
       dialog.showErrorBox('AGORA', 'The browser could not open this address.');
   }
 }
-module.exports = { base, configure, external };
+module.exports = { base, chromeURL, configure, external };
