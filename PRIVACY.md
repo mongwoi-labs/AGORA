@@ -35,6 +35,10 @@ Open Agent usage to undo a recent manual entry or clear the full project history
 
 On desktop the trusted local dashboard passes a service destination, agent ID and nickname to the panel manager. The provider website receives no profile label or task text from this action. Android transfers only selected service IDs to the Sessions process.
 
+## Sharing the handbook
+
+The public PDF is accessible without registration. The share links open third-party websites only when you select them. AGORA checks the format of a pasted post URL on your device. It never sends that URL to a server, saves it in browser storage or checks your social accounts. Your browser can store an access flag and favorite task numbers. **Copy link** places the handbook address on the clipboard. You choose whether and where to send it.
+
 ## Leaving AGORA
 
 Opening a provider takes you to that provider’s official site. Their terms and privacy policy apply. AGORA cannot see those conversations.

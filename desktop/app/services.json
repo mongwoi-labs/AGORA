@@ -1,0 +1,157 @@
+[
+  {
+    "id": "muse-web",
+    "name": "Meta Muse",
+    "officialUrl": "https://muse.ai/"
+  },
+  {
+    "id": "manus-web",
+    "name": "Manus",
+    "officialUrl": "https://manus.im/"
+  },
+  {
+    "id": "claude",
+    "name": "Claude",
+    "officialUrl": "https://claude.ai/"
+  },
+  {
+    "id": "chatgpt",
+    "name": "ChatGPT",
+    "officialUrl": "https://chatgpt.com/"
+  },
+  {
+    "id": "openai-dots",
+    "name": "OpenAI Dots",
+    "officialUrl": "https://chatgpt.com/dots/start"
+  },
+  {
+    "id": "gemini",
+    "name": "Gemini",
+    "officialUrl": "https://gemini.google.com/"
+  },
+  {
+    "id": "grok",
+    "name": "Grok",
+    "officialUrl": "https://grok.com/"
+  },
+  {
+    "id": "perplexity",
+    "name": "Perplexity",
+    "officialUrl": "https://www.perplexity.ai/"
+  },
+  {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "officialUrl": "https://chat.deepseek.com/"
+  },
+  {
+    "id": "mistral",
+    "name": "Le Chat",
+    "officialUrl": "https://chat.mistral.ai/"
+  },
+  {
+    "id": "copilot",
+    "name": "Copilot",
+    "officialUrl": "https://copilot.microsoft.com/"
+  },
+  {
+    "id": "notebooklm",
+    "name": "NotebookLM",
+    "officialUrl": "https://notebooklm.google.com/"
+  },
+  {
+    "id": "google-ai-studio",
+    "name": "Google AI Studio",
+    "officialUrl": "https://aistudio.google.com/"
+  },
+  {
+    "id": "openai-gpts",
+    "name": "OpenAI GPTs",
+    "officialUrl": "https://chatgpt.com/gpts"
+  },
+  {
+    "id": "claude-projects",
+    "name": "Claude Projects",
+    "officialUrl": "https://claude.ai/projects"
+  },
+  {
+    "id": "meta-ai",
+    "name": "Meta AI",
+    "officialUrl": "https://www.meta.ai/"
+  },
+  {
+    "id": "huggingface",
+    "name": "Hugging Face Chat",
+    "officialUrl": "https://huggingface.co/chat"
+  },
+  {
+    "id": "poe",
+    "name": "Poe",
+    "officialUrl": "https://poe.com/"
+  },
+  {
+    "id": "codex",
+    "name": "OpenAI Codex",
+    "officialUrl": "https://chatgpt.com/codex"
+  },
+  {
+    "id": "claude-code",
+    "name": "Claude Code",
+    "officialUrl": "https://claude.ai/code"
+  },
+  {
+    "id": "github-copilot",
+    "name": "GitHub Copilot",
+    "officialUrl": "https://github.com/copilot"
+  },
+  {
+    "id": "qwen",
+    "name": "Qwen",
+    "officialUrl": "https://chat.qwen.ai/"
+  },
+  {
+    "id": "kimi",
+    "name": "Kimi",
+    "officialUrl": "https://www.kimi.com/"
+  },
+  {
+    "id": "z-ai",
+    "name": "Z.ai · GLM",
+    "officialUrl": "https://chat.z.ai/"
+  },
+  {
+    "id": "genspark",
+    "name": "Genspark",
+    "officialUrl": "https://www.genspark.ai/"
+  },
+  {
+    "id": "you",
+    "name": "You.com",
+    "officialUrl": "https://you.com/"
+  },
+  {
+    "id": "doubao",
+    "name": "Doubao",
+    "officialUrl": "https://www.doubao.com/chat/"
+  },
+  {
+    "id": "replit",
+    "name": "Replit Agent",
+    "officialUrl": "https://replit.com/"
+  },
+  {
+    "id": "v0",
+    "name": "v0",
+    "officialUrl": "https://v0.app/"
+  },
+  {
+    "id": "bolt",
+    "name": "Bolt",
+    "officialUrl": "https://bolt.new/"
+  },
+  {
+    "id": "lovable",
+    "name": "Lovable",
+    "officialUrl": "https://lovable.dev/"
+  }
+]

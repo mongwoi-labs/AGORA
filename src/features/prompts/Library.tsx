@@ -1,9 +1,20 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Copy, Search, Star, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  ChevronDown,
+  Copy,
+  Search,
+  Star,
+  X,
+} from 'lucide-react';
 import items from '../../domain/library.json';
 import topics from '../../domain/libraryTopics.json';
 import {
   composePrompt,
+  exampleFor,
   fieldName,
   findPrompts,
   topicFor,
@@ -106,7 +117,9 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
   const [current, choose] = useState<Item | null>(null);
   const [values, setValues] = useState<Fields>({});
   const [destination, setDestination] = useState('');
-  const [manual, setManual] = useState(false);
+  const [example, setExample] = useState(false);
+  const [sample, setSample] = useState<Fields>({});
+  const [manual, setManual] = useState<'prompt' | 'followUp' | null>(null);
   const search = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
@@ -162,18 +175,38 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
       </button>
     );
   }
-  function open(p: Item, selectText = false) {
+  function open(p: Item, mode: 'custom' | 'example' | 'manual' = 'custom') {
     position.current = { offset: scroll.current?.scrollTop ?? 0, id: p.id };
     choose(p);
     setValues({});
-    setManual(selectText);
+    setSample(exampleFor(p).fields);
+    setExample(mode === 'example');
+    setManual(mode === 'manual' ? 'prompt' : null);
     setDestination('');
   }
   function resetPosition() {
     if (scroll.current) scroll.current.scrollTop = 0;
   }
   if (current) {
-    const { ready, template, filled, total } = composePrompt(current, values);
+    const activeValues = example ? sample : values;
+    const { ready, template, filled, total } = composePrompt(current, activeValues);
+    const followUp = exampleFor(current).followUp;
+    const showExample = (enabled: boolean) => {
+      setExample(enabled);
+      setManual(null);
+    };
+    const copyFallback = (text: string) => (
+      <>
+        <p role="alert">Clipboard access is unavailable. Copy the selected text manually.</p>
+        <textarea
+          ref={fallback}
+          aria-label="Prompt to copy"
+          readOnly
+          value={text}
+          onFocus={(e) => e.target.select()}
+        />
+      </>
+    );
     return (
       <section className="catalog catalog-editor" style={colors(current)}>
         <div className="catalog-tools">
@@ -181,7 +214,7 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
             className="catalog-back"
             onClick={() => {
               choose(null);
-              setManual(false);
+              setManual(null);
             }}
           >
             <ArrowLeft aria-hidden size={17} />
@@ -189,55 +222,83 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
           </button>
           {favorite(current)}
         </div>
-        <div className="catalog-compose">
+        <div className="catalog-compose" data-example={example}>
           <div className="catalog-intro">
             <Topic item={current} />
             <h3 ref={title} tabIndex={-1}>
               {current.title}
             </h3>
-            <p>Fill in what you know. The assistant will ask for missing details.</p>
+            <div className="catalog-modes" role="group" aria-label="Prompt version">
+              <button aria-pressed={!example} onClick={() => showExample(false)}>
+                Your prompt
+              </button>
+              <button aria-pressed={example} onClick={() => showExample(true)}>
+                Example
+              </button>
+            </div>
+            <p>
+              {example
+                ? 'These are fictional examples. Copy or edit one without changing your draft.'
+                : 'Fill in what you know. The assistant will ask for missing details.'}
+            </p>
           </div>
           <div className="catalog-fields">
+            {example && (
+              <div className="catalog-sample-heading">
+                <strong>Example details</strong>
+                {sample !== exampleFor(current).fields && (
+                  <button
+                    onClick={() => {
+                      setSample(exampleFor(current).fields);
+                      setManual(null);
+                    }}
+                  >
+                    Reset example
+                  </button>
+                )}
+              </div>
+            )}
             {extractVariables(current.body).map((k) => (
               <label key={k}>
                 {fieldName(k)}
                 <textarea
-                  rows={2}
+                  aria-label={fieldName(k)}
+                  rows={example && (activeValues[k]?.length ?? 0) > 90 ? 5 : 2}
                   maxLength={8000}
                   placeholder="Optional"
-                  value={values[k] ?? ''}
+                  value={activeValues[k] ?? ''}
                   onChange={(e) => {
-                    setValues({ ...values, [k]: e.target.value });
-                    setManual(false);
+                    const update = example ? setSample : setValues;
+                    update({ ...activeValues, [k]: e.target.value });
+                    setManual(null);
                   }}
                 />
               </label>
             ))}
           </div>
-          <details open className="catalog-preview">
-            <summary>
-              Preview{' '}
-              <span>
-                {filled} of {total} fields filled
-              </span>
-            </summary>
-            {manual ? (
-              <>
-                <p role="alert">
-                  Clipboard access is unavailable. Copy the selected text manually.
-                </p>
-                <textarea
-                  ref={fallback}
-                  aria-label="Prompt to copy"
-                  readOnly
-                  value={ready}
-                  onFocus={(e) => e.target.select()}
+          <div className="catalog-result" key={String(example)}>
+            <details key={manual ?? 'preview'} open className="catalog-preview">
+              <summary>
+                {example ? 'Example prompt' : 'Preview'}{' '}
+                <span>
+                  {filled} of {total} fields filled
+                </span>
+              </summary>
+              {manual === 'prompt' ? copyFallback(ready) : <p>{ready}</p>}
+            </details>
+            {example && (
+              <section className="catalog-preview catalog-next">
+                <h4>After the first answer</h4>
+                {manual === 'followUp' ? copyFallback(followUp) : <p>{followUp}</p>}
+                <CopyAction
+                  item={current}
+                  body={followUp}
+                  label="Copy follow-up"
+                  onFailure={() => setManual('followUp')}
                 />
-              </>
-            ) : (
-              <p>{ready}</p>
+              </section>
             )}
-          </details>
+          </div>
         </div>
         <div className="catalog-use">
           {targets ? (
@@ -263,10 +324,10 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
           <CopyAction
             item={current}
             body={ready}
-            label="Copy"
+            label={example ? 'Copy example' : 'Copy'}
             onFailure={() => {
-              setManual(true);
-              fallback.current?.select();
+              setManual('prompt');
+              if (manual === 'prompt') fallback.current?.select();
             }}
           />
           <button
@@ -284,6 +345,23 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
   const results = findPrompts(query, topic, favorites ? stars : undefined);
   return (
     <section className="catalog">
+      {!portable && (
+        <a
+          className="catalog-book"
+          href={location.protocol === 'agora:' ? 'https://mongwoi-labs.github.io/AGORA/prompt-library/' : import.meta.env.BASE_URL + 'prompt-library/'}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <BookOpen size={22} aria-hidden />
+          <span>
+            <strong>The Ultimate AI Prompt Handbook 2027</strong>
+            <small>200 prompts · 210 pages</small>
+          </span>
+          <b>
+            Get the free PDF <ArrowUpRight size={16} aria-hidden />
+          </b>
+        </a>
+      )}
       <div className="catalog-top">
         <span className="catalog-counter" role="status">
           {results.length} {results.length === 1 ? 'prompt' : 'prompts'}
@@ -293,7 +371,7 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
           <input
             ref={search}
             type="search"
-            placeholder="Search prompts or topics"
+            placeholder="Search prompts, examples or topics"
             aria-label="Search prompts or topics"
             value={query}
             onChange={(e) => {
@@ -376,14 +454,21 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
                 <CopyAction
                   item={p}
                   body={composePrompt(p).ready}
-                  onFailure={() => open(p, true)}
+                  onFailure={() => open(p, 'manual')}
                 />
+                <button
+                  className="catalog-example"
+                  aria-label={'Example · ' + p.title}
+                  onClick={() => open(p, 'example')}
+                >
+                  Example
+                </button>
                 <button
                   className="catalog-edit"
                   aria-label={'Customize ' + p.title}
                   onClick={() => open(p)}
                 >
-                  Customize <ArrowUpRight size={16} aria-hidden />
+                  Customize
                 </button>
               </div>
             </article>

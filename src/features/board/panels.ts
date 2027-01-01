@@ -1,3 +1,4 @@
+import services from '../../../desktop/app/services.json';
 import type { Slot } from './model';
 type PanelBridge = {
   open: (
@@ -6,13 +7,8 @@ type PanelBridge = {
     label: string,
   ) => Promise<'opened' | 'existing' | 'full' | 'blocked'>;
 };
-export const supported = new Set([
-  'https://muse.ai/',
-  'https://manus.im/',
-  'https://claude.ai/',
-  'https://chatgpt.com/',
-  'https://gemini.google.com/',
-]);
+export const supported = new Set(services.map((s) => s.officialUrl));
+export const panelServices = services;
 export const panelBridge = (window as Window & { agoraPanel?: PanelBridge }).agoraPanel;
 // Provider pages do not get this bridge. The host resolves the destination independently.
 export function launchPanel(s: Slot, url: string, notify: (text: string) => void) {

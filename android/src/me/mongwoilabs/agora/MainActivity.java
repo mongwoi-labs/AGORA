@@ -30,7 +30,7 @@ public final class MainActivity extends Activity {
     ScrollView scroll;
     LinearLayout page;
     String pending;
-    boolean corrupt;
+    boolean corrupt, compact;
     final Handler handler=new Handler(Looper.getMainLooper());
     final Runnable persist=this::save;
     interface Change {void set(String text);}
@@ -39,6 +39,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle s){
         super.onCreate(s);
         store=getSharedPreferences("boards-v2",MODE_PRIVATE);
+        compact=store.getBoolean("compact-grid",false);
         try {
             JSONObject state=new JSONObject(store.getString("data","{}"));
             JSONArray rows=state.optJSONArray("projects");
@@ -151,7 +152,7 @@ public final class MainActivity extends Activity {
         page.removeAllViews();
         LinearLayout bar=row();
         TextView word=text("AGORA",17,INK,true);word.setLetterSpacing(.16f);
-        cell(bar,word,0,0);cell(bar,text("2.4",13,VIOLET,true),1,7);
+        cell(bar,word,0,0);cell(bar,text("2.5",13,VIOLET,true),1,7);
         cell(bar,action("Projects",false,this::projects),0,8);
         cell(bar,action("More",false,this::tools),0,7);add(page,bar,0);
         LinearLayout head=row(),titles=column();
@@ -210,13 +211,24 @@ public final class MainActivity extends Activity {
         }else{
             LinearLayout tools=row();
             cell(tools,text(t.mode==2?"By status":"Your agents",19,INK,true),1,0);
+            if(t.mode==0){
+                Button density=action(compact?"Details":"Compact",false,()->{
+                    int y=scroll.getScrollY();
+                    compact=!compact;
+                    store.edit().putBoolean("compact-grid",compact).apply();
+                    render();
+                    scroll.post(()->scroll.scrollTo(0,y));
+                });
+                density.setTextSize(13);cell(tools,density,0,4);
+            }
             cell(tools,action("+  Agent",false,()->newAgent(null)),0,5);add(page,tools,16);
             if(t.mode==0){
                 LinearLayout cards=null;
-                int columns=getResources().getConfiguration().screenWidthDp>=700?2:1;
+                int width=getResources().getConfiguration().screenWidthDp;
+                int columns=compact?Math.max(1,Math.min(5,width/160)):width>=1060?3:width>=700?2:1;
                 for(int i=0;i<t.agents.size();i++){
-                    if(i%columns==0){cards=row();add(page,cards,10);}
-                    cell(cards,tile(t.agents.get(i),i),1,i%columns==0?0:10);
+                    if(i%columns==0){cards=row();cards.setWeightSum(columns);cards.setGravity(Gravity.TOP);add(page,cards,10);}
+                    cell(cards,compact?compactTile(t.agents.get(i),i):tile(t.agents.get(i),i),1,i%columns==0?0:10);
                 }
             }else for(String stage:STATES){
                 int total=0;
@@ -228,6 +240,27 @@ public final class MainActivity extends Activity {
         add(page,text("Open team reuses matching sessions in panel order. Check the account before sending. Labels do not switch sign-ins. Log each external run after it finishes.",13,MUTED,false),17);
         scroll.requestFocus();scroll.post(()->scroll.scrollTo(0,0));dirty();
     }
+    LinearLayout compactTile(Agent a,int index){
+        int accent=COLORS[index%COLORS.length];
+        LinearLayout block=card(BORDER),marker=row();
+        block.setPadding(dp(11),dp(12),dp(11),dp(10));
+        TextView number=text(String.format(Locale.ROOT,"%02d",index+1),13,accent,true);
+        cell(marker,number,0,0);
+        TextView stage=text(a.stage,12,a.stage.equals("Done")?MINT:MUTED,false);
+        stage.setGravity(Gravity.END);stage.setSingleLine();stage.setEllipsize(TextUtils.TruncateAt.END);
+        cell(marker,stage,1,5);add(block,marker,0);
+        TextView title=text(a.title(),16,INK,true);
+        title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);add(block,title,11);
+        TextView provider=text(service(a.provider)[1]+(a.account.isEmpty()?"":" · "+a.account),13,accent,false);
+        provider.setSingleLine();provider.setEllipsize(TextUtils.TruncateAt.END);add(block,provider,3);
+        TextView task=text(a.task.isEmpty()?"Set an assignment":a.task,13,MUTED,false);
+        task.setLines(2);task.setEllipsize(TextUtils.TruncateAt.END);add(block,task,9);
+        Button focus=action("Edit & reply",false,()->focus(index));
+        focus.setContentDescription("Edit & reply · "+a.title());focus.setTextSize(13);
+        add(block,focus,10);
+        block.setOnClickListener(v->focus(index));
+        return block;
+    }
     LinearLayout tile(Agent a,int index){
         int accent=COLORS[index%COLORS.length];
         LinearLayout block=card(BORDER),head=row(),titles=column(),buttons=row();
@@ -236,7 +269,9 @@ public final class MainActivity extends Activity {
         head.addView(tag,dp(44),dp(44));
         TextView title=text(a.title(),18,INK,true);
         title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(titles,title,0);
-        add(titles,text(service(a.provider)[1],13,MUTED,false),2);cell(head,titles,1,10);
+        TextView serviceName=text(service(a.provider)[1]+(a.account.isEmpty()?"":" · "+a.account),13,MUTED,false);
+        serviceName.setSingleLine();serviceName.setEllipsize(TextUtils.TruncateAt.END);
+        add(titles,serviceName,2);cell(head,titles,1,10);
         Button status=action(a.stage,false,()->stage(a));status.setTextColor(accent);status.setTextSize(12);
         status.setContentDescription(a.stage+" · Change status of "+a.title());cell(head,status,0,6);
         add(block,head,0);
@@ -301,14 +336,14 @@ public final class MainActivity extends Activity {
         }
         if(services.isEmpty()){message("Choose supported services for your agents first.");return;}
         boolean[] checked=new boolean[services.size()];
-        for(int i=0;i<Math.min(4,checked.length);i++)checked[i]=true;
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Open up to 4 panels")
+        for(int i=0;i<Math.min(SESSION_LIMIT,checked.length);i++)checked[i]=true;
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Open up to 12 tabs")
             .setMultiChoiceItems(labels.toArray(new String[0]),checked,(d,i,b)->checked[i]=b)
             .setPositiveButton("Open panels",null).setNegativeButton("Cancel",null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             ArrayList<String> ids=new ArrayList<>();
             for(int i=0;i<checked.length;i++)if(checked[i])ids.add(services.get(i));
-            if(ids.isEmpty()||ids.size()>4){message("Select one to four agents.");return;}
+            if(ids.isEmpty()||ids.size()>SESSION_LIMIT){message("Select 1 to 12 services.");return;}
             dialog.dismiss();
             Intent launch=new Intent(this,SessionsActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             startActivity(launch.putStringArrayListExtra("team",ids));
@@ -402,12 +437,12 @@ public final class MainActivity extends Activity {
     void tools(){
         Team t=board();
         choose(t.name,new String[]{"Export board · JSON","Export report · Markdown","Import a board","Rename project",
-            "Open web workspace","About AGORA 2.4","Delete project"},i->{
+            "Open web workspace","About AGORA 2.5","Delete project"},i->{
             if(i<2)confirm("Export project?","This unencrypted file includes the brief, assignments and all results. Save it somewhere private.","Choose location",()->write(i==0));
             if(i==2)read();
             if(i==3)name("Rename project",t.name,n->t.name=n);
             if(i==4)confirm("Open the web workspace?","The web edition adds local models and notes. Export JSON here and import it under New project to move your work. Your data stays separate.","Open",()->open("https://mongwoi-labs.github.io/AGORA/"));
-            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.4").setMessage("Beyond Intelligence. Toward Wisdom.\n\nOpen the prompt library to start a brief or give a role an assignment. Sessions can keep up to four separate sign-ins on compatible WebViews. Close a panel to clear its profile. Copy & open prepares an assignment for you to paste into the service. Return here to log a completed run and pass the result to your next agent. Labels organize accounts locally. They never change sign-ins.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT\nAndroidX WebKit and Core · Apache 2.0").setPositiveButton("Close",null).show();
+            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.5").setMessage("Beyond Intelligence. Toward Wisdom.\n\nOpen the prompt library to start a brief or give a role an assignment. Sessions can keep up to 12 separate sign-ins on compatible WebViews. Close a panel to clear its profile. Copy & open prepares an assignment for you to paste into the service. Return here to log a completed run and pass the result to your next agent. Labels organize accounts locally. They never change sign-ins.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT\nAndroidX WebKit and Core · Apache 2.0").setPositiveButton("Close",null).show();
             if(i==6)confirm("Delete "+t.name+"?","All assignments and results in this project will be removed from this device. This cannot be undone.","Delete",()->{
                 teams.remove(current);if(teams.isEmpty())teams.add(starter("Home"));current=0;render();
             });

@@ -1,5 +1,5 @@
 export const SCHEMA_VERSION = 1;
-export const APP_VERSION = '2.4.0';
+export const APP_VERSION = '2.5.0';
 export const LAST_VERIFIED = '2026-12-29';
 
 export type ThemeMode = 'dark' | 'light' | 'system';

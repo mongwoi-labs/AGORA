@@ -1,0 +1,426 @@
+{
+  "about": "Original fictional teaching scenarios for the public AGORA prompt catalog. All names, device configurations, numbers and stories are illustrative. No account data or customer records.",
+  "examples": {
+    "diagnose-a-slow-computer": {
+      "fields": {
+        "symptoms": "a three-minute wait after sign-in and a browser that freezes when I open ten tabs",
+        "device_and_os": "a simulated Windows 11 workstation with 8 GB of memory",
+        "recent_change": "enabling a photo sync app at startup last Friday. The laptop runs normally after the first five minutes and I have no error messages"
+      },
+      "followUp": "I paused photo sync for one sign-in. The desktop loaded in 45 seconds, but ten tabs still froze the browser. What does that rule out? Give me one more reversible test that isolates the browser issue."
+    },
+    "write-a-documentary-script": {
+      "fields": {
+        "minutes": "3",
+        "subject": "how an empty bus became a neighborhood library",
+        "audience": "teenagers making their first short film",
+        "source_notes": "treat this as a fictional training case. The depot log records a retired bus arriving on 8 May. A volunteer’s log lists 40 donated books on 12 May. In footage from 19 May, rain interrupts the outdoor reading circle and the children move into the bus. The final frame shows a handwritten timetable. There are no interviews or verified attendance figures"
+      },
+      "followUp": "Rewrite the first 20 seconds around the sound of rain on the bus roof. Give me just the voiceover, the matching shots and the exact point where the audience learns what the bus has become. Keep the fictional framing clear."
+    },
+    "draft-a-practical-article": {
+      "fields": {
+        "length": "450-word",
+        "topic": "making a revision plan after a poor practice test",
+        "reader": "students with only 25 minutes free after school",
+        "notes": "this sample error log from a ten-question algebra quiz. Two errors were sign mistakes, three came from choosing the wrong formula and one question was left blank. Use the remaining four correct answers as a baseline"
+      },
+      "followUp": "Turn the first study session into a printable checklist. Allocate exactly 25 minutes, include one worked sign error and finish with a question the student can answer without notes."
+    },
+    "build-a-dated-news-briefing": {
+      "fields": {
+        "topic": "changes to metro service hours and fares",
+        "region": "Dhaka, Bangladesh",
+        "date_range_and_time_zone": "1–7 September 2025, inclusive, Asia/Dhaka (UTC+6)"
+      },
+      "followUp": "Take the strongest reported change and trace it back to the earliest notice you could actually open. List the announcement date, effective date and affected stations separately. Leave missing details unknown."
+    },
+    "learn-a-difficult-concept": {
+      "fields": {
+        "concept": "the difference between percentage change and percentage points",
+        "current_level": "a beginner level, assuming I can divide two numbers",
+        "goal": "explain to my team what changed when 30 of 100 readers subscribed in March and 40 of 100 subscribed in April"
+      },
+      "followUp": "Give me one new problem in which both the numerator and denominator change. Wait for my answer, then point out the first incorrect step and let me try again."
+    },
+    "practice-a-real-conversation": {
+      "fields": {
+        "language": "German",
+        "level": "A2",
+        "scenario": "buying a return ticket at a station in Hamburg. I need to arrive in Lübeck before noon and would prefer a direct train. Use invented training times",
+        "explanation_language": "simple Bangla, with one short English gloss for each new travel phrase"
+      },
+      "followUp": "Let’s replay the conversation with one change. My direct train has been cancelled. Stay in German as the ticket clerk, give me two fictional options and wait for me to ask about the connection."
+    },
+    "debug-a-reproducible-failure": {
+      "fields": {
+        "failure": "a cart total of 01020 when I expect 30",
+        "stack_and_versions": "Node.js 22 with plain JavaScript and no dependencies",
+        "example": "const prices = ['10', '20']; console.log(prices.reduce((sum, price) => sum + price, 0)); The values come from form inputs and a blank input should produce a validation error"
+      },
+      "followUp": "Write a node:test table for valid input, a blank string, whitespace, a negative price and a decimal. State which cases need a product decision. Keep the tests runnable with Node alone."
+    },
+    "audit-a-spreadsheet": {
+      "fields": {
+        "redacted_table": "this sample CSV in a sheet called Orders, with prices in BDT\nOrderID,Date,Qty,UnitPrice\nA1,2026-05-03,2,150\nA2,2026-05-03,1,220\nA2,2026-05-03,1,220\nA3,2026-05-04,,95\nA4,2026-05-04,3,80",
+        "decision": "a weekly sales report that should exclude duplicates and flag incomplete orders",
+        "row_definition": "one completed single-product order per unique OrderID"
+      },
+      "followUp": "Show the total for complete, unique orders alongside the raw total for complete rows. Explain the difference using the order IDs and list what I must confirm before filling the missing quantity."
+    },
+    "test-a-product-idea": {
+      "fields": {
+        "idea": "a phone-friendly reading log that works offline and exports a weekly summary",
+        "target_users": "volunteer tutors who currently track reading practice in paper notebooks",
+        "time_and_budget": "seven days, one developer, five available interview slots and a maximum spend of 1,500 BDT"
+      },
+      "followUp": "Write a ten-minute interview script for the first tutor. Start with the last lesson they recorded, avoid naming our product until the end and flag answers that would argue against building it."
+    },
+    "write-a-useful-x-post": {
+      "fields": {
+        "lesson": "this tip about giving an AI a test case. Replace “fix my formula” with “In B2 I have 80 and in C2 I have 100. Show the percentage increase and explain what to do when B2 is zero.”",
+        "readers": "first-time spreadsheet users",
+        "link_or_none": "none"
+      },
+      "followUp": "Keep the most useful version under 220 characters. Show the exact prompt in quotes, remove hashtags and make the first sentence clear to someone who has never used AI."
+    },
+    "simplify-a-crowded-interface": {
+      "fields": {
+        "screen_or_flow": "a course home screen with a banner, a streak chart, eight category buttons, a settings icon and a Continue lesson button below the fold",
+        "primary_task": "resuming yesterday’s German lesson in one tap",
+        "device": "a 360 × 800 Android phone with large text enabled"
+      },
+      "followUp": "Draft the first screen in reading order. Write the actual labels for a returning learner, a new learner and someone whose last lesson cannot load. Keep the main action in the same place."
+    },
+    "turn-notes-into-a-task-list": {
+      "fields": {
+        "meeting_notes": "“We agreed to pilot the reading room at one school. Mira will send the book list tomorrow by 16:00. Arif can print labels once the list arrives. Saturday opening was suggested. Someone needs to confirm the room.”",
+        "team": "a three-person volunteer team",
+        "meeting_date": "Monday 5 October 2026 at 10:00, Asia/Dhaka"
+      },
+      "followUp": "Draft a 60-word check-in for the team chat. Ask who will confirm the room and when the labels will be ready. Keep Saturday clearly marked as a proposal. Return the draft only."
+    },
+    "tailor-a-resume-honestly": {
+      "fields": {
+        "job_description": "a vacancy requiring clear bug reports, browser testing and basic SQL, with automation listed as a bonus",
+        "experience": "volunteer website tester, May–August 2026. I checked registration on two Android phones and desktop Chrome, filed 14 reports with reproduction steps, retested nine fixes and completed a SQL course. I have no production SQL or automation experience",
+        "role": "junior QA analyst"
+      },
+      "followUp": "Rewrite my two strongest bullets for a recruiter who has 15 seconds. Keep the SQL course in education and show exactly which requirement each bullet supports."
+    },
+    "develop-a-short-story": {
+      "fields": {
+        "genre": "quiet mystery",
+        "premise": "a retired ferry operator who finds an unused ticket in the pocket of a coat returned to him each winter. The last ferry left the valley twelve years ago",
+        "feeling": "unease that gradually gives way to tenderness"
+      },
+      "followUp": "Write the scene where he finally turns the ticket over. Limit it to 250 words, include one sound from the river and let a small action reveal his decision. Keep the mystery unresolved."
+    },
+    "map-reliable-sources": {
+      "fields": {
+        "question": "whether moving secondary school start times later changes average weekday sleep duration",
+        "scope_and_dates": "students aged 13–18 in studies published from 2015 through 2025",
+        "available_materials": "freely available journal articles, school district evaluations and official timetables. Distinguish measured sleep from survey estimates"
+      },
+      "followUp": "Take the two strongest studies you examined and compare their control groups, sample attrition and measures of sleep. If only abstracts were available, identify the methods details that still need checking."
+    },
+    "review-app-permissions": {
+      "fields": {
+        "app": "a hypothetical document scanner called Paper Pocket",
+        "device_and_os": "an Android 15 test emulator",
+        "features": "photographing receipts and exporting selected pages to a local PDF",
+        "permissions": "camera, photos and videos, precise location, notifications and contacts"
+      },
+      "followUp": "Make a two-column checklist pairing each feature I use with the minimum access to test first. Explain how I can restore a permission if the feature stops working."
+    },
+    "plan-a-trip-with-alternatives": {
+      "fields": {
+        "destination": "Sylhet city, starting and ending near the railway station",
+        "dates": "14–15 November 2027",
+        "budget_and_currency": "a total of 8,000 BDT for two people, including one night of accommodation and excluding travel to Sylhet",
+        "preferences": "quiet gardens, local food, no more than 15 minutes of walking at a time and a midday rest indoors"
+      },
+      "followUp": "Show me a rainy-day plan for day two that preserves the midday rest. Give me the latest departure time for each stop if I need to be at the station by 17:00. Mark travel times as estimates."
+    },
+    "fix-a-wi-fi-connection": {
+      "fields": {
+        "network_setup": "a classroom network simulation with two computers and one wireless access point",
+        "symptoms": "a connected Wi-Fi icon but no websites on test computer A after waking it from sleep. It worked at 08:30 and stopped at 09:10",
+        "other_devices": "test computer B browses normally. Test computer A can still print to a Wi-Fi printer"
+      },
+      "followUp": "Computer A works on a second network and the printer still responds in the classroom. Update the decision tree and tell me the next single observation that would distinguish a name resolution issue from general loss of internet access."
+    },
+    "test-titles-and-thumbnails": {
+      "fields": {
+        "video_summary": "a short film showing a repaired bicycle making its first trip after eight years in a shed",
+        "audience": "people learning to restore old objects on a small budget",
+        "proof": "our dated workshop log shows the repair took one afternoon and we reused the original frame. The last shot shows the first ride"
+      },
+      "followUp": "For the strongest pair, describe the thumbnail at 160 pixels wide. Choose one focal point and give me a second title that tests a different question while keeping the image unchanged."
+    },
+    "edit-without-losing-my-voice": {
+      "fields": {
+        "audience": "new members of our neighborhood book club",
+        "tone": "warm, direct and a little playful",
+        "draft": "“I kept bringing the same book for three weeks. It was a big book. I thought I had to finish it first, which, as it turns out, I absolutely did not. Bring the book you are still stuck on. We can start with one page.”"
+      },
+      "followUp": "Make the invitation fit a 40-word notice. Keep the self-deprecating opening, preserve the one-page idea and avoid inventing a meeting time or venue."
+    },
+    "check-a-viral-claim": {
+      "fields": {
+        "claim": "“Every bus in our city will be free starting Monday”",
+        "post_or_source": "a fictional post dated 8 May 2026. The only attached notice reads “Route 4, student fare waiver, 11–15 May, 07:00–09:00.” No city name, issuer or original URL is visible. Work from the supplied text"
+      },
+      "followUp": "Write a two-sentence correction for a media literacy club. Quote only the scope on the notice and ask for the original announcement. Avoid implying the screenshot is genuine."
+    },
+    "plan-a-realistic-study-week": {
+      "fields": {
+        "milestone": "a 40-minute algebra test on Monday 18 January 2027 covering fractions, equations and graphs",
+        "schedule": "11–17 January, Monday to Friday 19:00–19:35, Saturday 10:00–11:00 and Sunday 16:00–16:30",
+        "weak_topics": "negative fractions and reading the slope from a graph"
+      },
+      "followUp": "Assume I missed Wednesday and scored two out of five on fractions. Replan Thursday through Sunday within the original time limits and tell me exactly which activity you removed."
+    },
+    "learn-german-through-an-everyday-task": {
+      "fields": {
+        "cefr_level": "A1",
+        "daily_task": "asking for bread and fruit at a market, checking a price and politely asking the seller to repeat it",
+        "support_language": "Bangla, with the German nouns kept beside their English meanings"
+      },
+      "followUp": "Play the seller at a second stall. Use one new price and one plural noun. Wait for my reply in German, then explain my most important mistake in one Bangla sentence."
+    },
+    "review-a-code-change": {
+      "fields": {
+        "diff": "in the JavaScript function loadVolume(saved), the return line changed from “return saved ?? 50” to “return saved || 50”",
+        "requirements": "to restore the previous volume from 0 to 100, including mute at 0, and use 50 only for null or undefined",
+        "constraints": "existing saved preferences must keep working, no new dependencies and no changes to the stored format"
+      },
+      "followUp": "Write a five-row truth table for 0, 25, 100, null and undefined. Include old behavior, new behavior and expected behavior, then give me a regression test for the first mismatch."
+    },
+    "explain-a-changing-metric": {
+      "fields": {
+        "metric": "the share of visitors completing a lesson",
+        "periods": "1–7 and 8–14 June 2026, Asia/Dhaka",
+        "observations": "unique visitors and same-week completions for a fictional course. Week one had 160 of 400 mobile visitors and 420 of 600 desktop visitors complete a lesson. Week two had 320 of 800 mobile and 140 of 200 desktop. All visitors belong to exactly one device group"
+      },
+      "followUp": "Recalculate week two using week one’s device weights. Compare the standardized and observed completion rates in percentage points, then explain the difference in one sentence a teacher could use."
+    },
+    "compare-competing-products": {
+      "fields": {
+        "products": "two fictional study tools, Harbor and Fieldbook",
+        "job": "take notes offline in class and export them for a study partner",
+        "evidence_or_links": "these test notes dated 4 June 2026. Harbor opens without an account, costs $0, worked in airplane mode and exported plain text. Fieldbook required sign-in, cost $2 per month, supported shared folders and exported PDF. I did not test Fieldbook offline or either app with a keyboard"
+      },
+      "followUp": "Design a 15-minute hands-on test for the unverified offline and keyboard behavior. Give both products the same task, identify pass criteria and leave results blank."
+    },
+    "build-a-content-calendar": {
+      "fields": {
+        "period": "two-week period beginning Monday 4 January 2027",
+        "channel": "a beginner-friendly X account with three posts per week",
+        "topic": "using AI to learn spreadsheet skills through tiny worked examples",
+        "hours_per_week": "3"
+      },
+      "followUp": "Write the first two posts exactly as readers would see them. Include one formula, the tiny dataset it uses and a way to check the answer. Keep each post under 260 characters."
+    },
+    "check-an-accessible-workflow": {
+      "fields": {
+        "workflow": "creating a reading list and saving the first book",
+        "markup_or_description": "a prototype where the title field has only a placeholder, the Save control is a clickable div, errors appear as a red border and the success toast disappears after two seconds. I have no color values or browser measurements"
+      },
+      "followUp": "Rewrite the save interaction as a minimal semantic HTML example with a real label, a submit button and an error linked to its field. Give me a keyboard-only retest sequence and expected focus after failure."
+    },
+    "plan-a-focused-workday": {
+      "fields": {
+        "available_hours": "09:00 to 17:00 local time on a Wednesday",
+        "tasks_and_deadlines": "a 90-minute proposal due by noon, a 45-minute data review before my 14:00 call, six short replies and a two-hour lesson draft due tomorrow",
+        "constraints": "a fixed call from 14:00 to 14:45, a lunch break from 12:30 to 13:15 and strongest concentration before noon"
+      },
+      "followUp": "It is now 11:15 and the proposal still needs 30 minutes. Rebuild the remaining schedule, keep lunch intact and preserve a 15-minute buffer before the call."
+    },
+    "practice-an-interview": {
+      "fields": {
+        "role": "a junior front-end developer role at an education company",
+        "experience_level": "entry level with two portfolio projects and no paid development experience",
+        "skills": "accessible forms, debugging on low-end phones and explaining tradeoffs to a designer"
+      },
+      "followUp": "Repeat the question where I gave the least specific answer. This time ask me for a concrete example from my portfolio, then help me clarify what I did personally."
+    },
+    "storyboard-a-short-film": {
+      "fields": {
+        "narration": "“Before the street wakes, I set out two cups. One stays empty until the first bicycle bell. My father still walks his old delivery route on Sundays.”",
+        "duration": "30-second vertical",
+        "equipment_and_locations": "one phone, a tripod, a kitchen window, a quiet courtyard and two consenting adult performers",
+        "mood": "an ordinary morning filled with anticipation, moving from cool shadow to warm daylight"
+      },
+      "followUp": "Rain makes the courtyard unavailable. Replace only the exterior shots with interior ones, keeping the bicycle bell offscreen. Recheck shot duration and continuity of the two cups."
+    },
+    "challenge-an-argument": {
+      "fields": {
+        "argument": "“Our course completion rate rose after adding reminders, so daily reminders should become mandatory”",
+        "evidence": "two sample cohorts. In May, 40 of 100 people finished a 12-lesson course. In June, 60 of 100 finished an eight-lesson version with reminders. Enrollment sources changed too",
+        "decision": "whether to enable daily notifications by default for the next cohort"
+      },
+      "followUp": "Design the smallest fair comparison that holds lesson count and recruitment constant. Include a measure of notification fatigue, an opt-out and a rule for deciding when the result is inconclusive."
+    },
+    "recognize-a-suspicious-message": {
+      "fields": {
+        "message": "“Delivery paused. Confirm your address and enter the code sent to your phone within ten minutes or the parcel will be returned. Link removed.”",
+        "claimed_sender": "a fictional delivery company in a fraud-awareness exercise"
+      },
+      "followUp": "Write a short warning for a relative who received the same message. Include a safe way to check for a real parcel without using the message and avoid repeating the sender’s link."
+    },
+    "cook-with-available-ingredients": {
+      "fields": {
+        "people": "two fictional diners",
+        "ingredients": "one cup of cooked chickpeas, two tomatoes, a small onion, rice cooked just now, oil, salt and cumin",
+        "equipment_and_time": "one frying pan, a single burner and 20 minutes",
+        "restrictions": "a vegan meal without dairy or eggs. Neither diner has a known food allergy"
+      },
+      "followUp": "I only have half a cup of chickpeas left. Revise the quantities without adding a shopping trip and give me a minute-by-minute plan for the single burner."
+    },
+    "troubleshoot-an-android-app": {
+      "fields": {
+        "problem": "a crash when I tap Export PDF after editing an offline note",
+        "app_and_version": "a fictional notebook app, version 3.2.1",
+        "phone_and_android_version": "an Android 15 emulator",
+        "attempts": "restarting the phone and checking that 4 GB of storage is free. Exporting an empty note works. I have three unsynced drafts I cannot lose"
+      },
+      "followUp": "A new note with just text exports, but a note with one photo closes the app. Write a redacted bug report with steps, expected behavior and observed behavior. Identify the smallest safe next test using a new sample note."
+    },
+    "edit-for-audience-retention": {
+      "fields": {
+        "script": "“Welcome back. Today we are going to talk about time. Time is important. I timed two ways of finding the same receipt. Searching 80 unnamed files took me 64 seconds. Searching by date took six. Here’s how I renamed the files.”",
+        "analytics_or_none": "a single test screening with five viewers. Three said the useful part started at the receipt. No retention graph is available",
+        "duration": "30 seconds at about 135 words per minute"
+      },
+      "followUp": "Give me two alternative openings under 20 words each. One should start with the receipt and the other with the time difference. Present the timing as one person’s test and keep the result exact."
+    },
+    "write-a-newsletter-readers-can-act-on": {
+      "fields": {
+        "readers": "volunteer reading tutors who use their phones between classes",
+        "updates": "the sample-reading packet is in the shared folder, the 12 January workshop moved from Room 4 to Room 6 and printed copies must be requested by 8 January 2027 at 17:00 Dhaka time",
+        "next_step": "to reply with the number of printed packets they need, including zero"
+      },
+      "followUp": "Cut the message to 90 words for mobile readers. Keep the room change and the deadline, then provide a one-line reply template that tutors can copy."
+    },
+    "compare-coverage-of-one-event": {
+      "fields": {
+        "reports": "three fictional accounts. City Hall at 09:00 announced 30 trees planned. Local Radio at 10:00 repeated the city statement. The school’s signed volunteer log at 16:00 records 18 trees planted on the school grounds and no figures for other sites",
+        "event": "a community planting day on 6 June"
+      },
+      "followUp": "Write a headline and a two-sentence lead that distinguish plans from completed work. Explain why the two morning reports do not count as independent confirmations."
+    },
+    "make-flashcards-from-notes": {
+      "fields": {
+        "notes": "these study notes. Section A defines average speed as total distance divided by total elapsed time, including stops. Section B describes a 12 km bike ride lasting 40 minutes in motion and 20 minutes at rest. Moving speed excludes rest time",
+        "card_count": "6",
+        "learning_goal": "knowing when to include a stop and converting minutes to hours before calculating km/h"
+      },
+      "followUp": "Quiz me on the two cards I am most likely to confuse. After my first answer, ask me to explain why the denominator changes. Keep the answer key hidden until I try both."
+    },
+    "translate-for-a-specific-audience": {
+      "fields": {
+        "text": "“Please bring your library card on 12 February 2027. If you need help reading the form, ask at desk 2 before 4 pm. A parent or guardian may sign for you.”",
+        "source_language": "English",
+        "target_language": "Bangla",
+        "audience_and_setting": "families attending a school book drive in Dhaka, with the notice read aloud and also printed in large type"
+      },
+      "followUp": "Give me a spoken version with natural pauses and a three-line version for a poster. Verify the date, desk number, time and who may sign in each version."
+    },
+    "design-a-small-feature": {
+      "fields": {
+        "feature": "a Resume reading button that returns to the last page and paragraph",
+        "users": "commuters who read on a phone with intermittent connectivity",
+        "existing_system": "a browser-based reader that stores book IDs and bookmarks in IndexedDB",
+        "limits": "no new account, no remote tracking, keyboard support, an offline fallback and no loss of existing bookmarks"
+      },
+      "followUp": "Write Given–When–Then tests for a missing book, a changed chapter and a storage write failure. Specify what readers see and how to preserve their last good location."
+    },
+    "choose-a-chart-that-tells-the-truth": {
+      "fields": {
+        "question": "whether the median time to open our mobile lesson fell after a redesign",
+        "audience": "teachers comparing the old and new interfaces",
+        "data": "sample weekly medians in seconds with 40 opens per recorded week. Week 1 was 4.8, week 2 was 4.5, week 3 was unrecorded, week 4 was 3.2 and week 5 was 3.3. The redesign shipped during week 3"
+      },
+      "followUp": "Draft chart alt text under 60 words. Include the missing week and the release date range, and explain why this comparison alone cannot establish causation."
+    },
+    "plan-a-launch": {
+      "fields": {
+        "product": "an offline German vocabulary website with 30 lessons, saved progress and a printable review sheet",
+        "target_date": "15 March 2027",
+        "team_capacity": "one developer available ten hours per week and one teacher available four hours per week for the three weeks before launch",
+        "audience": "Bangla-speaking beginners using budget Android phones"
+      },
+      "followUp": "On the day before launch, two testers lose saved progress during an update. Revise the go/no-go decision, name the evidence required to resume and write a short status notice for learners."
+    },
+    "rewrite-a-landing-page": {
+      "fields": {
+        "page_text": "“Unlock the future of learning. Our revolutionary platform helps everyone achieve greatness. Get started.”",
+        "visitor": "a first-time German learner who reads Bangla",
+        "action": "opening the first lesson",
+        "features": "ten free introductory lessons, Bangla explanations, German audio and a browser-based progress tracker. Audio needs an internet connection on first play"
+      },
+      "followUp": "Give me a 360-pixel-wide version with a headline of up to eight words, one sentence of explanation and a specific button label. Include the first-play audio requirement near the action."
+    },
+    "improve-product-messages": {
+      "fields": {
+        "messages": "“Error 409”, “Sync unsuccessful” and “Discard?” in a notes editor",
+        "audience": "teachers switching between phone and laptop",
+        "tone": "calm and plain-spoken",
+        "available_actions": "keep both versions after a conflict, retry a failed sync while retaining the local draft, or cancel discarding an unsaved edit"
+      },
+      "followUp": "For the conflict screen, give me a heading, a short explanation of where both versions will be saved and two distinct button labels. Flag any storage detail the product team must confirm."
+    },
+    "make-a-decision-with-several-agents": {
+      "fields": {
+        "decision": "which improvement to deliver first for a mobile learning library",
+        "agent_answers": "the designer suggests audio previews because learners may want a sample. The engineer proposes smaller image files after measuring a 4 MB home page. The tutor proposes search after observing four of six learners struggling to find lesson 12",
+        "constraints": "one developer, three working days, no paid services and no loss of offline access"
+      },
+      "followUp": "Write a neutral five-minute test that could overturn the leading recommendation. Include a low-bandwidth scenario, a success criterion and an observation sheet for three participants."
+    },
+    "write-a-clear-professional-email": {
+      "fields": {
+        "recipient_role": "the coordinator of our community workshop",
+        "situation": "a room change that leaves 24 confirmed learners with only 18 chairs. Room B is still listed as available but is unconfirmed",
+        "desired_outcome": "confirmation of six additional chairs or a move to Room B",
+        "deadline_or_none": "15:00 Dhaka time on 10 February 2027"
+      },
+      "followUp": "Turn the same request into a 45-word follow-up suitable for a busy coordinator. Keep the number of learners, the shortfall and the reply deadline exact. Leave the room availability tentative."
+    },
+    "shape-a-personal-essay": {
+      "fields": {
+        "memory": "a fictional narrator’s memory of finding a red notebook under the last seat of a school bus after graduation",
+        "reader": "a school alumni newsletter",
+        "theme": "how a forgotten object can bring back a place"
+      },
+      "followUp": "Give me three possible opening sentences using only details I have confirmed. Start one with the object, one with a place and one with a decision. Identify the question each opening leaves with the reader."
+    },
+    "read-a-technical-paper": {
+      "fields": {
+        "paper_excerpt": "this fictional abstract. Forty volunteers chose either silent study or instrumental music for a 20-minute session. The silent group averaged 14 of 20 items recalled immediately and the music group averaged 12. No baseline scores, group sizes or delayed tests are reported",
+        "background": "averages and percentages but new to experimental design",
+        "question": "whether the study supports recommending silence for long-term retention"
+      },
+      "followUp": "Rewrite the conclusion as one sentence the data can support. Design a follow-up that addresses self-selection and delayed recall, and identify the first three missing details to request from the authors."
+    },
+    "plan-and-test-a-backup": {
+      "fields": {
+        "files_and_apps": "a mock archive of 40 GB of public-domain photos and lesson drafts from a training exercise",
+        "devices": "two classroom lab computers",
+        "available_storage": "a simulated 256 GB external drive and 5 GB of online storage. Full-size images stay offline",
+        "time_window": "one day"
+      },
+      "followUp": "Walk me through a restore rehearsal using a copy of one photo and one exported lesson in a new folder. Give me observable pass criteria and a safe stop point if either file fails to open."
+    },
+    "compare-a-purchase": {
+      "fields": {
+        "options": "two fictional monochrome printers, A and B",
+        "use_case": "printing about 150 black-and-white worksheets per month for two years",
+        "budget": "14,000 BDT upfront and a target of 25,000 BDT over two years",
+        "specs_or_links": "sample quotes dated 1 January 2027. A costs 10,000 BDT with 500 starter pages and 2,000 BDT per 1,000-page cartridge. B costs 13,000 BDT with 1,000 starter pages and 2,500 BDT per 2,000-page cartridge. Both have a one-year warranty. Paper costs are equal"
+      },
+      "followUp": "Recalculate the two-year total at 75, 150 and 300 pages per month. Round replacement cartridges up to whole units, show unused capacity and explain when the lower upfront cost changes the choice."
+    }
+  }
+}

@@ -15,6 +15,10 @@ async function until(test, timeout = 15000) {
   throw Error('Timeout waiting for ' + test.toString().slice(0, 120));
 }
 app.on('web-contents-created', (_, wc) => {
+  // Test the panel host offline. No provider should receive test traffic.
+  wc.session.webRequest.onBeforeRequest({ urls: ['https://*/*', 'http://*/*'] }, (_details, done) =>
+    done({ cancel: true }),
+  );
   wc.on('console-message', (info) => {
     if (info.level === 'error' || info.level === 'warning')
       console.log(info.level, info.message?.slice(0, 200));
@@ -151,7 +155,6 @@ async function exercise() {
   assert.equal(panes().length, 2);
   assert.equal(await openBound(roleB, 'Personal'), 'opened');
   assert.equal(await openBound(roleA, 'Personal'), 'opened');
-  assert.equal(await openBound(roleB, 'Work'), 'full');
   assert.equal(await openBound(roleA, 'Work'), 'existing');
   assert.notEqual(panes()[1].webContents.session, panes()[3].webContents.session);
   console.log(
@@ -191,7 +194,26 @@ async function exercise() {
     checkLayout();
   }
   console.log('Passed three native layouts and resizing');
-  console.log('Passed four panels, partition isolation and Focus/Show all');
+  for (let i = 0; i < 9; i++)
+    assert.equal(await openBound(roleB, 'Session ' + i, 'https://chatgpt.com/'), 'opened');
+  assert.equal(panes().length, 13);
+  assert.equal(
+    new Set(
+      panes()
+        .slice(1)
+        .map((p) => p.webContents.session),
+    ).size,
+    12,
+  );
+  assert.equal(await openBound(roleB, 'Work'), 'full');
+  assert.equal(await openBound(roleA, 'Work'), 'existing');
+  await until(() => shell("document.querySelector('#tabs').options.length===14"));
+  await shell("window.agora.command('page',12)");
+  assert(panes()[12].getVisible());
+  assert(!panes()[0].getVisible());
+  await shell("window.agora.command('open','board')");
+  assert(panes()[0].getVisible());
+  console.log('Passed 12 AI tabs, partition isolation and group switching');
 }
 exercise()
   .then(() => app.exit(0))

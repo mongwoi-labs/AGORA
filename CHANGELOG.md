@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0 — 2027-01-01
+
+- Added 51 fully written examples with follow-ups and a dedicated free PDF page with private link sharing, public post links, page previews and a searchable 100-task handbook index.
+- Added 31 AI website destinations across editions. Android and desktop support up to 12 service tabs with layouts that adapt to the screen.
+- Added compact cards, a desktop tab switcher and an Android tab strip. Kept existing board storage, sign-in profiles and exports compatible.
+
 ## 2.4.0 — 2027-01-01
 
 - Added Parallel and Relay runs, selection, per-project snapshots, recoverable drafts, Markdown reports and completion-based usage on web, desktop and Android.

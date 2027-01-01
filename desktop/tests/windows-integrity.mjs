@@ -25,6 +25,8 @@ assert.deepEqual(JSON.parse(extractFile(asar, 'package.json').toString('utf8')),
 for (const name of [
   'main.cjs',
   'shell.js',
+  'shell.css',
+  'services.json',
   'shell.html',
   'panel.cjs',
   'preload.cjs',

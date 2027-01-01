@@ -10,6 +10,7 @@ import org.json.JSONObject;
 final class Team {
     static final String[] VIEWS = {"Grid","Focus","Pipeline","Split"};
     static final String[] STATES = {"Ready","In progress","Done"};
+    static final int SESSION_LIMIT = 12;
     static final String[][] SERVICES = {
         {"muse-web","Meta Muse","https://muse.ai/"},
         {"manus-web","Manus","https://manus.im/"},
@@ -23,7 +24,25 @@ final class Team {
         {"mistral","Le Chat","https://chat.mistral.ai/"},
         {"copilot","Copilot","https://copilot.microsoft.com/"},
         {"notebooklm","NotebookLM","https://notebooklm.google.com/"},
-        {"google-ai-studio","Google AI Studio","https://aistudio.google.com/"}
+        {"google-ai-studio","Google AI Studio","https://aistudio.google.com/"},
+        {"openai-gpts","OpenAI GPTs","https://chatgpt.com/gpts"},
+        {"claude-projects","Claude Projects","https://claude.ai/projects"},
+        {"meta-ai","Meta AI","https://www.meta.ai/"},
+        {"huggingface","Hugging Face Chat","https://huggingface.co/chat"},
+        {"poe","Poe","https://poe.com/"},
+        {"codex","OpenAI Codex","https://chatgpt.com/codex"},
+        {"claude-code","Claude Code","https://claude.ai/code"},
+        {"github-copilot","GitHub Copilot","https://github.com/copilot"},
+        {"qwen","Qwen","https://chat.qwen.ai/"},
+        {"kimi","Kimi","https://www.kimi.com/"},
+        {"z-ai","Z.ai · GLM","https://chat.z.ai/"},
+        {"genspark","Genspark","https://www.genspark.ai/"},
+        {"you","You.com","https://you.com/"},
+        {"doubao","Doubao","https://www.doubao.com/chat/"},
+        {"replit","Replit Agent","https://replit.com/"},
+        {"v0","v0","https://v0.app/"},
+        {"bolt","Bolt","https://bolt.new/"},
+        {"lovable","Lovable","https://lovable.dev/"},
     };
     static String[] service(String id) {
         for (String[] row:SERVICES) if(row[0].equals(id)) return row;

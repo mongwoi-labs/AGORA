@@ -11,7 +11,7 @@ export function Install({ install }: { install?: () => void }) {
           : 'pc';
   return (
     <div className="kit">
-      <strong>AGORA 2.4 · Web app</strong>
+      <strong>AGORA 2.5 · Web app</strong>
       {matchMedia('(display-mode: standalone)').matches ? (
         <p>You are using the installed web app.</p>
       ) : install ? (
@@ -36,11 +36,18 @@ export function Install({ install }: { install?: () => void }) {
         devices or clearing site data.
       </p>
       <a
+        href="https://github.com/mongwoi-labs/AGORA/releases/tag/v2.5.0"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Download AGORA 2.5 for Android, Windows or Mac <ExternalLink />
+      </a>
+      <a
         href="https://mongwoilabs.me/products/agora/#install"
         target="_blank"
         rel="noopener noreferrer"
       >
-        All platforms and downloads <ExternalLink />
+        Mongwoi Labs installation guide <ExternalLink />
       </a>
     </div>
   );

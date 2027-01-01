@@ -4,150 +4,22 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none';script-src 'self';style-src 'unsafe-inline'"
+      content="default-src 'none';script-src 'self';style-src 'self'"
     />
     <title>AGORA · Multi-agent workspace</title>
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        font: 14px system-ui;
-        background: #080a12;
-        color: #f5f2ea;
-      }
-      header,
-      section {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      header {
-        height: 60px;
-        padding: 0 16px;
-        background: #171b2c;
-      }
-      b {
-        letter-spacing: 0.2em;
-        margin-right: auto;
-      }
-      button {
-        cursor: pointer;
-        background: #22263b;
-        color: #ece6ff;
-        border: 1px solid #ffffff20;
-        border-radius: 8px;
-        padding: 7px 10px;
-      }
-      button:disabled {
-        opacity: 0.48;
-        cursor: default;
-      }
-      button:hover:not(:disabled) {
-        border-color: #ae90ff;
-      }
-      button:first-of-type {
-        color: #70f2d6;
-      }
-      section {
-        position: absolute;
-        height: 40px;
-        padding: 0 5px;
-        font-size: 13px;
-      }
-      section button {
-        padding: 3px 7px;
-      }
-      small {
-        color: #cac0e1;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        flex: 1;
-      }
-      strong {
-        color: #cfbbff;
-      }
-      p {
-        padding: 40px;
-        text-align: center;
-      }
-      span {
-        color: #e2c68f;
-      }
-      header {
-        background: linear-gradient(90deg, #141428, #11121e);
-        border-bottom: 1px solid #36304b;
-        gap: 5px;
-        padding: 0 10px;
-      }
-      header button,
-      select {
-        font: 500 13px system-ui;
-        color: #faf8ff;
-        background: #24263a;
-        padding: 7px 8px;
-        border-radius: 8px;
-        border: 1px solid #ffffff20;
-        cursor: pointer;
-      }
-      #size {
-        width: 68px;
-        accent-color: #ac99ff;
-      }
-      :focus-visible {
-        outline: 2px solid #ad94ff;
-      }
-      @media (max-width: 1120px) {
-        header b {
-          display: none;
-        }
-        header button,
-        select {
-          font-size: 12px;
-          padding: 7px 5px;
-        }
-        header {
-          justify-content: center;
-        }
-        #count {
-          font-size: 11px;
-        }
-        #size {
-          width: 54px;
-        }
-      }
-      @media (max-width: 990px) {
-        #count {
-          display: none;
-        }
-        header {
-          gap: 3px;
-        }
-        header button,
-        select {
-          font-size: 11px;
-        }
-      }
-      section {
-        white-space: nowrap;
-      }
-      section button {
-        min-width: 25px;
-      }
-      header select {
-        max-width: 112px;
-      }
-    </style>
+    <link rel="stylesheet" href="shell.css" />
   </head>
   <body>
     <header>
-      <b>AGORA 2.4</b><button data-new="board">Workspace</button
-      ><button data-new="muse">+ Meta Muse</button><button data-new="manus">+ Manus</button
-      ><button data-new="claude">+ Claude</button><button data-new="gpt">+ ChatGPT</button
-      ><button data-new="gemini">+ Gemini</button
-      ><select id="layout" aria-label="Panel layout">
+      <b>AGORA</b>
+      <button data-new="board">Workspace</button>
+      <select id="service" aria-label="Add an AI tab">
+        <option value="">+ AI tab</option>
+      </select>
+      <select id="tabs" aria-label="Switch tab"></select>
+      <button id="previous" aria-label="Previous group">‹</button>
+      <button id="next" aria-label="Next group">›</button>
+      <select id="layout" aria-label="Panel layout">
         <option value="grid">Grid</option>
         <option value="lead">Main + stack</option>
         <option value="columns">Columns</option>
@@ -162,7 +34,7 @@
         aria-label="Main panel width"
         title="Main panel width"
       />
-      <button id="grid">Show all</button><span id="count"></span>
+      <button id="grid">Overview</button><span id="count"></span>
     </header>
     <main><p role="status">Opening your team dashboard…</p></main>
     <script src="shell.js"></script>

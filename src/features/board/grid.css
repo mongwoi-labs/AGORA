@@ -1,0 +1,176 @@
+/* Dense grids use a responsive minimum, keeping the form usable on narrow panels. */
+.board-shell .desk .agent-grid.tiles {
+  --card-min: 335px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.board-shell .desk .agent-grid[data-width='roomy'] {
+  --card-min: 490px;
+  gap: 22px;
+}
+.board-shell .desk .agent-grid[data-width='dense'] {
+  --card-min: 282px;
+  gap: 10px;
+}
+.desk .grid-size {
+  border: var(--edge);
+  background: var(--elev-1);
+  font-size: 13px;
+  min-height: 42px;
+}
+.board-shell .desk .station {
+  background: var(--elev-1);
+  border: var(--edge);
+  border-radius: 15px;
+  padding: 17px;
+  box-shadow: 0 2px 5px #0000000b;
+  min-width: 0;
+  align-content: start;
+}
+.desk .station:before {
+  display: none;
+}
+.station .station-index {
+  font:
+    650 14px/1 ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  background: color-mix(in srgb, var(--tone) 11%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, transparent);
+  border-radius: 10px;
+  color: var(--tone);
+}
+[data-theme='light'] .station .station-index {
+  color: var(--fg);
+}
+.desk .station > .line:first-child {
+  padding-bottom: 12px;
+  border-bottom: var(--edge);
+  gap: 7px;
+}
+.desk .station .identity {
+  min-width: 0;
+  flex: 1;
+}
+.desk .station .identity :is(input, select) {
+  width: 100%;
+  text-overflow: ellipsis;
+  padding-left: 2px;
+}
+.desk .station .identity input[id] {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.desk .station .identity select {
+  font-size: 13px;
+  color: var(--ink);
+  padding-block: 3px;
+}
+.desk .station textarea {
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+  border-radius: 9px;
+  line-height: 1.55;
+}
+.board-shell .desk .station:focus-within {
+  border-color: color-mix(in srgb, var(--tone) 55%, transparent);
+}
+.board-shell .desk .station .launch {
+  background: var(--tone);
+  color: #111425;
+  font-weight: 750;
+  border: 0;
+}
+.board-shell .desk .station .launch:hover {
+  filter: brightness(1.08);
+}
+.board-shell .desk .agent-grid[data-width='dense'] .station {
+  padding: 12px;
+  gap: 8px;
+}
+.desk .agent-grid[data-width='dense'] .station textarea {
+  min-height: 62px;
+  height: 80px;
+}
+.desk .agent-grid[data-width='dense'] .station .foot {
+  flex-wrap: wrap;
+}
+.desk .agent-grid .station .line {
+  min-width: 0;
+}
+.desk .agent-grid .station .line:not(:first-child) {
+  flex-wrap: wrap;
+}
+.desk .jump {
+  overflow-x: auto;
+}
+.desk nav.jump button {
+  flex-shrink: 0;
+}
+.board-shell .desk nav.jump {
+  overflow: auto;
+}
+@media (max-width: 740px) {
+  .board-shell .desk .station {
+    padding: 14px;
+  }
+  .board-shell .desk .grid-size {
+    min-height: 42px;
+    padding: 7px 9px;
+  }
+  .board-shell .desk .views {
+    flex-wrap: wrap;
+  }
+  .board-shell .desk .views > div {
+    flex-basis: 100%;
+  }
+}
+
+/* Keep the view picker and the primary action together. */
+.board-shell .desk .views .grid-size {
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: 11px;
+  border-radius: 10px;
+  color: var(--fg);
+  cursor: pointer;
+}
+.board-shell .desk .station > .line:first-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.board-shell .desk .views .start-team {
+  order: 2;
+}
+.board-shell .desk .views button[aria-label='Export board'] {
+  order: 1;
+  min-width: 40px;
+}
+.board-shell .desk .views .grid-size:focus-visible {
+  outline: 2px solid var(--accent);
+}
+@media (max-width: 740px) {
+  .board-shell .desk .views .grid-size {
+    width: 115px;
+    padding-inline: 6px;
+    min-height: 44px;
+  }
+  .board-shell .desk .views .start-team {
+    flex: 1 0 auto;
+    min-height: 44px;
+  }
+  .board-shell .desk .views button[aria-label='Export board'] {
+    min-width: 36px;
+  }
+  .board-shell .desk .views > div {
+    width: 100%;
+  }
+}

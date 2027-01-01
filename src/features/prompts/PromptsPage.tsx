@@ -10,8 +10,12 @@ import { applyVariables, countText, extractVariables } from '../../domain/starte
 import type { PromptRecord } from '../../domain/types';
 
 export function PromptsPage() {
-  const [library, openLibrary] = useState(false);
   const param = useAgora((s) => s.route.param);
+  const [library, openLibrary] = useState(param === 'library');
+  function closeLibrary() {
+    openLibrary(false);
+    if (param === 'library') history.replaceState(null, '', '#/prompts');
+  }
   const [filter, setFilter] = useState('');
   const prompts = useAgora((s) => s.prompts);
   const versions = useAgora((s) => s.promptVersions);
@@ -80,9 +84,9 @@ export function PromptsPage() {
       <div className="split">
         {library && (
           <LibraryDialog
-            onClose={() => openLibrary(false)}
+            onClose={closeLibrary}
             onUse={async (p) => {
-              if (await createPrompt(p.body, p.title, p.domain)) openLibrary(false);
+              if (await createPrompt(p.body, p.title, p.domain)) closeLibrary();
             }}
           />
         )}
@@ -90,6 +94,16 @@ export function PromptsPage() {
           <button className="btn" onClick={() => openLibrary(true)}>
             Prompt library
           </button>
+          {(
+            <a
+              className="btn"
+              href={location.protocol === 'agora:' ? 'https://mongwoi-labs.github.io/AGORA/prompt-library/' : import.meta.env.BASE_URL + 'prompt-library/'}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Get the free PDF
+            </a>
+          )}
           <button className="btn btn-primary" type="button" onClick={() => createPrompt()}>
             New prompt
           </button>

@@ -6,7 +6,35 @@ const layout = document.querySelector('#layout'),
   size = document.querySelector('#size');
 layout.onchange = () => api.command('layout', layout.value);
 size.oninput = () => api.command('ratio', Number(size.value));
-api.onState(({ panes, focus, mode, ratio, narrow }) => {
+const service = document.querySelector('#service'),
+  tabs = document.querySelector('#tabs');
+service.onchange = () => {
+  if (service.value) api.command('open', service.value);
+  service.value = '';
+};
+tabs.onchange = () => api.command(tabs.value ? 'focus' : 'grid', tabs.value);
+api.onState(({ panes, focus, mode, ratio, narrow, choices, limit, first, capacity }) => {
+  if (service.options.length === 1)
+    for (const item of choices) service.add(new Option(item.name, item.id));
+  const count = panes.filter((p) => p.kind !== 'board').length;
+  service.disabled = count >= limit;
+  const total = Math.ceil(panes.length / capacity);
+  const overview = total > 1 ? 'Group ' + (1 + first / capacity) + ' / ' + total : 'All tabs';
+  tabs.replaceChildren(
+    new Option(overview, ''),
+    ...panes.map((p, i) => new Option(i + 1 + '  ' + p.title, p.id)),
+  );
+  tabs.value = focus ?? '';
+  for (const [id, delta] of [
+    ['previous', -1],
+    ['next', 1],
+  ]) {
+    const button = document.getElementById(id);
+    button.hidden = total < 2;
+    const to = first + delta * capacity;
+    button.disabled = to < 0 || to >= panes.length;
+    button.onclick = () => api.command('page', to);
+  }
   layout.value = mode;
   layout.title = narrow ? 'Grid used until there is enough space for columns' : 'Panel layout';
   layout.options[2].text = narrow ? 'Columns*' : 'Columns';
@@ -14,10 +42,7 @@ api.onState(({ panes, focus, mode, ratio, narrow }) => {
   size.value = ratio;
   const main = document.querySelector('main');
   main.replaceChildren();
-  document.querySelector('#count').textContent = panes.length + ' / 4';
-  for (const b of document.querySelectorAll('[data-new]'))
-    b.disabled =
-      panes.length === 4 && !(b.dataset.new === 'board' && panes.some((p) => p.kind === 'board'));
+  document.querySelector('#count').textContent = count + ' / ' + limit;
   if (!panes.length) {
     const p = document.createElement('p');
     p.textContent =

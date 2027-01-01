@@ -1,0 +1,85 @@
+name: Client checks
+on:
+  pull_request:
+    paths: ['desktop/**','android/**','downloads/AGORA-2.5.0-Android.apk','.github/workflows/client-tests.yml']
+permissions:
+  contents: read
+jobs:
+  multi-tab:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Stage the local dashboard
+        shell: bash
+        run: |
+          npm ci
+          AGORA_PAGES=1 npm run build
+          cd desktop
+          npm run stage
+      - name: Exercise the sandboxed desktop shell and 12 separate sessions
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "desktop-runtime.zip"
+          Invoke-WebRequest -Uri "https://github.com/electron/electron/releases/download/v45.8.3/electron-v45.8.3-win32-x64.zip" -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne "ecd177071a451c969516cc945187ea1c9dcd5c95804c852081e8d36a994c7600") { throw "Unexpected runtime hash" }
+          $folder = Join-Path $env:RUNNER_TEMP "runtime"
+          Expand-Archive $archive $folder
+          $bin = Join-Path $folder "electron.exe"
+          & $bin desktop/tests/smoke.cjs | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "Window tests failed" }
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise a signed upgrade in a disposable Android 15 emulator
+        run: |
+          set -eu
+          sha256sum -c desktop/release-2.5.0.txt
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          system="system-images;android-35;google_apis;x86_64"
+          sdkmanager --install "emulator" "$system" >/dev/null
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/agora-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force -n agoratest -k "$system" --device pixel_7 -p "$ANDROID_AVD_HOME/agoratest.avd"
+          if [ ! -f "$ANDROID_AVD_HOME/agoratest.ini" ]; then
+            ini="$(find "$HOME" "$RUNNER_TEMP" -name agoratest.ini -print -quit)"
+            test -f "$ini" && cp "$ini" "$ANDROID_AVD_HOME/agoratest.ini"
+          fi
+          emulator -list-avds | grep agoratest
+          if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          emulator -avd agoratest -http-proxy http://127.0.0.1:9 -no-window -no-audio -no-boot-anim -gpu swiftshader -no-snapshot -memory 3072 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..120}; do
+            kill -0 "$pid" || { tail -n 15 "$RUNNER_TEMP/emulator.log"; exit 1; }
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          adb wait-for-device
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82
+          # Keep this disposable emulator away from dynamic third-party sites.
+          # A local, closed proxy covers virtual Ethernet as well as Wi-Fi.
+          adb shell settings put global http_proxy 127.0.0.1:9
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          python3 android/tests/upgrade.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-checks
+          path: android/out/screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 3
