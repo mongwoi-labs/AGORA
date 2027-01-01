@@ -47,9 +47,16 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           system="system-images;android-35;google_apis;x86_64"
           sdkmanager --install "emulator" "$system" >/dev/null
-          echo no | avdmanager create avd -n agoratest -k "$system" --device pixel_7
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/agora-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force -n agoratest -k "$system" --device pixel_7 -p "$ANDROID_AVD_HOME/agoratest.avd"
+          if [ ! -f "$ANDROID_AVD_HOME/agoratest.ini" ]; then
+            ini="$(find "$HOME" "$RUNNER_TEMP" -name agoratest.ini -print -quit)"
+            test -f "$ini" && cp "$ini" "$ANDROID_AVD_HOME/agoratest.ini"
+          fi
+          emulator -list-avds | grep agoratest
           if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
-          emulator -avd agoratest -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator -avd agoratest -no-window -no-audio -no-boot-anim -gpu swiftshader -no-snapshot -memory 3072 >"$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in {1..120}; do
@@ -57,6 +64,10 @@ jobs:
             [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
             sleep 2
           done
+          adb wait-for-device
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82
           adb shell svc wifi disable
           adb shell svc data disable

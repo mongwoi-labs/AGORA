@@ -32,7 +32,7 @@ def find(label, retries=5):
     for _ in range(retries):
         nodes = elements()
         for n in nodes:
-            if any(n.get(a,'').casefold()==label.casefold() for a in ('text','content-desc')):
+            if any(' '.join(n.get(a,'').casefold().split())==' '.join(label.casefold().split()) for a in ('text','content-desc')):
                 return n
         time.sleep(.7)
     screen('unexpected')
@@ -60,11 +60,14 @@ time.sleep(1.5)
 find('DraftBeforeUpdate')
 install('2.5.0')
 find('DraftBeforeUpdate')
+find('Prompt library')
 screen('dashboard')
 print('Signed 2.4 to 2.5 update retained the project brief')
 click('Prompt library')
 find('Get the free PDF   ↗')
 screen('library')
+if not any(n.get('text')=='View full example' for n in elements()):
+    adb('shell','input','swipe','550','1840','550','1160','400')
 click('View full example')
 find('Example')
 screen('example')
