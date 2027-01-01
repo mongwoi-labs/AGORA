@@ -10,7 +10,7 @@ def digest(path):
         return file_digest(stream, "sha256").digest()
 
 built = Path("out/AGORA-win32-x64")
-setup = Path("out/AGORA-2.4.0-Windows-x64-Setup.exe")
+setup = Path("out/AGORA-2.5.0-Windows-x64-Setup.exe")
 with TemporaryDirectory() as temp:
     run([environ.get("SEVENZIP", "7zz"), "x", "-o"+temp, "-y", str(setup)], check=True)
     files = [p for p in built.rglob("*") if p.is_file()]

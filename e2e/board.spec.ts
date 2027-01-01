@@ -156,3 +156,34 @@ test('move a role using the keyboard and find platform instructions', async ({ p
     'https://mongwoilabs.me/products/agora/#install',
   );
 });
+
+test('grid offers all AI sites, remembers card size and allows twelve assignments', async ({
+  page,
+}, info) => {
+  await page.goto('./');
+  const size = page.getByLabel('Grid card size');
+  await expect(size).toHaveValue('auto');
+  const service = page.getByLabel('AI service').first();
+  await expect(service.locator('optgroup option')).toHaveCount(31);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: info.outputPath('grid.png'), fullPage: true });
+  await service.selectOption('codex');
+  await expect(page.locator('.launch').first()).toHaveAttribute(
+    'href',
+    'https://chatgpt.com/codex',
+  );
+  await size.selectOption('dense');
+  const add = page.getByRole('button', { name: 'Add agent', exact: true });
+  for (let i = 3; i < 12; i++) await add.click();
+  await expect(add).toBeDisabled();
+  await page.reload();
+  await expect(page.locator('.station')).toHaveCount(12);
+  await expect(size).toHaveValue('dense');
+  await expect(service).toHaveValue('codex');
+  for (const width of [360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+});

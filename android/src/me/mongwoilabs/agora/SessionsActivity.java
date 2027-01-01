@@ -26,7 +26,7 @@ import static me.mongwoilabs.agora.Team.*;
 
 /** Separate process. Only provider registry IDs cross the activity boundary. */
 public final class SessionsActivity extends Activity {
-    private static final int LIMIT = 4;
+    private static final int LIMIT = SESSION_LIMIT;
     private final List<Pane> panes = new ArrayList<>();
     private final String[] modes = {"Focus", "Pair", "Grid"};
     private int mode, selected;
@@ -54,7 +54,10 @@ public final class SessionsActivity extends Activity {
         controls = line();
         root.addView(controls);
         tabs = line();
-        root.addView(tabs);
+        HorizontalScrollView ribbon=new HorizontalScrollView(this);
+        ribbon.setHorizontalScrollBarEnabled(true);
+        ribbon.addView(tabs);
+        root.addView(ribbon);
         deck = new FrameLayout(this);
         root.addView(deck, new LinearLayout.LayoutParams(FULL,0,1));
         setContentView(root);
@@ -144,7 +147,7 @@ public final class SessionsActivity extends Activity {
         Runnable display=()->{
             for(String id:needed)attach("agora_"+UUID.randomUUID(),service(id));
             mode=panes.size()>2?2:panes.size()==2?1:0;
-            selected=0;save();refresh();
+            selected=needed.isEmpty()?0:panes.size()-needed.size();save();refresh();
             notice("Check each panel’s account before sending. No prompts sent.");
         };
         if(needed.isEmpty()){display.run();return;}
@@ -214,7 +217,8 @@ public final class SessionsActivity extends Activity {
         Pane p=new Pane(key,entry);
         panes.add(p);
         deck.addView(p.box);
-        p.load();
+        p.box.setVisibility(View.GONE);
+        if(!supported)p.load();
     }
     private void save() {
         SharedPreferences.Editor e=prefs.edit().clear().putInt("selected",selected).putInt("layout",mode);
@@ -253,7 +257,7 @@ public final class SessionsActivity extends Activity {
             welcome.setPadding(dp(20),dp(12),dp(20),dp(12));
             welcome.addView(label(supported?"Your AI accounts":"External browser mode",24,INK));
             welcome.addView(label(supported?
-                "Open up to four panels, including different accounts with the same service. Each panel has its own sign-in. Paste and send tasks in the panel you choose.":
+                "Open up to 12 tabs, including different accounts with the same service. Each panel has its own sign-in. Paste and send tasks in the panel you choose.":
                 "Separate profiles are unavailable right now. Update Android System WebView and restart AGORA to try again. External links use your browser’s current sign-in.",16,MUTED));
             welcome.addView(button(supported?"Add first panel":"Choose a service",true,this::chooseService));
             deck.addView(welcome);
@@ -273,7 +277,11 @@ public final class SessionsActivity extends Activity {
                 Button tab=button((i+1)+"  "+panes.get(i).entry[1],i==selected,
                     ()->{selected=k;save();refresh();});
                 tab.setSingleLine(true); tab.setEllipsize(TextUtils.TruncateAt.END);
-                fill(tabs,tab);
+                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(AUTO,AUTO);
+                params.setMargins(dp(2),dp(3),dp(2),dp(4));
+                tabs.addView(tab,params);
+                tab.setSelected(i==selected);
+                if(i==selected)tab.post(()->tab.requestRectangleOnScreen(new android.graphics.Rect(0,0,tab.getWidth(),tab.getHeight()),true));
             }
         }
         arrange();
@@ -281,14 +289,24 @@ public final class SessionsActivity extends Activity {
     private void arrange() {
         int n=panes.size(), w=deck.getWidth(), h=deck.getHeight();
         if(n==0 || w==0 || h==0)return;
-        int cols=mode==0?1:mode==2 && n>2?2:w>=h?2:1;
-        int count=mode==0?1:mode==1?2:n;
+        int capacity=w>=dp(1050)&&h>=dp(580)?9:w>=dp(720)&&h>=dp(400)?6:4;
+        int start=mode==2?(selected/capacity)*capacity:0;
+        int count=mode==0?1:mode==1?Math.min(2,n):Math.min(n-start,capacity);
+        int cols=count==1?1:mode==2&&count>2?(capacity>=6?3:2):w>=h?2:1;
         int rows=(count+cols-1)/cols;
         for(int i=0;i<n;i++){
             Pane p=panes.get(i);
-            int pos=mode==2?i:(i-selected+n)%n;
-            p.box.setVisibility(pos<count?View.VISIBLE:View.GONE);
-            if(pos>=count)continue;
+            int pos=mode==2?i-start:(i-selected+n)%n;
+            boolean visible=pos>=0&&pos<count;
+            if(!visible) {
+                if(p.web!=null && p.box.getVisibility()==View.VISIBLE)p.web.onPause();
+                p.box.setVisibility(View.GONE);
+                continue;
+            }
+            if(p.web!=null && p.box.getVisibility()!=View.VISIBLE)p.web.onResume();
+            p.box.setVisibility(View.VISIBLE);
+            // Restoring a large team should start only the websites visible on this screen.
+            if(p.web==null && p.body.getChildCount()==0)p.load();
             FrameLayout.LayoutParams layout=new FrameLayout.LayoutParams(
                 w/cols-(cols>1?dp(3):0),h/rows-dp(3));
             layout.leftMargin=pos%cols*w/cols;

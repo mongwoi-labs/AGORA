@@ -94,10 +94,10 @@ export function PromptsPage() {
           <button className="btn" onClick={() => openLibrary(true)}>
             Prompt library
           </button>
-          {location.protocol !== 'agora:' && (
+          {(
             <a
               className="btn"
-              href={import.meta.env.BASE_URL + 'prompt-library/'}
+              href={location.protocol === 'agora:' ? 'https://mongwoi-labs.github.io/AGORA/prompt-library/' : import.meta.env.BASE_URL + 'prompt-library/'}
               target="_blank"
               rel="noopener noreferrer"
             >

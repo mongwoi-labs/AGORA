@@ -58,3 +58,19 @@ test('the catalog points only at intact first-party publications', () => {
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(pack.sha256);
   }
 });
+
+test('keeps the same distinct AI destinations on the web, desktop and Android', () => {
+  const urls: { id: string; name: string; officialUrl: string }[] = JSON.parse(
+    readFileSync('desktop/app/services.json', 'utf8'),
+  );
+  const team = readFileSync('android/src/me/mongwoilabs/agora/Team.java', 'utf8');
+  expect(urls).toHaveLength(31);
+  expect(new Set(urls.map((s) => s.id)).size).toBe(urls.length);
+  expect(new Set(urls.map((s) => s.officialUrl)).size).toBe(urls.length);
+  for (const { id, name, officialUrl } of urls) {
+    expect(new URL(officialUrl).protocol).toEqual('https:');
+    expect(team).toContain(
+      JSON.stringify([id, name, officialUrl]).replace('[', '{').replace(']', '}'),
+    );
+  }
+});

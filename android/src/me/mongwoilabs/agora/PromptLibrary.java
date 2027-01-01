@@ -54,8 +54,9 @@ final class PromptLibrary {
             return true;
         });
     }
-    private JSONObject topics() throws IOException,JSONException {
-        try (BufferedReader in=new BufferedReader(new InputStreamReader(app.getAssets().open("topics.json"),"UTF-8"))) {
+    private JSONObject examples;
+    private JSONObject asset(String filename) throws IOException,JSONException {
+        try (BufferedReader in=new BufferedReader(new InputStreamReader(app.getAssets().open(filename),"UTF-8"))) {
             StringBuilder json=new StringBuilder();
             String line;
             while ((line=in.readLine())!=null) json.append(line);
@@ -64,7 +65,8 @@ final class PromptLibrary {
     }
     void show(){
         try(BufferedReader in=new BufferedReader(new InputStreamReader(app.getAssets().open("library.json"),"UTF-8"))){
-            style=new LibraryStyle(app,topics());
+            style=new LibraryStyle(app,asset("topics.json"));
+            examples=asset("libraryExamples.json").getJSONObject("examples");
             StringBuilder source=new StringBuilder();
             String line;
             while((line=in.readLine())!=null)source.append(line);
@@ -104,6 +106,7 @@ final class PromptLibrary {
     private void browse(){
         editing=false;
         header("Prompt library","Close",dialog::dismiss);
+        app.add(layout,style.action("Get the free PDF   ↗",VIOLET,BG,()->app.open("https://mongwoi-labs.github.io/AGORA/prompt-library/")),8);
         EditText search=app.field(query,"Search prompts or topics",180,1,q->{query=q;results();});
         style.field(search);
         search.setSingleLine(true);
@@ -144,7 +147,7 @@ final class PromptLibrary {
 
         for(JSONObject p:entries){
             if(onlyFavorites&&!starred(p) || group>0&&!domains.get(group).equals(p.optString("domain")))continue;
-            String source=(style.alias(p)+" "+p.optString("domain")+" "+p.optString("title")+" "+p.optString("goal")+" "+p.optString("body")).toLowerCase(Locale.ROOT);
+            String source=(style.alias(p)+" "+p.optString("domain")+" "+p.optString("title")+" "+p.optString("goal")+" "+p.optString("body")+" "+examples.optString(p.optString("id"))).toLowerCase(Locale.ROOT);
             boolean match=true;
             for(String word:words)if(!source.contains(word))match=false;
             if(!match)continue;
@@ -206,32 +209,38 @@ final class PromptLibrary {
         Button copy=style.action("Copy prompt",accent,BG,()->{});
         copy.setContentDescription("Copy prompt · "+p.optString("title"));
         copy.setOnClickListener(v->copy(copy,prompt(p).render()));
-        Button edit=style.action("Customize  ↗",0,MUTED,()->edit(p));
+        Button edit=style.action("Customize",0,MUTED,()->edit(p,false));
         edit.setContentDescription("Customize "+p.optString("title"));
         app.cell(actions,copy,1.12f,0);
         app.cell(actions,edit,1,8);
         app.add(card,actions,14);
-        card.setOnClickListener(v->edit(p));card.setFocusable(true);
+        Button example=style.action("View full example",SOFT,INK,()->edit(p,true));
+        example.setContentDescription("View full example · "+p.optString("title"));
+        app.add(card,example,6);
+        card.setOnClickListener(v->edit(p,false));card.setFocusable(true);
         return card;
     }
-    private void edit(JSONObject p){
+    private void edit(JSONObject p,boolean sample){
         firstVisible=resultsView.getFirstVisiblePosition();
         offset=resultsView.getChildCount()==0?0:resultsView.getChildAt(0).getTop()-resultsView.getPaddingTop();
         editing=true;
-        header("Customize","‹ Library",this::browse);
+        header(sample?"Example":"Customize","‹ Library",this::browse);
         list();
         int accent=style.color(p);
         app.add(cards,style.topic(p),12);
         app.add(cards,style.heading(p.optString("title"),26),12);
-        app.add(cards,style.text("Fill in what you know. The assistant will ask for missing details.",14,MUTED,false),8);
+        app.add(cards,style.text(sample?"Try this fictional example as written, or edit the details below.":"Fill in what you know. The assistant will ask for missing details.",14,MUTED,false),8);
         LibraryText text=prompt(p);
+        JSONObject example=examples.optJSONObject(p.optString("id"));
+        JSONObject values=sample&&example!=null?example.optJSONObject("fields"):null;
+        if(values!=null)for(String key:text.fields())text.put(key,values.optString(key));
         TextView preview=style.text(text.render(),16,INK,false);
         Button copy=style.action("Copy",accent,BG,()->{});
         copy.setOnClickListener(v->copy(copy,preview.getText().toString()));
         for(String key:text.fields()){
             String label=LibraryText.label(key);
             app.add(cards,style.text(label,14,accent,true),14);
-            EditText field=app.field("",label,8000,4,value->{
+            EditText field=app.field(values==null?"":values.optString(key),label,8000,4,value->{
                 text.put(key,value);
                 preview.setText(text.render());
                 copy.setText("Copy");
@@ -243,6 +252,15 @@ final class PromptLibrary {
         app.add(block,style.text("Preview",15,accent,true),0);
         preview.setTextIsSelectable(true);preview.setLineSpacing(0,1.18f);app.add(block,preview,8);
         app.add(cards,block,16);
+        if(sample&&example!=null) {
+            String next=example.optString("followUp");
+            app.add(cards,style.text("After the first answer",15,accent,true),20);
+            TextView follow=style.text(next,16,INK,false);
+            follow.setTextIsSelectable(true);app.add(cards,follow,8);
+            Button again=style.action("Copy follow-up",SOFT,INK,()->{});
+            again.setOnClickListener(v->copy(again,next));
+            app.add(cards,again,8);
+        }
         LinearLayout actions=app.row();
         app.cell(actions,copy,1,0);
         app.cell(actions,style.action("Add to board",INK,BG,()->{

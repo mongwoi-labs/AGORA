@@ -11,20 +11,21 @@ export function TeamPanels({
   close: () => void;
 }) {
   const available = options.filter((p) => supported.has(p.url));
-  const [selected, toggle] = useState(() => available.slice(0, 3).map((p) => p.slot.id));
+  const [selected, toggle] = useState(() => available.slice(0, 12).map((p) => p.slot.id));
   const [working, setWorking] = useState(false);
   const [error, warn] = useState('');
   return (
     <Dialog title="Open team" onClose={close}>
       <div className="kit">
         <p>
-          Select up to three provider panels beside this dashboard. Each card uses a separate
-          temporary session. Reopening a card with the same label returns to its panel.
+          Select up to 12 service tabs. Switch tabs in the toolbar or group them in a grid. Each
+          card uses a separate temporary session. Reopening a card with the same label returns to
+          its panel.
         </p>
         {available.length === 0 && (
           <p>
-            Choose Meta Muse, Manus, Claude, ChatGPT or Gemini on your agent cards to open panels
-            here. Other services use your browser.
+            Choose a built-in online service on your agent cards to open panels here. Other services
+            use your browser.
           </p>
         )}
         {available.map(({ slot, name }) => (
@@ -32,7 +33,7 @@ export function TeamPanels({
             <input
               type="checkbox"
               checked={selected.includes(slot.id)}
-              disabled={working || (!selected.includes(slot.id) && selected.length === 3)}
+              disabled={working || (!selected.includes(slot.id) && selected.length === 12)}
               onChange={(e) =>
                 toggle(
                   e.target.checked
@@ -62,7 +63,7 @@ export function TeamPanels({
                 const result = await panelBridge?.open(url, slot.id, slot.account ?? '');
                 if (result === 'full') {
                   warn(
-                    'All four panels are in use. Close unused panels in the toolbar, then reopen the team.',
+                    'All 12 service tabs are in use. Close unused panels in the toolbar, then reopen the team.',
                   );
                   return;
                 }

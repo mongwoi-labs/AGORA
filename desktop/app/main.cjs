@@ -45,6 +45,36 @@ const sources = {
     ['gemini.google.com', 'accounts.google.com', 'myaccount.google.com'],
   ],
 };
+const limit = 12;
+let cursor = 0;
+function full() {
+  return panes.filter((p) => p.kind !== 'board').length >= limit;
+}
+// Limit embedded navigation to the registered site and its account providers.
+for (const { id, name, officialUrl } of require('./services.json')) {
+  if (Object.values(sources).some((s) => s[1] === officialUrl)) continue;
+  const host = new URL(officialUrl).hostname;
+  const related = Object.values(sources).find((s) => new URL(s[1]).hostname === host);
+  const accounts = {
+    'grok.com': ['accounts.x.ai', 'x.com'],
+    'copilot.microsoft.com': ['login.live.com', 'login.microsoftonline.com'],
+    'www.meta.ai': ['www.facebook.com', 'accountscenter.meta.com', 'www.instagram.com'],
+  };
+  sources[id] = [
+    name,
+    officialUrl,
+    related?.[2] ?? [
+      host,
+      ...(accounts[host] ?? []),
+      'accounts.google.com',
+      'appleid.apple.com',
+      'account.apple.com',
+    ],
+  ];
+}
+const choices = Object.entries(sources)
+  .map(([id, [name]]) => ({ id, name }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 const file = workspace.chromeURL;
 const secure = {
   sandbox: true,
@@ -67,11 +97,16 @@ app.setName('AGORA');
 function layout() {
   if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
   const [w, h] = win.getContentSize();
-  const visible = panes.filter((p) => !focus || focus === p.id);
+  const capacity = mode === 'lead' ? 4 : w >= 1500 && h >= 960 ? 9 : w >= 1120 ? 6 : 4;
+  cursor = Math.min(cursor, Math.max(0, panes.length - 1));
+  const first = Math.floor(cursor / capacity) * capacity;
+  const visible = focus
+    ? panes.filter((p) => p.id === focus)
+    : panes.slice(first, first + capacity);
   const count = visible.length;
   const columns = mode === 'columns' && w >= count * 346;
   const lead = mode === 'lead' && count > 1;
-  const cols = columns ? count : count > 1 ? 2 : 1;
+  const cols = columns ? count : count > 4 ? 3 : count > 1 ? 2 : 1;
   const rows = Math.ceil(count / cols) || 1;
   const W = w - 12,
     H = h - 66;
@@ -107,6 +142,10 @@ function layout() {
   if (!shellLoaded) return;
   win.webContents.send('state', {
     panes: state,
+    limit,
+    choices,
+    first,
+    capacity,
     focus,
     mode,
     ratio,
@@ -117,11 +156,12 @@ function open(kind, binding = null) {
   if (!Object.hasOwn(sources, kind) && kind !== 'board') return;
   const local = kind === 'board';
   if (local && panes.some((p) => p.kind === 'board')) {
-    focus = panes.find((p) => p.kind === 'board').id;
+    cursor = panes.findIndex((p) => p.kind === 'board');
+    focus = panes[cursor].id;
     layout();
     return;
   }
-  if (panes.length >= 4) return;
+  if (!local && full()) return;
   const id = randomUUID();
   const [name, url, domains] = local ? ['Workspace', home, []] : sources[kind];
   const partition = local ? 'persist:agora-local' : 'agora-' + id;
@@ -179,7 +219,7 @@ function open(kind, binding = null) {
   wc.setWindowOpenHandler(({ url }) => {
     if (local) {
       const known = Object.keys(sources).find((k) => sources[k][1] === url);
-      if (known && panes.length < 4) open(known);
+      if (known && !full()) open(known);
       else void workspace.external(win, url);
     } else if (safe(url)) void wc.loadURL(url).catch(blocked);
     else blocked();
@@ -204,6 +244,7 @@ function open(kind, binding = null) {
   });
   win.contentView.addChildView(view);
   panes.push(p);
+  cursor = panes.length - 1;
   focus = null;
   layout();
   void wc.loadURL(url).catch(() => {
@@ -241,12 +282,13 @@ ipcMain.handle('agent-panel', (event, url, slot, label) => {
     (p) => p.kind === kind && p.binding?.slot === slot && p.binding.label === label,
   );
   if (existing) {
+    cursor = panes.indexOf(existing);
     focus = null;
     layout();
     existing.view.webContents.focus();
     return 'existing';
   }
-  if (panes.length >= 4) return 'full';
+  if (full()) return 'full';
   open(kind, { slot, label });
   return 'opened';
 });
@@ -266,6 +308,12 @@ ipcMain.handle('command', (e, action, id) => {
   if (!win || e.sender !== win.webContents || e.senderFrame?.url !== file) return;
   if (action === 'open') {
     open(id);
+    return;
+  }
+  if (action === 'page' && Number.isInteger(id) && id >= 0 && id < panes.length) {
+    cursor = id;
+    focus = null;
+    layout();
     return;
   }
   if (action === 'grid') {
@@ -289,6 +337,7 @@ ipcMain.handle('command', (e, action, id) => {
   if (action === 'lead') {
     panes.splice(panes.indexOf(p), 1);
     panes.unshift(p);
+    cursor = 0;
     mode = 'lead';
     focus = null;
     layout();
@@ -296,6 +345,7 @@ ipcMain.handle('command', (e, action, id) => {
   }
   if (action === 'close') remove(p);
   if (action === 'focus') {
+    cursor = panes.indexOf(p);
     focus = focus === id ? null : id;
     layout();
   }

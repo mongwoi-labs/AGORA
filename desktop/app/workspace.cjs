@@ -29,19 +29,24 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 function configure() {
-  // Serve just the two local shell assets. Never depend on file URL spelling or Windows paths.
+  // Serve just the local shell assets. Never depend on file URL spelling or Windows paths.
   session.defaultSession.protocol.handle('agora', async (req) => {
     if (req.method !== 'GET') return new Response(null, { status: 403 });
     const page = req.url === chromeURL;
-    if (!page && req.url !== 'agora://shell/shell.js') return new Response(null, { status: 404 });
+    const css = req.url === 'agora://shell/shell.css';
+    if (!page && !css && req.url !== 'agora://shell/shell.js')
+      return new Response(null, { status: 404 });
     try {
-      return new Response(await readFile(join(__dirname, page ? 'shell.html' : 'shell.js')), {
-        headers: {
-          'Content-Type': page ? mime['.html'] : mime['.js'],
-          'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'no-store',
+      return new Response(
+        await readFile(join(__dirname, page ? 'shell.html' : css ? 'shell.css' : 'shell.js')),
+        {
+          headers: {
+            'Content-Type': page ? mime['.html'] : css ? mime['.css'] : mime['.js'],
+            'X-Content-Type-Options': 'nosniff',
+            'Cache-Control': 'no-store',
+          },
         },
-      });
+      );
     } catch {
       return new Response(null, { status: 404 });
     }

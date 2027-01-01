@@ -40,7 +40,7 @@ function connection() {
     }
   }
 }
-function unlock(message: string, remember = true) {
+function unlock(message: string, remember = true, scroll = true) {
   if (!area.hidden) {
     notice.textContent = message;
     return;
@@ -72,7 +72,7 @@ function unlock(message: string, remember = true) {
     downloads.append(link);
   }
   connection();
-  if (remember) {
+  if (remember && scroll) {
     byId('action-title').tabIndex = -1;
     byId('action-title').focus({ preventScroll: true });
     byId('share').scrollIntoView({ block: 'nearest' });
@@ -185,4 +185,11 @@ zoom.addEventListener('click', () => {
   sheet.scrollTo(0, 0);
 });
 
-initIndex(pageURL, packs[0].file);
+initIndex(pageURL, packs[0].file, () => {
+  if (area.hidden) {
+    manual.hidden = true;
+    unlock('Task link copied. Share it privately whenever you’re ready.', true, false);
+    byId('index-notice').textContent =
+      'Link copied. Your PDF is ready. Open a page directly or download the book above.';
+  }
+});

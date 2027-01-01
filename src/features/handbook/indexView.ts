@@ -19,7 +19,7 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, label: string, styl
   return n;
 }
 
-export function initIndex(canonical: string, file: string) {
+export function initIndex(canonical: string, file: string, onCopied: () => void) {
   const grid = el('task-grid'),
     chapters = el('chapters'),
     status = el('showing'),
@@ -81,6 +81,7 @@ export function initIndex(canonical: string, file: string) {
       const url = canonical + '#' + article.id;
       try {
         await navigator.clipboard.writeText(url);
+        onCopied();
         copy.textContent = 'Copied';
         setTimeout(() => (copy.textContent = 'Copy link'), 2000);
       } catch {
@@ -89,7 +90,7 @@ export function initIndex(canonical: string, file: string) {
     };
     const get = node('a', 'Get PDF ↗', 'entry-get');
     get.href = '#share';
-    get.setAttribute('aria-label', 'Get the free PDF for ' + item.title);
+    get.setAttribute('aria-label', 'Get PDF for ' + item.title);
     const open = node('a', 'Open page ' + item.page + ' ↗', 'entry-open');
     open.href = file + '#page=' + item.page;
     open.target = '_blank';
@@ -139,6 +140,7 @@ export function initIndex(canonical: string, file: string) {
     if (!target) return;
     reset();
     filter = target.topic;
+    shown = Math.max(size, filtered().findIndex((row) => row === target) + 1);
     render();
     const entry = el('task-' + pad(target.id));
     entry.querySelector('details')!.open = true;

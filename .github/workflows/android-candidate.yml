@@ -1,0 +1,53 @@
+name: Verify Android candidate
+on:
+  pull_request:
+    paths: ['android/**','src/domain/library*.json','.github/workflows/android-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile Android and test provider navigation
+        run: |
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          if ! test -f "$ANDROID_JAR" || ! test -f "$ANDROID_HOME/build-tools/35.0.0/d8"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          bash android/build.sh --unsigned
+          javac -d "$RUNNER_TEMP" android/src/me/mongwoilabs/agora/SessionPolicy.java android/tests/SessionPolicyTest.java
+          java -cp "$RUNNER_TEMP" me.mongwoilabs.agora.SessionPolicyTest
+          mkdir candidate
+          cp android/out/*unsigned.apk candidate/
+          aapt dump badging candidate/*.apk >candidate/manifest.txt
+          head -n 7 candidate/manifest.txt
+          unzip -p candidate/*.apk assets/libraryExamples.json | cmp - src/domain/libraryExamples.json
+          apksigner verify --print-certs downloads/AGORA-2.4.0-Android.apk | grep 'certificate SHA-256 digest' >candidate/previous-cert.txt
+          sha256sum candidate/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-unsigned
+          path: candidate
+          retention-days: 2
+      - name: Prepare open-source signing utility for offline release packaging
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          mkdir -p "$RUNNER_TEMP/signing-utility"
+          cd "$RUNNER_TEMP/signing-utility"
+          sudo apt-get update -q
+          apt-get download apksigner libapksig-java
+          for pkg in *.deb; do dpkg-deb -x "$pkg" .; done
+          sha256sum usr/share/java/*.jar
+      - uses: actions/upload-artifact@v4
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          name: Android-offline-tool
+          path: |
+            ${{ runner.temp }}/signing-utility/usr/share/java
+            ${{ runner.temp }}/signing-utility/usr/share/doc
+          retention-days: 1

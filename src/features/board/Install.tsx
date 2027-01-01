@@ -11,7 +11,7 @@ export function Install({ install }: { install?: () => void }) {
           : 'pc';
   return (
     <div className="kit">
-      <strong>AGORA 2.4 · Web app</strong>
+      <strong>AGORA 2.5 · Web app</strong>
       {matchMedia('(display-mode: standalone)').matches ? (
         <p>You are using the installed web app.</p>
       ) : install ? (

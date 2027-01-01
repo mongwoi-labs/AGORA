@@ -45,10 +45,46 @@ import { Install } from './Install';
 import { TeamMap } from './TeamMap';
 import './board.css';
 import './studio.css';
+import './grid.css';
 import { UsageSummary, UsageDialog, RunActions, AccountDialog } from './UsagePanel';
 import { appendRun, logRun, type Run } from './usage';
 import { TeamPanels } from './TeamPanels';
-import { launchPanel } from './panels';
+import { launchPanel, panelServices } from './panels';
+const groups: [string, string[]][] = [
+  [
+    'Assistants',
+    [
+      'chatgpt',
+      'claude',
+      'gemini',
+      'grok',
+      'copilot',
+      'meta-ai',
+      'deepseek',
+      'mistral',
+      'qwen',
+      'kimi',
+      'z-ai',
+      'doubao',
+    ],
+  ],
+  [
+    'Agents & research',
+    [
+      'muse-web',
+      'manus-web',
+      'openai-dots',
+      'openai-gpts',
+      'claude-projects',
+      'perplexity',
+      'notebooklm',
+      'genspark',
+      'you',
+    ],
+  ],
+  ['Code & design', ['codex', 'claude-code', 'github-copilot', 'replit', 'v0', 'bolt', 'lovable']],
+  ['Studios & hubs', ['google-ai-studio', 'huggingface', 'poe']],
+];
 const desktop = location.protocol === 'agora:';
 type Props = { install?: () => void };
 
@@ -110,6 +146,13 @@ function Desk({
     loaded.error ? 'Board could not be read. This session is unsaved.' : '',
   );
   const [active, select] = useState(plan.slots[0].id);
+  const [density, setDensity] = useState(() => {
+    try {
+      return localStorage.getItem('agora:grid:columns') || 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
   const [menu, show] = useState('');
   const [available, enable] = useState(false);
   const [busy, mark] = useState<string[]>([]);
@@ -142,9 +185,8 @@ function Desk({
     requestAnimationFrame(() => document.getElementById('role-' + id)?.focus());
   }
   const options = [
-    { id: 'muse-web', name: 'Meta Muse', officialUrl: 'https://muse.ai/' },
-    { id: 'manus-web', name: 'Manus', officialUrl: 'https://manus.im/' },
-    ...providers,
+    ...panelServices,
+    ...providers.filter((p) => !panelServices.some((item) => item.id === p.id)),
     ...agents
       .filter((a) => a.link)
       .map((a) => ({ id: 'profile-' + a.id, name: 'Profile · ' + a.name, officialUrl: a.link })),
@@ -321,7 +363,9 @@ function Desk({
               <GripVertical />
             </span>
           )}
-          <Mark i={i} />
+          <span className="station-index" aria-hidden>
+            {String(i + 1).padStart(2, '0')}
+          </span>
           <div className="identity">
             <input
               id={'role-' + s.id}
@@ -345,11 +389,24 @@ function Desk({
               {!target && s.provider !== 'local' && s.provider !== 'gguf' && (
                 <option value={s.provider}>Choose service</option>
               )}
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
+              {groups.map(([label, ids]) => (
+                <optgroup key={label} label={label}>
+                  {options
+                    .filter((o) => ids.includes(o.id))
+                    .map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                </optgroup>
               ))}
+              {options
+                .filter((o) => !groups.some(([, ids]) => ids.includes(o.id)))
+                .map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
               <option value="gguf">Local GGUF file{file ? ' · ' + file.name : ''}</option>
               <option value="local" disabled={!available}>
                 Browser AI{available ? '' : ' · unavailable'}
@@ -540,7 +597,7 @@ function Desk({
       <header>
         <a className="word" href="#/">
           <img src={import.meta.env.BASE_URL + 'favicon.svg'} width="34" alt="" />
-          AGORA <span className="version">2.4</span>
+          AGORA <span className="version">2.5</span>
         </a>
         <select
           aria-label="Workspace"
@@ -711,6 +768,25 @@ function Desk({
               Review ({results})
             </button>
           )}
+          {view === 'Grid' && (
+            <select
+              aria-label="Grid card size"
+              className="grid-size"
+              value={density}
+              onChange={(e) => {
+                setDensity(e.target.value);
+                try {
+                  localStorage.setItem('agora:grid:columns', e.target.value);
+                } catch {
+                  toast('Grid size will reset when you reload.');
+                }
+              }}
+            >
+              <option value="auto">Auto grid</option>
+              <option value="roomy">Wide cards</option>
+              <option value="dense">Compact</option>
+            </select>
+          )}
           <button aria-label="Export board" title="Export board" onClick={() => show('export')}>
             <Download />
           </button>
@@ -725,7 +801,7 @@ function Desk({
                 ? 'Run on this device. Verify model answers before using them.'
                 : desktop
                   ? 'Each supported agent opens its own temporary panel. Paste and send the task there, then log the completed run here.'
-                  : 'Submit external tasks in the AI tab, then log each completed run. Tabs share sign-in. Use separate browser profiles for different accounts.'}
+                  : 'Open a service in its own tab. For separate accounts, use separate browser profiles.'}
           </p>
           <small>
             <progress
@@ -756,7 +832,9 @@ function Desk({
                 </button>
               ))}
             </nav>
-            <div className="tiles">{slots.map(card)}</div>
+            <div className="tiles agent-grid" data-width={density}>
+              {slots.map(card)}
+            </div>
           </>
         ) : view === 'Focus' ? (
           <div className="focusgrid">

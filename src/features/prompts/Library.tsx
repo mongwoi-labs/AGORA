@@ -262,6 +262,7 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
               <label key={k}>
                 {fieldName(k)}
                 <textarea
+                  aria-label={fieldName(k)}
                   rows={example && (activeValues[k]?.length ?? 0) > 90 ? 5 : 2}
                   maxLength={8000}
                   placeholder="Optional"
@@ -344,10 +345,10 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
   const results = findPrompts(query, topic, favorites ? stars : undefined);
   return (
     <section className="catalog">
-      {!portable && location.protocol !== 'agora:' && (
+      {!portable && (
         <a
           className="catalog-book"
-          href={import.meta.env.BASE_URL + 'prompt-library/'}
+          href={location.protocol === 'agora:' ? 'https://mongwoi-labs.github.io/AGORA/prompt-library/' : import.meta.env.BASE_URL + 'prompt-library/'}
           target="_blank"
           rel="noopener noreferrer"
         >
