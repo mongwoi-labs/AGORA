@@ -53,3 +53,29 @@ test('partial prompts keep literal input, explain missing context and preserve r
   expect(template).toContain('{{source_notes}}');
   expect(findPrompts('', '', new Set([doc.id]))).toEqual([doc]);
 });
+
+import { exampleFor } from '../../src/domain/library';
+
+test('each worked example is a complete, searchable prompt with its own next question', () => {
+  const catalog = findPrompts('', '');
+  expect(catalog).toHaveLength(51);
+  expect(new Set(catalog.map((p) => exampleFor(p).followUp)).size).toBe(catalog.length);
+  expect(new Set(catalog.map((p) => composePrompt(p, exampleFor(p).fields).ready)).size).toBe(
+    catalog.length,
+  );
+  for (const item of catalog) {
+    const example = exampleFor(item);
+    expect(Object.keys(example.fields).sort()).toEqual(extractVariables(item.body).sort());
+    const { ready, filled, total } = composePrompt(item, example.fields);
+    expect(filled).toBe(total);
+    expect(ready).not.toContain('{{');
+    expect(ready).not.toContain('Ask me for the missing details');
+    expect(ready.length).toBeGreaterThan(390);
+    expect(example.followUp.length).toBeGreaterThan(70);
+    expect(ready).toBe(applyVariables(item.body, example.fields));
+  }
+  for (let i = 0; i < catalog.length; i += 3)
+    expect(new Set(catalog.slice(i, i + 3).map((p) => p.domain)).size).toBe(1);
+  expect(findPrompts('neighborhood bus', '')[0].id).toBe('write-a-documentary-script');
+  expect(findPrompts('cartridges up', '')[0].id).toBe('compare-a-purchase');
+});

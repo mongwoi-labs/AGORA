@@ -1,5 +1,5 @@
 const PREFIX = 'agora-shell:' + self.registration.scope + ':';
-const VERSION = PREFIX + '664eefe7f011c6be43ef';
+const VERSION = PREFIX + '480f6f329a0b0c2d3f0e';
 self.addEventListener('install', (event) =>
   event.waitUntil(
     (async () => {
@@ -32,10 +32,19 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
+  // Download responses and high-resolution previews should never receive the app shell.
+  const relativePath = new URL(req.url).pathname.slice(
+    new URL(self.registration.scope).pathname.length,
+  );
+  if (relativePath.endsWith('.pdf') || relativePath.startsWith('prompt-library/preview-')) return;
+  const handbook = ['prompt-library', 'prompt-library/', 'prompt-library/index.html'].includes(
+    relativePath,
+  );
+  const documentPath = handbook ? './prompt-library/index.html' : './index.html';
   event.respondWith(
     (async () => {
       const cache = await caches.open(VERSION);
-      const match = await cache.match(req.mode === 'navigate' ? './index.html' : req, {
+      const match = await cache.match(req.mode === 'navigate' ? documentPath : req, {
         ignoreVary: true,
       });
       if (match) return match;

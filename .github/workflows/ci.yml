@@ -27,3 +27,13 @@ jobs:
             echo "Possible secret material found"
             exit 1
           fi
+      - name: Test the prompt library and handbook on desktop and mobile
+        run: CHROME_PATH="$(command -v google-chrome)" AGORA_PAGES=1 npm run test:e2e -- e2e/library.spec.ts e2e/handbook.spec.ts --workers=2
+      - name: Save prompt library browser checks
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: prompt-library-checks
+          path: test-results/**/*.png
+          retention-days: 3
+          if-no-files-found: ignore

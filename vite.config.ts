@@ -11,7 +11,16 @@ function siteUrlPlugin(): Plugin {
     name: 'agora-site-urls',
     transformIndexHtml: {
       order: 'pre',
-      handler() {
+      handler(_html, context) {
+        if (
+          context.path.endsWith('/prompt-library/index.html') ||
+          context.path.endsWith('/prompt-library/')
+        ) {
+          return readFileSync(
+            resolve(import.meta.dirname, 'src/features/handbook/entry.html'),
+            'utf8',
+          ).replaceAll('%SITE_URL%', SITE.siteUrl);
+        }
         const html = readFileSync(resolve(import.meta.dirname, 'index.source.html'), 'utf8');
         return html
           .replace(
@@ -31,7 +40,7 @@ function siteUrlPlugin(): Plugin {
       );
       writeFileSync(
         resolve(dist, 'sitemap.xml'),
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${SITE.siteUrl}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n</urlset>\n`,
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${SITE.siteUrl}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>${SITE.siteUrl}prompt-library/</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.9</priority>\n  </url>\n</urlset>\n`,
       );
       writeFileSync(
         resolve(dist, '404.html'),
@@ -73,6 +82,8 @@ function writePrecacheManifest(dist: string) {
         url !== './sw.js' &&
         url !== './precache.json' &&
         !url.endsWith('.wasm') &&
+        !url.endsWith('.pdf') &&
+        !url.startsWith('./prompt-library/preview-') &&
         !url.endsWith('.map') &&
         !url.endsWith('.txt') &&
         !url
@@ -109,6 +120,10 @@ export default defineConfig({
     sourcemap: false,
     cssCodeSplit: true,
     rollupOptions: {
+      input: {
+        index: resolve(import.meta.dirname, 'index.html'),
+        handbook: resolve(import.meta.dirname, 'prompt-library/index.html'),
+      },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/three')) return 'three';
