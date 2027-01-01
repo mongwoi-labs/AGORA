@@ -1,23 +1,23 @@
-# AGORA 2.4
+# AGORA 2.5
 
 **Beyond Intelligence. Toward Wisdom.**
 
 ## Upgrading Windows from 2.1
 
 1. Save any open work and close every AGORA window. If the previous app is stuck, restart Windows first. Keep the old profile in place.
-2. Open the [AGORA-2.4.0-Windows-x64-Setup.exe](https://github.com/mongwoi-labs/AGORA/releases/download/v2.4.0/AGORA-2.4.0-Windows-x64-Setup.exe) file if Windows permits. The installer includes the runtime. Install to the same Windows account. No command file or Node.js installation is needed.
+2. Open the [AGORA-2.5.0-Windows-x64-Setup.exe](https://github.com/mongwoi-labs/AGORA/releases/download/v2.5.0/AGORA-2.5.0-Windows-x64-Setup.exe) file if Windows permits. The installer includes the runtime. Install to the same Windows account. No command file or Node.js installation is needed.
 3. Choose **AGORA** in Start. You should see the team dashboard, your existing project and a **Run team** control. A new profile has three agent cards.
 4. If the screen is blank or startup stalls, use **Compatibility mode** in the recovery dialog or close AGORA and choose **AGORA (compatibility mode)** from Start. This disables hardware acceleration and uses the same profile. Save work before restarting.
 5. If it still fails, keep the exact error or startup code, Windows version and whether compatibility mode worked. The latest status is in the app’s user data directory in **startup.json**. No project export or credentials are needed to report a startup problem. Keep OS protections enabled. The Windows installer is unsigned.
 
 ## Open the workspace
 
-Open [AGORA](https://mongwoi-labs.github.io/AGORA/) without registration, or see [platform downloads](https://github.com/mongwoi-labs/AGORA/releases/tag/v2.4.0). Tap the sphere to find a team member. In desktop, use the top toolbar to open up to four panels and choose a layout. Click the diamond to make a panel the main view. Closing a provider panel ends its local session. A provider task may continue on the service. On Android, use Sessions for dedicated panels or Copy & open for the external browser.
+Open [AGORA](https://mongwoi-labs.github.io/AGORA/) without registration, or see [platform downloads](https://github.com/mongwoi-labs/AGORA/releases/tag/v2.5.0). Tap the sphere to find a team member. In desktop, use the top toolbar to open up to 12 AI tabs and choose a layout. Click the diamond to make a panel the main view. Closing a provider panel ends its local session. A provider task may continue on the service. On Android, use Sessions for dedicated panels or Copy & open for the external browser.
 
 ## Bring your team together
 
 1. On **Team dashboard**, select **Add agent** or start with **New project**. Give the agents different responsibilities. You can reuse a service on separate cards with labels such as Work and Personal. Use nicknames only. Never enter sign-in secrets in a board.
-2. On desktop, **Open team** opens up to three supported provider sessions beside the dashboard. Reopening a card with the same service and label reuses its panel. Different cards open separate temporary sessions. Changing a label can open another panel. Close the old one if you run out of room. On Android, choose up to four agents under **Open team**. Confirm new profiles before the pages load. Android reuses sessions by service in panel order. Verify the signed-in account before sending.
+2. On desktop, **Open team** opens up to 12 supported provider sessions beside the dashboard. Reopening a card with the same service and label reuses its panel. Different cards open separate temporary sessions. Changing a label can open another panel. Close the old one if you run out of room. On Android, choose up to 12 agents under **Open team**. Confirm new profiles before the pages load. Android reuses sessions by service in panel order. Verify the signed-in account before sending.
 3. Use **Copy & open** on web or **Copy to session** on Android. Paste, review and submit each prompt in the provider interface. Your browser may share a session across tabs. Use separate browser profiles when you need different sign-ins.
 4. For simultaneous local tasks on web and desktop, choose **Local AI**, attach a compatible model, enable it on your cards, then select **Run local**. Small GGUF files can use two workers at once. Larger files use a single queue. Stop ends local work only.
 5. Pass a result to the next agent using **Hand off**. **Tools → Library home** contains saved resources. Previously saved comparisons remain available through search and existing links.
@@ -42,6 +42,10 @@ Each project retains the latest 1,000 events locally. Existing history is preser
 
 ## Prompt library
 
+Choose **Example** or **View full example** for a complete prompt with editable details and a follow-up question. On the web or desktop, **Your prompt** keeps a separate draft while you experiment.
+
+Choose [Get the free PDF](https://mongwoi-labs.github.io/AGORA/prompt-library/) to browse the 2027 handbook. Preview a pair of pages and search by chapter or task. Post the link yourself on X, Facebook or LinkedIn, copy the link to that post and use **Paste → Unlock PDF**. For private sharing, select **Copy link** and send the link to anyone you choose. Both routes reveal **Download PDF**. The browser checks URL format only and saves the unlock on the current device. If clipboard access is unavailable, select and copy the link manually. No follow, registration or email is required.
+
 Open **Prompt library** next to the shared brief. All 51 prompts work offline after installation or a complete web visit. Each of the 17 topics has a name, icon and color. Search by task, filter by topic or use the star to keep a favorite on this device.
 
 1. Choose **Copy prompt** on a card, paste the text into your preferred assistant, then send it yourself. The prompt asks the assistant to gather the details it needs. Copying leaves your board unchanged.
@@ -57,7 +61,7 @@ Download **AGORA-Prompt-Library.html** and open it with a modern browser. The fi
 
 ## Android
 
-Before updating, choose **More → Export board · JSON** for each project you want to back up. Install the signed APK over the existing app to keep local data. Avoid uninstalling first. For the current public version, use the Mongwoi Labs product page. Open it from Downloads and install it if your device permits direct installation. Keep Play Protect enabled. Use the web app if Android blocks the installation.
+Before updating, choose **More → Export board · JSON** for each project you want to back up. Install the signed APK over the existing app to keep local data. Avoid uninstalling first. Get the [current APK](https://github.com/mongwoi-labs/AGORA/releases/download/v2.5.0/AGORA-2.5.0-Android.apk) from the project release. Open it from Downloads and install it if your device permits direct installation. Keep Play Protect enabled. Use the web app if Android blocks the installation.
 
 If you have 2.0, export a JSON backup from More and install the new APK over it. Keep your existing app installed.
 
@@ -70,8 +74,8 @@ If you have 2.0, export a JSON backup from More and install the new APK over it.
 ### Use separate accounts on Android
 
 1. Choose **Sessions → + Panel**, select a provider and confirm the destination. Sign in through the provider’s own page if supported.
-2. Repeat with the same service for another account or choose a different assistant. A maximum of four panels can be open. A project can have up to 12 assignment cards.
-3. Tap **Focus**, **Pair** or **Grid**. In Pair the selected panel appears with the next one. Tap a panel’s address to focus it. **Board** takes you back to your project.
+2. Repeat with the same service for another account or choose a different assistant. You can open 12 AI tabs. Swipe the tab strip and tap a name to bring that group into the grid. Tall phones can show six sites at once. Smaller screens may show fewer. A project can have up to 12 assignment cards.
+3. Choose **Compact** on the board for smaller assignment cards. In Sessions, tap **Focus**, **Pair** or **Grid**. In Pair the selected panel appears with the next one. Tap a panel’s address to focus it. **Board** takes you back to your project.
 4. Open a panel’s menu and choose **Close and clear profile** to remove the device profile. Sign out at the provider first if needed. A provider can retain remote conversations and keep processing an active task.
 
 Use a current Android System WebView with multi-profile support. AGORA offers an external browser if profiles are unavailable. External tabs may share an account. If sign-in, an upload or a link fails inside a panel, use **Open in browser**. The web page cannot access the board unless you paste or share text. Website interactions require internet access and manual submission. Use web or desktop for local model inference. Android can reclaim background pages, so save important work on the board.

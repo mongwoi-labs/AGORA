@@ -1,15 +1,15 @@
-name: AGORA 2.4 distributions
+name: AGORA 2.5 distributions
 on:
   pull_request:
     branches: [main]
-    paths: ['desktop/release-2.4.0.txt', '.github/workflows/distribute.yml', 'desktop/tests/windows-startup.ps1']
+    paths: ['desktop/release-2.5.0.txt', '.github/workflows/distribute.yml', 'desktop/tests/windows-startup.ps1']
   push:
     branches: [main]
-    paths: ['desktop/release-2.4.0.txt']
+    paths: ['desktop/release-2.5.0.txt']
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish 2.4 after explicit founder approval
+        description: Publish 2.5 after explicit founder approval
         required: true
         type: boolean
         default: false
@@ -24,7 +24,7 @@ jobs:
       github.repository == 'mongwoi-labs/AGORA' &&
       (github.ref == 'refs/heads/main' ||
        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
-        github.head_ref == 'release/agora-2.4'))
+        github.head_ref == 'feature/prompt-library-handbook'))
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     steps:
@@ -36,17 +36,22 @@ jobs:
           node-version: 24
       - name: Verify workspace and signed Android asset
         run: |
-          test "$(node -p 'require("./package.json").version')" = 2.4.0
-          sha256sum -c desktop/release-2.4.0.txt
+          test "$(node -p 'require("./package.json").version')" = 2.5.0
+          sha256sum -c desktop/release-2.5.0.txt
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          test -f "$ANDROID_HOME/build-tools/35.0.0/apksigner" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          apksigner verify --print-certs downloads/AGORA-2.5.0-Android.apk | grep -F 'certificate SHA-256 digest: a9f9a1c76e210dee6bd88b1d57302c4eb1dcc74083a7e5653bb0e5e64aab2981'
+          zipalign -c 4 downloads/AGORA-2.5.0-Android.apk
+          unzip -p downloads/AGORA-2.5.0-Android.apk assets/libraryExamples.json | cmp - src/domain/libraryExamples.json
           npm ci
           npm run lint
           npm test
           AGORA_PAGES=1 npm run build
-          npm run portable
+          CHROME_PATH="$(command -v google-chrome)" npm run test:portable
           mkdir bundle
           cp artifacts/AGORA-Prompt-Library.html bundle/
-          cp downloads/AGORA-2.4.0-Android.apk bundle/
-          (cd dist && zip -q -r ../bundle/AGORA-2.4.0-Web.zip .)
+          cp downloads/AGORA-2.5.0-Android.apk bundle/
+          (cd dist && zip -q -r ../bundle/AGORA-2.5.0-Web.zip .)
       - name: Package standalone desktop apps from checked inputs
         working-directory: desktop
         run: |
@@ -91,16 +96,48 @@ jobs:
         with:
           name: AGORA-installers
           path: bundle
-      - name: Upgrade from 2.1, open the dashboard, reinstall and verify compatibility mode
+      - name: Upgrade from 2.4, open the dashboard, reinstall and verify compatibility mode
         shell: pwsh
         run: ./desktop/tests/windows-startup.ps1
+  mac-startup:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AGORA-installers
+          path: bundle
+      - name: Check the downloaded Mac app and launch with a disposable profile
+        run: |
+          set -eu
+          arch=Apple-Silicon
+          if [ "$(uname -m)" = x86_64 ]; then arch=Intel; fi
+          (cd bundle && shasum -a 256 -c SHA256SUMS.txt)
+          ditto -x -k "bundle/AGORA-2.5.0-Mac-$arch.zip" "$RUNNER_TEMP/launch"
+          app="$RUNNER_TEMP/launch/AGORA.app"
+          profile="$RUNNER_TEMP/agora-test"
+          mkdir -p "$profile"
+          "$app/Contents/MacOS/AGORA" --user-data-dir="$profile" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..45}; do
+            if [ -f "$profile/startup.json" ] && grep -Fq 'dashboard-ready' "$profile/startup.json"; then
+              kill -0 "$pid"
+              echo "$arch dashboard ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Dashboard did not open"
+          exit 1
   publish:
     runs-on: ubuntu-24.04
-    needs: [build, windows-startup]
+    needs: [build, windows-startup, mac-startup]
     if: >-
       github.repository == 'mongwoi-labs/AGORA' && github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && inputs.publish == true) ||
-       (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release AGORA 2.4.0')))
+       (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release AGORA 2.5.0')))
     permissions:
       contents: write
     steps:
@@ -115,24 +152,23 @@ jobs:
         run: |
           (cd bundle && sha256sum -c SHA256SUMS.txt)
           cat > "$RUNNER_TEMP/release.md" <<'NOTES'
-          **Your AI team. One dashboard.**
+          **AGORA 2.5 · Prompt library and AI tabs**
 
-          [Open AGORA](https://mongwoi-labs.github.io/AGORA/) · [Installation and upgrade guide](https://github.com/mongwoi-labs/AGORA/blob/v2.4.0/START-HERE.md)
+          [Open the workspace](https://mongwoi-labs.github.io/AGORA/) · [Get the free PDF](https://mongwoi-labs.github.io/AGORA/prompt-library/) · [Installation guide](https://github.com/mongwoi-labs/AGORA/blob/v2.5.0/START-HERE.md)
 
-          ## What's new
-
-          - Choose **Run team** for independent Parallel tasks or pass each result to the next agent with Relay.
-          - Resume local drafts, export a Markdown report and track the share of completed runs by agent, service or account label.
-          - Browse 51 copy-ready prompts across 17 topics. Open the standalone HTML library offline.
-          - Run supported local models on web and desktop. Model files are separate. For external providers, review and submit prompts yourself. Activity charts show project runs, not provider quotas.
+          - Choose from 31 AI websites and tools. Keep up to 12 service tabs alongside your dashboard on desktop, or use Sessions on a compatible Android WebView. Larger boards are grouped to fit the screen.
+          - Switch between compact and detailed cards, or focus on a single assignment.
+          - Explore 51 ready-to-use examples, each with editable details and a follow-up. Download the standalone prompt library for offline use.
+          - Browse 100 paired tasks across 16 chapters in the free 210-page handbook. Share a post or copy the link privately to unlock the download. No account required.
 
           ## Download and install
 
-          - **Windows x64** — Close AGORA before running Setup. If 2.1 opened to a blank window, try **AGORA (compatibility mode)** in Start. This turns off hardware acceleration and keeps the same local profile.
-          - **Android** — Install the signed APK. Compatible WebViews support up to four profile panels. Some sites require an external browser. Android handoffs are manual.
+          - **Windows x64** — Close AGORA before running Setup. Use the compatibility shortcut if necessary.
+          - **Android** — Back up your boards. Install the signed APK over the current app to keep your data.
           - **macOS** — Choose the Apple Silicon or Intel ZIP for your Mac.
-          - **Web and iOS** — Use the browser workspace and Add to Home Screen on supported devices.
+          - **Web and iOS** — Open the browser workspace and add it to your home screen if supported.
 
-          The Windows installer is unsigned. Mac builds are ad hoc signed and lack Apple notarization. Keep system protections enabled. Use the browser workspace if your OS blocks installation. Verify downloaded files against SHA256SUMS.txt.
+          Provider accounts and paid services are separate. Submit prompts yourself. Some sign-ins require the system browser.
+          The Windows installer is unsigned. Both Mac builds use ad hoc signatures and lack Apple notarization. Keep system protections enabled. If your OS blocks installation, use the browser workspace. SHA256SUMS.txt lists file checksums.
           NOTES
-          gh release create v2.4.0 bundle/* --target "$GITHUB_SHA" --latest --title 'AGORA 2.4.0' --notes-file "$RUNNER_TEMP/release.md"
+          gh release create v2.5.0 bundle/* --target "$GITHUB_SHA" --latest --title 'AGORA 2.5.0' --notes-file "$RUNNER_TEMP/release.md"

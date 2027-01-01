@@ -36,7 +36,7 @@ export function Install({ install }: { install?: () => void }) {
         devices or clearing site data.
       </p>
       <a
-        href="https://mongwoilabs.me/products/agora/#install"
+        href="https://github.com/mongwoi-labs/AGORA/releases/tag/v2.5.0"
         target="_blank"
         rel="noopener noreferrer"
       >

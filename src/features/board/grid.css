@@ -132,3 +132,45 @@
     flex-basis: 100%;
   }
 }
+
+/* Keep the view picker and the primary action together. */
+.board-shell .desk .views .grid-size {
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: 11px;
+  border-radius: 10px;
+  color: var(--fg);
+  cursor: pointer;
+}
+.board-shell .desk .station > .line:first-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.board-shell .desk .views .start-team {
+  order: 2;
+}
+.board-shell .desk .views button[aria-label='Export board'] {
+  order: 1;
+  min-width: 40px;
+}
+.board-shell .desk .views .grid-size:focus-visible {
+  outline: 2px solid var(--accent);
+}
+@media (max-width: 740px) {
+  .board-shell .desk .views .grid-size {
+    width: 115px;
+    padding-inline: 6px;
+    min-height: 44px;
+  }
+  .board-shell .desk .views .start-team {
+    flex: 1 0 auto;
+    min-height: 44px;
+  }
+  .board-shell .desk .views button[aria-label='Export board'] {
+    min-width: 36px;
+  }
+  .board-shell .desk .views > div {
+    width: 100%;
+  }
+}
