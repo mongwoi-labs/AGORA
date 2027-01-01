@@ -151,10 +151,14 @@ test('move a role using the keyboard and find platform instructions', async ({ p
   await page.reload();
   await expect(page.getByLabel('Agent role').first()).toHaveValue('Builder');
   await page.getByRole('button', { name: 'Install AGORA' }).click();
-  await expect(page.getByRole('dialog').getByRole('link')).toHaveAttribute(
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: /Download AGORA 2.5/ })).toHaveAttribute(
     'href',
-    'https://mongwoilabs.me/products/agora/#install',
+    'https://github.com/mongwoi-labs/AGORA/releases/tag/v2.5.0',
   );
+  await expect(
+    dialog.getByRole('link', { name: 'Mongwoi Labs installation guide' }),
+  ).toHaveAttribute('href', 'https://mongwoilabs.me/products/agora/#install');
 });
 
 test('grid offers all AI sites, remembers card size and allows twelve assignments', async ({

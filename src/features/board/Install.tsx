@@ -40,7 +40,14 @@ export function Install({ install }: { install?: () => void }) {
         target="_blank"
         rel="noopener noreferrer"
       >
-        All platforms and downloads <ExternalLink />
+        Download AGORA 2.5 for Android, Windows or Mac <ExternalLink />
+      </a>
+      <a
+        href="https://mongwoilabs.me/products/agora/#install"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Mongwoi Labs installation guide <ExternalLink />
       </a>
     </div>
   );

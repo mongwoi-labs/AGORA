@@ -17,6 +17,21 @@ test('library examples stay separate from a personal draft, copy exactly and han
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('51 prompts')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  expect(
+    await dialog.locator('.catalog-book').evaluate((link) => {
+      const outer = link.getBoundingClientRect();
+      return Array.from(link.querySelectorAll('b,small,strong')).every((item) => {
+        if (!item.getClientRects().length) return true;
+        const box = item.getBoundingClientRect();
+        return (
+          box.top >= outer.top &&
+          box.bottom <= outer.bottom &&
+          box.right <= outer.right &&
+          box.left >= outer.left
+        );
+      });
+    }),
+  ).toBe(true);
   await page.screenshot({ path: info.outputPath('library.png') });
   await dialog.getByLabel('Search prompts or topics').fill('neighborhood bus');
   await dialog.getByRole('button', { name: 'Example · Write a documentary script' }).click();

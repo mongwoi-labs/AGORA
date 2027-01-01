@@ -650,6 +650,7 @@
 }
 
 .catalog .catalog-book {
+  flex: none;
   color: var(--gold);
   display: flex;
   align-items: center;
@@ -784,13 +785,14 @@
     margin-bottom: 10px;
   }
   .catalog-book > svg,
-  .catalog-book span strong {
+  .catalog .catalog-book span strong {
     display: none;
   }
-  .catalog-book small {
+  .catalog .catalog-book small {
+    display: block;
     font-size: 12px;
     margin: 0;
-    max-width: 10ch;
+    max-width: 13ch;
   }
   .catalog-book b {
     font-size: 13px;
