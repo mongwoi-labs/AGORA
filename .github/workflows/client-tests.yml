@@ -56,7 +56,7 @@ jobs:
           fi
           emulator -list-avds | grep agoratest
           if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
-          emulator -avd agoratest -no-window -no-audio -no-boot-anim -gpu swiftshader -no-snapshot -memory 3072 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator -avd agoratest -http-proxy http://127.0.0.1:9 -no-window -no-audio -no-boot-anim -gpu swiftshader -no-snapshot -memory 3072 >"$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in {1..120}; do
@@ -69,6 +69,10 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82
+          # Keep this disposable emulator away from dynamic third-party sites.
+          # A local, closed proxy covers virtual Ethernet as well as Wi-Fi.
+          adb shell settings put global http_proxy 127.0.0.1:9
+          adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
           adb shell svc data disable
           python3 android/tests/upgrade.py

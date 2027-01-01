@@ -19,13 +19,20 @@ def screen(label):
     (out / (label + '.png')).write_bytes(adb('exec-out', 'screencap', '-p'))
 
 def elements():
+    # Use a fresh device-side snapshot. A live WebView can interrupt /dev/tty output.
+    filename = '/data/local/tmp/agora-ui.xml'
     for _ in range(5):
+        adb('shell','rm','-f',filename)
+        state = adb('shell','uiautomator','dump','--compressed',filename)
         try:
-            dump = adb('exec-out','uiautomator','dump','/dev/tty')
-            xml = dump[dump.index(b'<?xml'):dump.index(b'</hierarchy>')+12]
-            return list(ElementTree.fromstring(xml).iter('node'))
-        except (ValueError,ElementTree.ParseError):
+            dump = adb('exec-out','cat',filename)
+            root = ElementTree.fromstring(dump)
+            if root.tag=='hierarchy' and len(root):
+                return list(root.iter('node'))
+        except (subprocess.CalledProcessError,ElementTree.ParseError):
+            print('Retrying UI snapshot', state.decode(errors='replace')[:120], flush=True)
             time.sleep(1)
+    screen('missing-snapshot')
     raise AssertionError('Missing screen contents')
 
 def find(label, retries=5):
@@ -92,8 +99,9 @@ else:
         click('Open panel')
         find(str(n)+' / 12 tabs')
     print('Five AI tabs created with no credentials')
-    click('Pair')
-    click('Focus')
-    click('Grid')
+    for mode in ['Pair','Focus','Grid']:
+        click(mode)
+        find('5 / 12 tabs')
+        screen(mode.lower())
 screen('sessions')
 print('Android library, worked example, team picker and session controls passed')
