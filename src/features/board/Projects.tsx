@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Download, FileText, ArrowRight } from 'lucide-react';
 import { useAgora } from '../../app/store';
 import { downloadText } from '../../app/search';
-import { agent, type Plan, type Slot } from './model';
+import { agent, schema, type Plan, type Slot } from './model';
 import { combine, criteria, kits, makeProject, report, unpack } from './workflows';
 export function Projects({ close }: { close: () => void }) {
   const [index, pick] = useState(0);
@@ -124,8 +124,8 @@ export function ExportBoard({
   return (
     <div className="kit">
       <p>
-        Includes all assignments and results in this workspace. Keep these unencrypted files
-        private.
+        Includes card assignments and results. Team runs, usage and labels stay on this device. Use
+        Export report inside a team run to save its results. Keep these unencrypted files private.
       </p>
       <button
         className="primary"
@@ -138,7 +138,11 @@ export function ExportBoard({
         onClick={() =>
           downloadText(
             'AGORA-board.json',
-            JSON.stringify({ format: 'agora-board-1', name: name.slice(0, 120), plan }, null, 2),
+            JSON.stringify(
+              { format: 'agora-board-1', name: name.slice(0, 120), plan: schema.parse(plan) },
+              null,
+              2,
+            ),
           )
         }
       >
@@ -146,8 +150,8 @@ export function ExportBoard({
         Save restorable JSON
       </button>
       <small>
-        Restore from New project. Service shortcuts are referenced by ID. This file excludes
-        accounts, model files and service credentials.
+        Restore from New project. Service shortcuts are referenced by ID. This file excludes account
+        labels, usage history, model files and service credentials.
       </small>
     </div>
   );

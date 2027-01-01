@@ -28,6 +28,7 @@ export function PromptsPage() {
   const counts = selected ? countText(selected.body) : { chars: 0, words: 0 };
 
   const initialized = useRef(false);
+  const creating = useRef(false);
   useEffect(() => {
     if (param === 'new' && !initialized.current) {
       initialized.current = true;
@@ -35,7 +36,9 @@ export function PromptsPage() {
       history.replaceState(null, '', '#/prompts');
     }
   });
-  function createPrompt(body = '', title = 'Untitled prompt', category = 'Productivity') {
+  async function createPrompt(body = '', title = 'Untitled prompt', category = 'Productivity') {
+    if (creating.current) return false;
+    creating.current = true;
     const stamp = nowIso();
     const prompt: PromptRecord = {
       id: createId('prm'),
@@ -52,7 +55,18 @@ export function PromptsPage() {
       createdAt: stamp,
       updatedAt: stamp,
     };
-    void savePrompt(prompt, false).then(() => setSelectedId(prompt.id));
+    try {
+      await savePrompt(prompt, false);
+      setFilter('');
+      setValues({});
+      setSelectedId(prompt.id);
+      return true;
+    } catch {
+      toast('Could not save the prompt. Check local storage and try again.');
+      return false;
+    } finally {
+      creating.current = false;
+    }
   }
 
   return (
@@ -67,9 +81,8 @@ export function PromptsPage() {
         {library && (
           <LibraryDialog
             onClose={() => openLibrary(false)}
-            onUse={(p) => {
-              createPrompt(p.body, p.title, p.domain);
-              openLibrary(false);
+            onUse={async (p) => {
+              if (await createPrompt(p.body, p.title, p.domain)) openLibrary(false);
             }}
           />
         )}

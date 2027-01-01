@@ -1,3 +1,7 @@
+import { TeamRunDialog } from './TeamRunDialog';
+import { useTeamRun } from './useTeamRun';
+import { countDone } from './teamRun';
+import { executeLocal, modelError } from './executeLocal';
 import { LibraryDialog } from '../prompts/LibraryDialog';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import {
@@ -41,6 +45,10 @@ import { Install } from './Install';
 import { TeamMap } from './TeamMap';
 import './board.css';
 import './studio.css';
+import { UsageSummary, UsageDialog, RunActions, AccountDialog } from './UsagePanel';
+import { appendRun, logRun, type Run } from './usage';
+import { TeamPanels } from './TeamPanels';
+import { launchPanel } from './panels';
 const desktop = location.protocol === 'agora:';
 type Props = { install?: () => void };
 
@@ -114,7 +122,7 @@ function Desk({
   );
   const ready = (s: Slot) => (s.provider === 'gguf' ? !!file : s.provider === 'local' && available);
 
-  const { brief, view, slots } = plan;
+  const { brief, view, slots, activity = [] } = plan;
   const results = slots.filter((s) => s.answer.trim()).length;
   const done = slots.filter((s) => s.stage === 'Done').length;
   const selected = slots.find((s) => s.id === active) ?? slots[0];
@@ -141,6 +149,30 @@ function Desk({
       .filter((a) => a.link)
       .map((a) => ({ id: 'profile-' + a.id, name: 'Profile · ' + a.name, officialUrl: a.link })),
   ];
+  const team = plan.teamRun;
+  const teamControl = useTeamRun({
+    run: team,
+    set,
+    pool,
+    file,
+    native: available,
+    busy,
+    failed,
+    toast,
+  });
+  const participants = slots.map((slot) => {
+    const match = options.find((o) => o.id === slot.provider);
+    return {
+      slot,
+      service:
+        slot.provider === 'local'
+          ? 'Browser AI'
+          : slot.provider === 'gguf'
+            ? 'Local GGUF'
+            : (match?.name ?? 'Other service'),
+      url: inspectUrl(match?.officialUrl ?? '').href ?? undefined,
+    };
+  });
   useEffect(() => {
     void model
       ?.availability()
@@ -200,43 +232,38 @@ function Desk({
     show('');
     requestAnimationFrame(() => document.getElementById('role-' + s.id)?.focus());
   }
+  function record(s: Slot) {
+    const service =
+      s.provider === 'local'
+        ? 'Browser AI'
+        : s.provider === 'gguf'
+          ? 'Local GGUF'
+          : (options.find((o) => o.id === s.provider)?.name ?? 'Other service');
+    const event = logRun(s, service);
+    // Use the most recent plan so simultaneous completions never overwrite each other.
+    set((old) => ({ ...old, activity: appendRun(old.activity, event) }));
+    if (event.kind === 'manual') toast('Run logged for ' + event.role + '. Undo in Agent usage.');
+  }
+  function changeHistory(f: (old: Run[]) => Run[]) {
+    set((old) => ({ ...old, activity: f(old.activity ?? []) }));
+  }
   function run(s: Slot) {
     if (!ready(s) || !(brief.trim() || s.task.trim())) return;
     signalError((old) => ({ ...old, [s.id]: '' }));
     pool.enqueue(s.id, async (signal) => {
       edit(s.id, { stage: 'In progress' });
-      let session;
       const preview = (v: string) => stream((old) => ({ ...old, [s.id]: v }));
       try {
-        const text = prompt(brief, s);
-        let answer = '';
-        if (s.provider === 'gguf' && file) {
-          preview('Loading local model…');
-          const { generate } = await import('./inference');
-          const result = await generate(file, text, signal, preview);
-          answer = result.answer;
-          if (result.limited) toast('Reached the 256-token output limit.');
-        } else if (model) {
-          preview('Running Browser AI…');
-          session = await model.create({ signal });
-          signal.throwIfAborted();
-          answer = await session.prompt(text, { signal });
-        }
+        const result = await executeLocal(s.provider, file, prompt(brief, s), signal, preview);
         signal.throwIfAborted();
-        if (!answer.trim()) throw Error('No answer returned.');
-        edit(s.id, { answer, stage: 'Done' });
+        if (result.limited) toast('Reached the 256-token output limit.');
+        edit(s.id, { answer: result.answer, stage: 'Done' });
+        record(s);
       } catch (error) {
         edit(s.id, { stage: s.stage });
-        if (!signal.aborted) {
-          const message =
-            error instanceof Error && /^(Shorten|No answer|Select an instruct)/.test(error.message)
-              ? error.message
-              : 'Could not run. Try a smaller chat model, a shorter task or another browser.';
-          signalError((old) => ({ ...old, [s.id]: message }));
-        }
+        if (!signal.aborted) signalError((old) => ({ ...old, [s.id]: modelError(error) }));
       } finally {
         preview('');
-        session?.destroy();
       }
     });
   }
@@ -310,7 +337,7 @@ function Desk({
               disabled={working}
               value={s.provider}
               onChange={(e) => {
-                edit(s.id, { provider: e.target.value });
+                edit(s.id, { provider: e.target.value, account: undefined });
                 signalError((old) => ({ ...old, [s.id]: '' }));
                 if (e.target.value === 'gguf' && !file && !busy.length) show('engine');
               }}
@@ -340,6 +367,15 @@ function Desk({
             <Ellipsis />
           </button>
         </div>
+        <RunActions
+          agent={s}
+          count={activity.filter((event) => event.slot === s.id).length}
+          account={() => {
+            select(s.id);
+            show('account');
+          }}
+          log={() => record(s)}
+        />
         <label>
           Assignment
           <textarea
@@ -391,8 +427,9 @@ function Desk({
                   target="_blank"
                   rel="noopener noreferrer"
                   title={url}
-                  onClick={() => {
+                  onClick={(event) => {
                     if (brief.trim() || s.task.trim()) void copy();
+                    if (desktop && launchPanel(s, url, toast)) event.preventDefault();
                     if (s.stage === 'Ready') edit(s.id, { stage: 'In progress' });
                   }}
                 >
@@ -503,7 +540,7 @@ function Desk({
       <header>
         <a className="word" href="#/">
           <img src={import.meta.env.BASE_URL + 'favicon.svg'} width="34" alt="" />
-          AGORA <span className="version">2.1</span>
+          AGORA <span className="version">2.4</span>
         </a>
         <select
           aria-label="Workspace"
@@ -562,9 +599,10 @@ function Desk({
             <div className="work-heading">
               <small className="overline">
                 <i />
-                {slots.length} {slots.length === 1 ? 'agent' : 'agents'} · {done} complete
+                {slots.length} {slots.length === 1 ? 'agent' : 'agents'} ·{' '}
+                {team ? team.mode + ' run' : done + (done === 1 ? ' task done' : ' tasks done')}
               </small>
-              <h1>Agent workspace</h1>
+              <h1>Team dashboard</h1>
             </div>
             <div className="project-controls">
               <button
@@ -592,38 +630,41 @@ function Desk({
             {failed} <button onClick={() => show('export')}>Export a copy</button>
           </p>
         )}
-        <div className="briefbox">
-          <div className="line">
-            <strong>
-              <Layers />
-              Shared brief
-            </strong>
-            <button
-              className="open-library"
+        <div className="brief-usage">
+          <div className="briefbox">
+            <div className="line">
+              <strong>
+                <Layers />
+                Shared brief
+              </strong>
+              <button
+                className="open-library"
+                disabled={busy.length > 0}
+                onClick={() => show('library')}
+              >
+                <BookOpen aria-hidden /> Prompt library
+              </button>
+              <small role="status">
+                {failed ? (
+                  'Unsaved · export now'
+                ) : (
+                  <>
+                    <Check />
+                    Saved locally
+                  </>
+                )}
+              </small>
+            </div>
+            <textarea
+              rows={2}
+              aria-label="Shared brief"
               disabled={busy.length > 0}
-              onClick={() => show('library')}
-            >
-              <BookOpen aria-hidden /> Prompt library
-            </button>
-            <small role="status">
-              {failed ? (
-                'Unsaved · export now'
-              ) : (
-                <>
-                  <Check />
-                  Saved locally
-                </>
-              )}
-            </small>
+              value={brief}
+              onChange={(e) => update({ brief: e.target.value })}
+              placeholder="What should your team accomplish? Give all agents the same context…"
+            />
           </div>
-          <textarea
-            rows={2}
-            aria-label="Shared brief"
-            disabled={busy.length > 0}
-            value={brief}
-            onChange={(e) => update({ brief: e.target.value })}
-            placeholder="What should your team accomplish? Give all agents the same context…"
-          />
+          <UsageSummary team={slots} runs={activity} open={() => show('usage')} />
         </div>
         <div className="line views">
           <div>
@@ -638,6 +679,27 @@ function Desk({
               </button>
             ))}
           </div>
+          <button
+            className="start-team"
+            disabled={!team && busy.length > 0}
+            onClick={() => show('run')}
+          >
+            <Play />
+            {!team
+              ? 'Run team'
+              : countDone(team) === team.steps.length
+                ? 'Team report'
+                : (teamControl.running ? 'Running ' : 'Resume run ') +
+                  countDone(team) +
+                  '/' +
+                  team.steps.length}
+          </button>
+          {desktop && (
+            <button className="open-team" onClick={() => show('sessions')}>
+              <Layers />
+              Open team
+            </button>
+          )}
           {local.length > 0 && (
             <button className="primary" onClick={() => local.forEach((s) => void run(s))}>
               Run local ({local.length})
@@ -655,15 +717,23 @@ function Desk({
         </div>
         <div className="guidance">
           <p className="hint">
-            {slots.every((s) => s.provider === 'gguf' || s.provider === 'local')
-              ? 'Run on this device. Verify model answers before using them.'
-              : desktop
-                ? 'Paste the copied prompt in the provider panel, then paste the reply below. Each panel has a temporary sign-in.'
-                : 'Copy & open a task, paste it in the AI tab, then bring the reply back here. Tabs share sign-in.'}
+            {team
+              ? countDone(team) === team.steps.length
+                ? 'Team run complete. Open Team report to read and export the results.'
+                : team.mode + ' · Resume your run to save results. Each saved step counts once.'
+              : slots.every((s) => s.provider === 'gguf' || s.provider === 'local')
+                ? 'Run on this device. Verify model answers before using them.'
+                : desktop
+                  ? 'Each supported agent opens its own temporary panel. Paste and send the task there, then log the completed run here.'
+                  : 'Submit external tasks in the AI tab, then log each completed run. Tabs share sign-in. Use separate browser profiles for different accounts.'}
           </p>
           <small>
-            <progress max={slots.length} value={done} aria-label="Team progress" />
-            {done}/{slots.length} done
+            <progress
+              max={team?.steps.length ?? slots.length}
+              value={team ? countDone(team) : done}
+              aria-label="Team progress"
+            />
+            {team ? countDone(team) : done}/{team?.steps.length ?? slots.length} done
           </small>
         </div>
         {view === 'Split' ? (
@@ -762,6 +832,56 @@ function Desk({
           </div>
         )}
       </main>
+      {menu === 'sessions' && (
+        <TeamPanels
+          close={() => show('')}
+          options={slots.map((slot) => {
+            const choice = options.find((o) => o.id === slot.provider);
+            return {
+              slot,
+              name: choice?.name ?? '',
+              url: inspectUrl(choice?.officialUrl ?? '').href ?? '',
+            };
+          })}
+        />
+      )}
+      {menu === 'run' && (
+        <TeamRunDialog
+          run={team}
+          control={teamControl}
+          choices={participants}
+          brief={brief}
+          close={() => show('')}
+          destination={(id) =>
+            inspectUrl(options.find((o) => o.id === id)?.officialUrl ?? '').href ?? undefined
+          }
+          setup={() => {
+            teamControl.stop();
+            show('run-setup');
+          }}
+          failed={failed}
+          toast={toast}
+        />
+      )}
+      {menu === 'usage' && (
+        <UsageDialog
+          team={slots}
+          runs={activity}
+          close={() => show('')}
+          remove={(id) => changeHistory((old) => old.filter((e) => e.id !== id))}
+          clear={() => changeHistory(() => [])}
+        />
+      )}
+      {menu === 'account' && (
+        <AccountDialog
+          agent={selected}
+          close={() => show('')}
+          save={(account) => {
+            edit(selected.id, { account });
+            show('');
+          }}
+        />
+      )}
       {menu === 'library' && (
         <LibraryDialog
           onClose={() => show('')}
@@ -838,6 +958,18 @@ function Desk({
           />
         </Dialog>
       )}
+      {menu === 'run-setup' && (
+        <Dialog title="Local AI" onClose={() => show('run')}>
+          <LocalSetup
+            file={file}
+            attach={attach}
+            native={available}
+            close={() => show('run')}
+            enable={() => show('run')}
+            forRun
+          />
+        </Dialog>
+      )}
       {menu === 'engine' && (
         <Dialog title="Local AI" onClose={() => show('')}>
           <LocalSetup
@@ -846,7 +978,7 @@ function Desk({
             native={available}
             close={() => show('')}
             enable={(provider) => {
-              update({ slots: slots.map((s) => ({ ...s, provider })) });
+              update({ slots: slots.map((s) => ({ ...s, provider, account: undefined })) });
               show('');
             }}
           />
@@ -900,7 +1032,8 @@ function Desk({
                   ['prompts', 'Prompts'],
                   ['providers', 'AI services'],
                   ['settings', 'Settings'],
-                  ['home', 'Dashboard'],
+                  ['home', 'Library home'],
+                  ['profiles', 'Account profiles'],
                   ['privacy', 'Privacy'],
                 ].map(([path, label]) => (
                   <a key={path} href={'#/' + path}>

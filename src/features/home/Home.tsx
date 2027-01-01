@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import {
   ArrowUpRight,
   FilePlus2,
-  Columns2,
+  Users,
   SquareTerminal,
   Layers,
   NotebookPen,
@@ -59,9 +59,9 @@ export function Home() {
             <SquareTerminal />
             New prompt
           </button>
-          <button className="btn" onClick={() => navigate({ id: 'compare' })}>
-            <Columns2 />
-            Compare answers
+          <button className="btn" onClick={() => navigate({ id: 'landing' })}>
+            <Users />
+            Team dashboard
           </button>
         </div>
         {recents.length > 0 && (
@@ -181,7 +181,7 @@ export function Home() {
   };
   return (
     <div className="dashboard">
-      <h1>Dashboard</h1>
+      <h1>Library home</h1>
       {Array.from(new Set([...(settings?.dashboardOrder ?? []), ...DEFAULT_DASHBOARD]))
         .filter((id) => DEFAULT_DASHBOARD.includes(id))
         .map((id) => blocks[id])}

@@ -57,6 +57,12 @@ try {
     .evaluateAll((items) => items.map((v) => v.value));
   assert.ok(results[0] && results[1] && !results[2]);
   assert.ok(workers.size >= 2);
+  assert.equal(await page.locator('.usage-summary .usage-ring strong').innerText(), '2');
+  assert.deepEqual(await page.locator('.usage-summary .usage-mini b').allTextContents(), [
+    '50%',
+    '50%',
+  ]);
+  console.log('Usage recorded both concurrent local runs at 50% per agent.');
   console.log(
     'Two workers returned answers',
     results.map((s) => s.slice(0, 100)),
@@ -67,6 +73,39 @@ try {
   await page.getByRole('textbox', { name: 'Result', exact: true }).first().fill('');
   await page.getByText('Run local (1)').click();
   await finished();
+  assert.equal(await page.locator('.usage-summary .usage-ring strong').innerText(), '3');
+  assert.deepEqual(await page.locator('.usage-summary .usage-mini b').allTextContents(), [
+    '66.7%',
+    '33.3%',
+  ]);
+  console.log('Usage after offline rerun is 66.7% and 33.3%.');
+  await page
+    .getByLabel('Assignment')
+    .nth(1)
+    .fill('Return only the city name from the preceding result.');
+  await page.locator('.start-team').click();
+  await page.locator('.run-picker input').nth(2).uncheck();
+  await page.locator('.run-modes button').last().click();
+  await page.locator('.run-go').click();
+  await page.waitForFunction(
+    () => document.querySelector('.team-run progress')?.value === 2,
+    null,
+    { timeout: 140000 },
+  );
+  const state = await page.evaluate(() =>
+    JSON.parse(
+      localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('agora:board:1:'))),
+    ),
+  );
+  assert.equal(state.activity.length, 5);
+  const run = state.teamRun;
+  assert.equal(run.mode, 'Relay');
+  assert.ok(run.steps[0].output && run.steps[1].output);
+  assert.ok(run.steps[0].finished <= run.steps[1].finished);
+  console.log(
+    'Offline team relay completed in sequence, five usage events.',
+    run.steps.map((s) => s.output.slice(0, 60)),
+  );
   assert.deepEqual(unexpected, []);
   console.log('Offline inference passed. No requests outside the local origin.');
 } finally {

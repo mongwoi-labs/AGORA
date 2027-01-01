@@ -10,6 +10,8 @@ trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{classes,dex,res/drawable-nodpi} out
 source dependencies.sh
 cp ../src/domain/library.json "$out/assets/library.json"
+python3 library-assets.py "$out"
+cp fonts/*.ttf ../public/fonts/*-LICENSE.txt "$out/assets/"
 cp -R res/. "$out/res/"
 cp ../public/icons/icon-512-maskable.png "$out/res/drawable-nodpi/agora.png"
 aapt2 compile --dir "$out/res" -o "$out/res.zip"
@@ -19,7 +21,7 @@ if command -v javac >/dev/null; then compiler=(javac); else compiler=(java com.s
 d8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out/webkit.jar" "$out/compat.jar" "$out"/classes/me/mongwoilabs/agora/*.class
 (cd "$out/dex" && zip -q "$out/base.apk" classes.dex)
 zipalign -f 4 "$out/base.apk" "$out/aligned.apk"
-apk=out/AGORA-2.1.0-Android.apk
+apk=out/AGORA-2.4.0-Android.apk
 apksigner sign --ks "$AGORA_KEYSTORE" --ks-key-alias agora --ks-pass "file:$AGORA_PASS_FILE" --v4-signing-enabled false --out "$apk" "$out/aligned.apk"
 apksigner verify --verbose --print-certs "$apk"
 zipalign -c 4 "$apk"

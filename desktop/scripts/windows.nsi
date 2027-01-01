@@ -1,19 +1,18 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "AGORA 2.1 Desktop"
-OutFile "..\out\AGORA-2.1.0-Windows-x64-Setup.exe"
+Name "AGORA 2.4 Desktop"
+OutFile "..\out\AGORA-2.4.0-Windows-x64-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Mongwoi Labs\AGORA"
-SetCompressor /SOLID lzma
-SetCompressorDictSize 16
+SetCompressor /SOLID zlib
 ManifestDPIAware true
-VIProductVersion "2.1.0.0"
+VIProductVersion "2.4.0.0"
 VIAddVersionKey "ProductName" "AGORA"
 VIAddVersionKey "CompanyName" "Mongwoi Labs"
 VIAddVersionKey "FileDescription" "AGORA Desktop Setup"
-VIAddVersionKey "FileVersion" "2.1.0.0"
-VIAddVersionKey "ProductVersion" "2.1.0.0"
+VIAddVersionKey "FileVersion" "2.4.0.0"
+VIAddVersionKey "ProductVersion" "2.4.0.0"
 VIAddVersionKey "LegalCopyright" "Copyright 2026 Mongwoi Labs"
 !define MUI_ICON "..\artwork\agora.ico"
 !define MUI_UNICON "..\artwork\agora.ico"
@@ -38,14 +37,27 @@ Section "Install AGORA"
   SetShellVarContext current
   SetRegView 64
   SetOutPath "$INSTDIR"
+  IfFileExists "$INSTDIR\AGORA.exe" 0 continueInstall
+  checkExisting:
+  ClearErrors
+  FileOpen $0 "$INSTDIR\AGORA.exe" a
+  IfErrors appLocked
+  FileClose $0
+  Goto continueInstall
+  appLocked:
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "AGORA may still be open. Close all AGORA windows before updating, then choose Retry." /SD IDCANCEL IDRETRY checkExisting
+  Abort
+  continueInstall:
+  SetOverwrite on
   File /r "..\out\AGORA-win32-x64\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\AGORA.lnk" "$INSTDIR\AGORA.exe"
+  CreateShortcut "$SMPROGRAMS\AGORA (compatibility mode).lnk" "$INSTDIR\AGORA.exe" "--agora-compatibility"
   CreateShortcut "$DESKTOP\AGORA.lnk" "$INSTDIR\AGORA.exe"
   !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MongwoiLabs.AGORA"
   WriteRegStr HKCU "${KEY}" "DisplayName" "AGORA Desktop"
   WriteRegStr HKCU "${KEY}" "Publisher" "Mongwoi Labs"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.1.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.4.0"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\AGORA.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -56,6 +68,7 @@ Section "Uninstall"
   SetShellVarContext current
   SetRegView 64
   Delete "$SMPROGRAMS\AGORA.lnk"
+  Delete "$SMPROGRAMS\AGORA (compatibility mode).lnk"
   Delete "$DESKTOP\AGORA.lnk"
   !include "uninstall.nsh"
   Delete "$INSTDIR\Uninstall.exe"

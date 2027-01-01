@@ -42,9 +42,9 @@ public final class MainActivity extends Activity {
         try {
             JSONObject state=new JSONObject(store.getString("data","{}"));
             JSONArray rows=state.optJSONArray("projects");
-            if(rows!=null)for(int i=0;i<rows.length();i++)teams.add(parse(rows.getJSONObject(i)));
+            if(rows!=null)for(int i=0;i<rows.length();i++)teams.add(RunHistory.restore(rows.getJSONObject(i)));
             current=Math.max(0,Math.min(state.optInt("current"),teams.size()-1));
-        } catch(JSONException e){corrupt=true;}
+        } catch(JSONException|IllegalArgumentException e){corrupt=true;}
         if(teams.isEmpty())teams.add(starter("Home"));
         scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
         page=column();page.setPadding(dp(18),dp(10),dp(18),dp(44));
@@ -69,7 +69,7 @@ public final class MainActivity extends Activity {
         if(corrupt)return;
         try {
             JSONArray rows=new JSONArray();
-            for(Team t:teams)rows.put(t.export());
+            for(Team t:teams)rows.put(t.usage.localState(t));
             String json=new JSONObject().put("current",current).put("projects",rows).toString();
             if(!store.edit().putString("data",json).commit())message("Storage full. Export your work before leaving.");
         }catch(JSONException|RuntimeException e){message("Could not save. Please export a backup.");}
@@ -151,24 +151,28 @@ public final class MainActivity extends Activity {
         page.removeAllViews();
         LinearLayout bar=row();
         TextView word=text("AGORA",17,INK,true);word.setLetterSpacing(.16f);
-        cell(bar,word,0,0);cell(bar,text("2.1",13,VIOLET,true),1,7);
+        cell(bar,word,0,0);cell(bar,text("2.4",13,VIOLET,true),1,7);
         cell(bar,action("Projects",false,this::projects),0,8);
         cell(bar,action("More",false,this::tools),0,7);add(page,bar,0);
         LinearLayout head=row(),titles=column();
         int count=0;for(Agent a:t.agents)if(a.stage.equals("Done"))count++;
-        TextView stat=text(t.agents.size()+" AGENTS   /   "+count+" DONE",11,MINT,true);
+        TextView stat=text(t.agents.size()+(t.agents.size()==1?" AGENT   /   ":" AGENTS   /   ")+count+" DONE",11,MINT,true);
         stat.setLetterSpacing(.08f);add(titles,stat,0);
-        TextView title=text(t.name,33,INK,false);title.setTypeface(Typeface.SERIF);
-        title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(titles,title,4);
-        cell(head,titles,1,0);head.addView(new Orbit(this),dp(116),dp(78));add(page,head,15);
+        TextView title=new LibraryStyle(this,new JSONObject()).heading("Team dashboard",25);
+        title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(titles,title,4);add(titles,text(t.name,14,MUTED,true),2);
+        cell(head,titles,1,0);head.addView(new Orbit(this),dp(88),dp(69));add(page,head,15);
         LinearLayout shortcuts=row();
         Button library=action("Prompt library",false,()->new PromptLibrary(this).show());
         library.setTextColor(MINT);
-        cell(shortcuts,library,1,0);
-        cell(shortcuts,action("Sessions",false,()->sessions(null)),1,8);
+        library.setTextSize(13);cell(shortcuts,library,1.28f,0);
+        Button sessions=action("Sessions",false,()->sessions(null));sessions.setTextSize(13);cell(shortcuts,sessions,.99f,6);
+        Button openTeam=action("Open team",false,this::teamPanels);openTeam.setTextSize(13);cell(shortcuts,openTeam,1.12f,6);
         add(page,shortcuts,10);
+        add(page,new UsageView(this).preview(),10);
         LinearLayout brief=card(BORDER),line=row();
-        cell(line,text("Shared brief",15,INK,true),1,0);cell(line,text(corrupt?"Unsaved":"On device",12,MUTED,false),0,2);
+        cell(line,text("Shared brief",15,INK,true),1,0);String next=t.run==null?"Run team":t.run.done()==t.run.steps.size()?"Team report":"Resume run "+t.run.done()+"/"+t.run.steps.size();
+        Button run=action(corrupt?"Unsaved":next,true,()->new TeamRunView(this).show());
+        run.setEnabled(!corrupt);cell(line,run,0,4);
         add(brief,line,0);
         add(brief,editor(t.brief,"What should your team accomplish?",50000,5,v->t.brief=v),9);
         add(page,brief,9);
@@ -176,7 +180,7 @@ public final class MainActivity extends Activity {
         for(int i=0;i<VIEWS.length;i++){
             int mode=i;
             Button tab=action(VIEWS[i],i==t.mode,()->{
-                if(mode==3&&t.agents.size()<2){message("Add another agent to compare results.");return;}
+                if(mode==3&&t.agents.size()<2){message("Add another agent to use Split.");return;}
                 t.mode=mode;render();
             });
             tab.setSelected(i==t.mode);tab.setTextSize(13);tab.setPadding(dp(3),dp(6),dp(3),dp(6));
@@ -193,7 +197,7 @@ public final class MainActivity extends Activity {
             for(int k=0;k<2;k++){
                 int n=k; Agent a=t.agents.get(k==0?t.selected:second);
                 LinearLayout item=card(COLORS[t.agents.indexOf(a)%COLORS.length]);
-                add(item,action(a.title()+"  ·  Change",false,()->pickAgent("Compare",t.agents.get(n==0?second:t.selected),index->{
+                add(item,action(a.title()+"  ·  Change",false,()->pickAgent("Show agent",t.agents.get(n==0?second:t.selected),index->{
                     if(n==0)t.selected=index;else second=index;render();
                 })),0);
                 add(item,text(a.task,14,MUTED,false),10);
@@ -221,7 +225,7 @@ public final class MainActivity extends Activity {
                 for(Agent a:t.agents)if(a.stage.equals(stage))add(page,tile(a,t.agents.indexOf(a)),10);
             }
         }
-        add(page,text("Use Sessions for separate accounts on compatible devices. Copy & open uses your browser. Paste replies into Focus to save them.",13,MUTED,false),17);
+        add(page,text("Open team reuses matching sessions in panel order. Check the account before sending. Labels do not switch sign-ins. Log each external run after it finishes.",13,MUTED,false),17);
         scroll.requestFocus();scroll.post(()->scroll.scrollTo(0,0));dirty();
     }
     LinearLayout tile(Agent a,int index){
@@ -243,8 +247,9 @@ public final class MainActivity extends Activity {
             response.setEllipsize(TextUtils.TruncateAt.END);add(block,response,10);
         }
         cell(buttons,action("Edit & reply",false,()->focus(index)),1,0);
-        cell(buttons,action("Copy & open",true,()->openAgent(a)),1,7);
+        cell(buttons,action("Copy to session",true,()->sessions(a)),1.22f,7);
         add(block,buttons,13);
+        add(block,runControls(a),8);
         return block;
     }
     LinearLayout editAgent(Agent a){
@@ -258,11 +263,56 @@ public final class MainActivity extends Activity {
         cell(commands,action("Copy",false,()->copy(a.prompt(board().brief))),1,0);
         cell(commands,action("Copy & open",true,()->openAgent(a)),1.45f,8);add(panel,commands,10);
         add(panel,action("Copy to session",false,()->sessions(a)),8);
+        add(panel,runControls(a),8);
         add(panel,text("Result",13,MUTED,true),15);
         add(panel,editor(a.answer,"Paste a reply or write notes",160000,14,v->a.answer=v),6);
         cell(extras,action("Hand off",false,()->handoff(a)),1,0);
         cell(extras,action("Options",false,()->options(a)),1,8);add(panel,extras,10);
         return panel;
+    }
+    LinearLayout runControls(Agent a){
+        LinearLayout controls=row();
+        Button account=action(a.account.isEmpty()?"Label account":a.account,false,()->{
+            EditText nickname=field(a.account,"Work or Personal",32,1,v->{});
+            new AlertDialog.Builder(this).setTitle("Account label").setView(nickname)
+                .setMessage("Use a nickname for future runs. This does not change your sign-in. Never enter passwords or keys.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->{
+                    a.account=nickname.getText().toString().trim();int y=scroll.getScrollY();render();scroll.post(()->scroll.scrollTo(0,y));
+                }).show();
+        });
+        account.setContentDescription("Account label for "+a.title());account.setTextColor(MUTED);account.setTextSize(12);account.setMaxLines(1);account.setEllipsize(TextUtils.TruncateAt.END);
+        cell(controls,account,1,0);
+        int n=board().usage.count(a);
+        TextView count=text(n+(n==1?" run":" runs"),12,MUTED,false);
+        cell(controls,count,0,9);
+        Button log=action("+ Log run",false,()->{
+            int y=scroll.getScrollY();board().usage.log(a,System.currentTimeMillis());render();
+            scroll.post(()->scroll.scrollTo(0,y));
+            message("Run logged for "+a.title()+". Undo in Agent usage.");
+        });
+        log.setContentDescription("Log run for "+a.title());log.setTextSize(13);log.setTextColor(MINT);
+        cell(controls,log,0,9);return controls;
+    }
+    void teamPanels(){
+        ArrayList<String> services=new ArrayList<>(),labels=new ArrayList<>();
+        for(Agent a:board().agents){
+            String[] entry=service(a.provider);if(entry[2].isEmpty())continue;
+            services.add(a.provider);labels.add(a.title()+" · "+entry[1]+(a.account.isEmpty()?"":" · "+a.account));
+        }
+        if(services.isEmpty()){message("Choose supported services for your agents first.");return;}
+        boolean[] checked=new boolean[services.size()];
+        for(int i=0;i<Math.min(4,checked.length);i++)checked[i]=true;
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Open up to 4 panels")
+            .setMultiChoiceItems(labels.toArray(new String[0]),checked,(d,i,b)->checked[i]=b)
+            .setPositiveButton("Open panels",null).setNegativeButton("Cancel",null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            ArrayList<String> ids=new ArrayList<>();
+            for(int i=0;i<checked.length;i++)if(checked[i])ids.add(services.get(i));
+            if(ids.isEmpty()||ids.size()>4){message("Select one to four agents.");return;}
+            dialog.dismiss();
+            Intent launch=new Intent(this,SessionsActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            startActivity(launch.putStringArrayListExtra("team",ids));
+        });
     }
     void focus(int i){board().selected=i;board().mode=1;render();}
     void pickAgent(String prompt, Agent skip, Choice choice){
@@ -278,7 +328,7 @@ public final class MainActivity extends Activity {
     void provider(Agent a){
         String[] names=new String[SERVICES.length];
         for(int i=0;i<names.length;i++)names[i]=SERVICES[i][1];
-        choose("Choose a service",names,i->{a.provider=SERVICES[i][0];render();});
+        choose("Choose a service",names,i->{if(!a.provider.equals(SERVICES[i][0]))a.account="";a.provider=SERVICES[i][0];render();});
     }
     void copy(String value){
         ClipboardManager mgr=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
@@ -352,12 +402,12 @@ public final class MainActivity extends Activity {
     void tools(){
         Team t=board();
         choose(t.name,new String[]{"Export board · JSON","Export report · Markdown","Import a board","Rename project",
-            "Open web workspace","About AGORA 2.1","Delete project"},i->{
+            "Open web workspace","About AGORA 2.4","Delete project"},i->{
             if(i<2)confirm("Export project?","This unencrypted file includes the brief, assignments and all results. Save it somewhere private.","Choose location",()->write(i==0));
             if(i==2)read();
             if(i==3)name("Rename project",t.name,n->t.name=n);
             if(i==4)confirm("Open the web workspace?","The web edition adds local models and notes. Export JSON here and import it under New project to move your work. Your data stays separate.","Open",()->open("https://mongwoi-labs.github.io/AGORA/"));
-            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.1").setMessage("Beyond Intelligence. Toward Wisdom.\n\nOpen the prompt library to start a brief or give a role an assignment. Sessions can keep up to four separate sign-ins on compatible WebViews. Close a panel to clear its profile. Copy & open prepares an assignment for you to paste into the service. Return here to save a reply, then hand it off or compare it in Split.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT\nAndroidX WebKit and Core · Apache 2.0").setPositiveButton("Close",null).show();
+            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.4").setMessage("Beyond Intelligence. Toward Wisdom.\n\nOpen the prompt library to start a brief or give a role an assignment. Sessions can keep up to four separate sign-ins on compatible WebViews. Close a panel to clear its profile. Copy & open prepares an assignment for you to paste into the service. Return here to log a completed run and pass the result to your next agent. Labels organize accounts locally. They never change sign-ins.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT\nAndroidX WebKit and Core · Apache 2.0").setPositiveButton("Close",null).show();
             if(i==6)confirm("Delete "+t.name+"?","All assignments and results in this project will be removed from this device. This cannot be undone.","Delete",()->{
                 teams.remove(current);if(teams.isEmpty())teams.add(starter("Home"));current=0;render();
             });
@@ -366,6 +416,14 @@ public final class MainActivity extends Activity {
     void read(){
         try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType("*/*"),READ);}catch(RuntimeException e){message("A document picker is required.");}
+    }
+    void exportRun(String report){
+        try{
+            pending=report;
+            Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain").putExtra(Intent.EXTRA_TITLE,"AGORA-team-run.md");
+            startActivityForResult(intent,WRITE);
+        }catch(RuntimeException e){pending=null;message("Could not start export.");}
     }
     void write(boolean json){
         try{

@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test('app shell loads under the configured base path', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: 'Agent workspace' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Team dashboard' })).toBeVisible();
   await page.getByRole('button', { name: 'Tools' }).click();
-  await page.getByRole('link', { name: 'Dashboard' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.getByRole('link', { name: 'Library home' }).click();
+  await expect(page.getByRole('heading', { name: 'Library home' })).toBeVisible();
 });
 
 test('hash routes work under the configured base path', async ({ page }) => {
@@ -25,7 +25,7 @@ test('manifest and service worker stay under the configured base path', async ({
   expect(body.name).toBe('AGORA');
   expect(body.start_url).toBe('./');
   await page.goto('./#/home');
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Library home' })).toBeVisible();
   await page.waitForFunction(async () => {
     const registration = await navigator.serviceWorker.ready;
     return Boolean(registration.active);
@@ -34,13 +34,13 @@ test('manifest and service worker stay under the configured base path', async ({
 
 test('workspace remains usable offline after the first visit', async ({ page, context }) => {
   await page.goto('./#/home');
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Library home' })).toBeVisible();
   await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).active));
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Library home' })).toBeVisible();
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Library home' })).toBeVisible();
   await page.goto('./#/notes');
   await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 });

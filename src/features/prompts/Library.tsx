@@ -1,16 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, Copy, Search, Star } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Copy, Search, Star, X } from 'lucide-react';
 import items from '../../domain/library.json';
+import topics from '../../domain/libraryTopics.json';
+import {
+  composePrompt,
+  fieldName,
+  findPrompts,
+  topicFor,
+  type Fields,
+  type LibraryItem as Item,
+} from '../../domain/library';
 import { extractVariables } from '../../domain/starterPrompts';
-import { useAgora } from '../../app/store';
 import './library.css';
 
-type Item = (typeof items)[number];
 type Props = {
   targets?: { id: string; name: string }[];
   onUse: (item: Item, target: string) => void;
+  onWarning: (message: string) => void;
+  portable?: boolean;
 };
-const domains = Array.from(new Set(items.map((p) => p.domain)));
+const domains = Object.keys(topics);
 const key = 'agora:library:stars:1';
 function readStars(): Set<string> {
   try {
@@ -22,88 +31,216 @@ function readStars(): Set<string> {
     return new Set();
   }
 }
-const label = (s: string) => s[0].toUpperCase() + s.slice(1).replaceAll('_', ' ');
 
-export default function Library({ targets, onUse }: Props) {
+function colors(p: Item) {
+  const { dark, light } = topicFor(p);
+  return { '--night-ink': dark, '--day-ink': light } as CSSProperties;
+}
+function Topic({ item }: { item: Item }) {
+  return (
+    <span className="catalog-domain">
+      <span className="catalog-glyph">
+        <svg
+          viewBox="0 0 24 24"
+          width="23"
+          height="23"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <path d={topicFor(item).path} />
+        </svg>
+      </span>
+      {item.domain}
+    </span>
+  );
+}
+
+function CopyAction({
+  item,
+  body,
+  onFailure,
+  label = 'Copy prompt',
+}: {
+  item: Item;
+  body: string;
+  label?: string;
+  onFailure: () => void;
+}) {
+  const [last, setLast] = useState('');
+  const timer = useRef<number | undefined>(undefined);
+  const copied = last === body;
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(body);
+      setLast(body);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setLast(''), 2000);
+    } catch {
+      setLast('');
+      onFailure();
+    }
+  }
+  return (
+    <button
+      className="catalog-copy"
+      data-copied={copied}
+      onClick={copy}
+      aria-label={label + ' · ' + item.title}
+    >
+      {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+      <span role="status">{copied ? 'Copied' : label}</span>
+    </button>
+  );
+}
+
+export default function Library({ targets, onUse, onWarning, portable = false }: Props) {
   const [stars, setStars] = useState(readStars);
   const [favorites, setFavorites] = useState(false);
   const [topic, setTopic] = useState('');
   const [query, setQuery] = useState('');
   const [current, choose] = useState<Item | null>(null);
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Fields>({});
   const [destination, setDestination] = useState('');
-  const [message, report] = useState('');
+  const [manual, setManual] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const toast = useAgora((s) => s.toast);
+  const scroll = useRef<HTMLDivElement>(null);
+  const fallback = useRef<HTMLTextAreaElement>(null);
+  const position = useRef({ offset: 0, id: '' });
+
   useEffect(() => {
-    if (current) title.current?.focus();
-    else search.current?.focus();
+    if (current) {
+      title.current?.focus({ preventScroll: true });
+      return;
+    }
+    const list = scroll.current;
+    if (list && position.current.id) {
+      list.scrollTop = position.current.offset;
+      const previous = Array.from(list.querySelectorAll<HTMLButtonElement>('.catalog-item')).find(
+        (i) => i.dataset.id === position.current.id,
+      );
+      if (previous) {
+        previous.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (!matchMedia('(pointer: coarse)').matches) search.current?.focus({ preventScroll: true });
   }, [current]);
-  function star(item: Item) {
+  useEffect(() => {
+    if (manual) {
+      fallback.current?.focus();
+      fallback.current?.select();
+    }
+  }, [manual]);
+  function star(p: Item) {
     const updated = new Set(stars);
-    if (updated.has(item.id)) updated.delete(item.id);
-    else updated.add(item.id);
+    if (updated.has(p.id)) updated.delete(p.id);
+    else updated.add(p.id);
     setStars(updated);
     try {
       localStorage.setItem(key, JSON.stringify([...updated]));
     } catch {
-      toast('Favorites are temporary because local storage is unavailable.');
+      onWarning('Favorites are temporary because local storage is unavailable.');
     }
   }
-  const favorite = (item: Item) => (
-    <button
-      type="button"
-      className="catalog-star"
-      aria-label={'Favorite ' + item.title}
-      aria-pressed={stars.has(item.id)}
-      onClick={() => star(item)}
-    >
-      <Star aria-hidden size={18} fill={stars.has(item.id) ? 'currentColor' : 'none'} />
-    </button>
-  );
-  if (current) {
-    const body = current.body.replace(
-      /\{\{([a-z_]+)\}\}/g,
-      (token: string, key: string) => values[key]?.trim() || token,
-    );
+  function favorite(p: Item) {
+    const active = stars.has(p.id);
     return (
-      <section className="catalog">
+      <button
+        type="button"
+        className="catalog-star"
+        aria-label={'Favorite ' + p.title}
+        aria-pressed={active}
+        onClick={() => star(p)}
+      >
+        <Star aria-hidden size={19} fill={active ? 'currentColor' : 'none'} />
+      </button>
+    );
+  }
+  function open(p: Item, selectText = false) {
+    position.current = { offset: scroll.current?.scrollTop ?? 0, id: p.id };
+    choose(p);
+    setValues({});
+    setManual(selectText);
+    setDestination('');
+  }
+  function resetPosition() {
+    if (scroll.current) scroll.current.scrollTop = 0;
+  }
+  if (current) {
+    const { ready, template, filled, total } = composePrompt(current, values);
+    return (
+      <section className="catalog catalog-editor" style={colors(current)}>
         <div className="catalog-tools">
-          <button className="catalog-back" onClick={() => choose(null)}>
-            <ArrowLeft aria-hidden size={16} /> All prompts
+          <button
+            className="catalog-back"
+            onClick={() => {
+              choose(null);
+              setManual(false);
+            }}
+          >
+            <ArrowLeft aria-hidden size={17} />
+            All prompts
           </button>
           {favorite(current)}
         </div>
-        <div>
-          <span className="catalog-domain">{current.domain}</span>
-          <h3 ref={title} tabIndex={-1}>
-            {current.title}
-          </h3>
-          <p>Personalize the fields or keep the placeholders. Leave out sensitive details.</p>
+        <div className="catalog-compose">
+          <div className="catalog-intro">
+            <Topic item={current} />
+            <h3 ref={title} tabIndex={-1}>
+              {current.title}
+            </h3>
+            <p>Fill in what you know. The assistant will ask for missing details.</p>
+          </div>
+          <div className="catalog-fields">
+            {extractVariables(current.body).map((k) => (
+              <label key={k}>
+                {fieldName(k)}
+                <textarea
+                  rows={2}
+                  maxLength={8000}
+                  placeholder="Optional"
+                  value={values[k] ?? ''}
+                  onChange={(e) => {
+                    setValues({ ...values, [k]: e.target.value });
+                    setManual(false);
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+          <details open className="catalog-preview">
+            <summary>
+              Preview{' '}
+              <span>
+                {filled} of {total} fields filled
+              </span>
+            </summary>
+            {manual ? (
+              <>
+                <p role="alert">
+                  Clipboard access is unavailable. Copy the selected text manually.
+                </p>
+                <textarea
+                  ref={fallback}
+                  aria-label="Prompt to copy"
+                  readOnly
+                  value={ready}
+                  onFocus={(e) => e.target.select()}
+                />
+              </>
+            ) : (
+              <p>{ready}</p>
+            )}
+          </details>
         </div>
-        <div className="catalog-fields">
-          {extractVariables(current.body).map((k) => (
-            <label key={k}>
-              {label(k)}
-              <textarea
-                rows={2}
-                maxLength={8000}
-                value={values[k] ?? ''}
-                onChange={(e) => {
-                  setValues({ ...values, [k]: e.target.value });
-                  report('');
-                }}
-              />
-            </label>
-          ))}
-        </div>
-        <details open className="catalog-preview">
-          <summary>Preview</summary>
-          <p>{body}</p>
-        </details>
         <div className="catalog-use">
-          {targets && (
+          {targets ? (
             <select
               aria-label="Add prompt to"
               value={destination}
@@ -111,73 +248,101 @@ export default function Library({ targets, onUse }: Props) {
             >
               <option value="">Shared brief</option>
               {targets.map((s) => (
-                <option value={s.id} key={s.id}>
+                <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
               ))}
             </select>
+          ) : (
+            <span>
+              {portable
+                ? 'Save a plain-text copy on this device.'
+                : 'Studio keeps unfilled fields editable.'}
+            </span>
           )}
-          <button
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(body);
-                report('Copied');
-              } catch {
-                report('Select the preview text to copy manually.');
-              }
+          <CopyAction
+            item={current}
+            body={ready}
+            label="Copy"
+            onFailure={() => {
+              setManual(true);
+              fallback.current?.select();
             }}
+          />
+          <button
+            className="catalog-go"
+            onClick={() =>
+              onUse({ ...current, body: targets || portable ? ready : template }, destination)
+            }
           >
-            <Copy aria-hidden size={16} /> Copy
-          </button>
-          <button className="catalog-go" onClick={() => onUse({ ...current, body }, destination)}>
-            {targets ? 'Add to board' : 'Save to studio'}
+            {portable ? 'Save .txt' : targets ? 'Add to board' : 'Save to studio'}
           </button>
         </div>
-        <span className="catalog-status" role="status">
-          {message}
-        </span>
       </section>
     );
   }
-  const words = query.trim().toLowerCase().split(/\s+/);
-  const results = items.filter((p) => {
-    if ((favorites && !stars.has(p.id)) || (topic && p.domain !== topic)) return false;
-    const text = [p.title, p.domain, p.goal, p.body].join(' ').toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
+  const results = findPrompts(query, topic, favorites ? stars : undefined);
   return (
     <section className="catalog">
-      <div className="catalog-search">
-        <Search size={17} aria-hidden />
-        <input
-          ref={search}
-          type="search"
-          placeholder="Search prompts or topics"
-          aria-label="Search prompts or topics"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
-      <div className="catalog-tools">
-        <select
-          aria-label="Filter by topic"
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
+      <div className="catalog-top">
+        <span className="catalog-counter" role="status">
+          {results.length} {results.length === 1 ? 'prompt' : 'prompts'}
+        </span>
+        <div className="catalog-search">
+          <Search size={19} aria-hidden />
+          <input
+            ref={search}
+            type="search"
+            placeholder="Search prompts or topics"
+            aria-label="Search prompts or topics"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              resetPosition();
+            }}
+          />
+          {query && (
+            <button
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery('');
+                resetPosition();
+                search.current?.focus();
+              }}
+            >
+              <X size={17} />
+            </button>
+          )}
+        </div>
+        <div className="catalog-select">
+          <select
+            aria-label="Filter by topic"
+            value={topic}
+            onChange={(e) => {
+              setTopic(e.target.value);
+              resetPosition();
+            }}
+          >
+            <option value="">All {domains.length} topics</option>
+            {domains.map((d) => (
+              <option key={d}>{d}</option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden size={17} />
+        </div>
+        <button
+          className="catalog-favorites"
+          aria-pressed={favorites}
+          onClick={() => {
+            setFavorites(!favorites);
+            resetPosition();
+          }}
         >
-          <option value="">All {domains.length} topics</option>
-          {domains.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </select>
-        <button aria-pressed={favorites} onClick={() => setFavorites(!favorites)}>
-          <Star aria-hidden size={16} /> Favorites
+          <Star aria-hidden size={17} fill={favorites ? 'currentColor' : 'none'} />
+          Favorites
         </button>
       </div>
-      <div className="catalog-counter" role="status">
-        <BookOpen aria-hidden size={16} />
-        {results.length} {results.length === 1 ? 'prompt' : 'prompts'}
-      </div>
-      {results.length === 0 ? (
+      {!results.length ? (
         <div className="catalog-empty">
           <p>
             {favorites && !stars.size
@@ -195,22 +360,32 @@ export default function Library({ targets, onUse }: Props) {
           </button>
         </div>
       ) : (
-        <div className="catalog-list">
+        <div ref={scroll} className="catalog-list">
           {results.map((p) => (
-            <article key={p.id}>
-              <button
-                className="catalog-item"
-                onClick={() => {
-                  choose(p);
-                  setValues({});
-                  report('');
-                }}
-              >
-                <span className="catalog-domain">{p.domain}</span>
+            <article key={p.id} style={colors(p)}>
+              <span className="catalog-orbit" aria-hidden />
+              <div className="catalog-card-head">
+                <Topic item={p} />
+                {favorite(p)}
+              </div>
+              <button className="catalog-item" data-id={p.id} onClick={() => open(p)}>
                 <span className="catalog-title">{p.title}</span>
                 <span className="catalog-description">{p.goal}</span>
               </button>
-              {favorite(p)}
+              <div className="catalog-actions">
+                <CopyAction
+                  item={p}
+                  body={composePrompt(p).ready}
+                  onFailure={() => open(p, true)}
+                />
+                <button
+                  className="catalog-edit"
+                  aria-label={'Customize ' + p.title}
+                  onClick={() => open(p)}
+                >
+                  Customize <ArrowUpRight size={16} aria-hidden />
+                </button>
+              </div>
             </article>
           ))}
         </div>

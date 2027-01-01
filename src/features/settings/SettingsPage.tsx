@@ -122,7 +122,7 @@ export function SettingsPage() {
           />
           Reduce motion
         </label>
-        <h2>Dashboard order</h2>
+        <h2>Library home order</h2>
         {Array.from(new Set([...settings.dashboardOrder, ...DEFAULT_DASHBOARD]))
           .filter((id) => DEFAULT_DASHBOARD.includes(id))
           .map((id, i, order) => (

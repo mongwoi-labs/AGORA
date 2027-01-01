@@ -2,7 +2,7 @@ const { app, BrowserWindow, WebContentsView, ipcMain, session, shell } = require
 const workspace = require('./workspace.cjs');
 const { join } = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { pathToFileURL } = require('node:url');
+const startup = require('./startup.cjs');
 const sources = {
   muse: [
     'Meta Muse',
@@ -45,7 +45,7 @@ const sources = {
     ['gemini.google.com', 'accounts.google.com', 'myaccount.google.com'],
   ],
 };
-const file = pathToFileURL(join(__dirname, 'shell.html')).href;
+const file = workspace.chromeURL;
 const secure = {
   sandbox: true,
   contextIsolation: true,
@@ -55,6 +55,7 @@ const secure = {
   allowRunningInsecureContent: false,
   devTools: false,
 };
+let shellLoaded = false;
 let win,
   home = workspace.base,
   focus = null;
@@ -103,6 +104,7 @@ function layout() {
       width,
     };
   });
+  if (!shellLoaded) return;
   win.webContents.send('state', {
     panes: state,
     focus,
@@ -111,7 +113,7 @@ function layout() {
     narrow: !columns && mode === 'columns',
   });
 }
-function open(kind) {
+function open(kind, binding = null) {
   if (!Object.hasOwn(sources, kind) && kind !== 'board') return;
   const local = kind === 'board';
   if (local && panes.some((p) => p.kind === 'board')) {
@@ -130,14 +132,21 @@ function open(kind) {
     ses.on('will-download', (e) => e.preventDefault());
   }
   const view = new WebContentsView({
-    webPreferences: { ...secure, partition },
+    webPreferences: {
+      ...secure,
+      partition,
+      ...(local ? { preload: join(__dirname, 'panel.cjs') } : {}),
+    },
   });
   const wc = view.webContents;
+  view.setBackgroundColor('#090b14');
+  if (local) wc.on('preload-error', () => void startup.recover('dashboard-preload'));
   const p = {
     id,
     view,
     kind,
-    title: name,
+    binding,
+    title: binding?.label ? name + ' · ' + binding.label : name,
     domain: local ? 'Local' : new URL(url).hostname,
     message: '',
   };
@@ -183,11 +192,13 @@ function open(kind) {
   });
   wc.on('did-fail-load', (_, code, _desc, _u, main) => {
     if (main && code !== -3) {
+      if (local) void startup.recover('dashboard-load');
       p.message = 'Load failed · retry';
       layout();
     }
   });
   wc.on('render-process-gone', () => {
+    if (local && panes.includes(p)) void startup.recover('dashboard-renderer');
     p.message = 'Renderer stopped · retry';
     layout();
   });
@@ -196,6 +207,7 @@ function open(kind) {
   focus = null;
   layout();
   void wc.loadURL(url).catch(() => {
+    if (local && panes.includes(p)) void startup.recover('dashboard-unavailable');
     p.message = 'Unavailable · retry';
     layout();
   });
@@ -207,13 +219,51 @@ function remove(p) {
   focus = null;
   layout();
 }
+// Reopen an agent's panel instead of allocating a fresh login for each task.
+// The workspace supplies no arbitrary destination, credential or remote page script.
+ipcMain.handle('agent-panel', (event, url, slot, label) => {
+  const local = panes.find((p) => p.kind === 'board');
+  if (
+    !local ||
+    event.sender !== local.view.webContents ||
+    event.senderFrame !== event.sender.mainFrame ||
+    event.senderFrame?.url.split('#')[0] !== home ||
+    typeof slot !== 'string' ||
+    !/^slot_[a-z0-9]+_[a-f0-9]{16}$/.test(slot) ||
+    typeof label !== 'string' ||
+    label.length > 32 ||
+    /[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(label)
+  )
+    return 'blocked';
+  const kind = Object.keys(sources).find((k) => sources[k][1] === url);
+  if (!kind) return 'blocked';
+  const existing = panes.find(
+    (p) => p.kind === kind && p.binding?.slot === slot && p.binding.label === label,
+  );
+  if (existing) {
+    focus = null;
+    layout();
+    existing.view.webContents.focus();
+    return 'existing';
+  }
+  if (panes.length >= 4) return 'full';
+  open(kind, { slot, label });
+  return 'opened';
+});
+ipcMain.on('workspace-ready', (event, state) => {
+  const board = panes.find((p) => p.kind === 'board');
+  if (
+    !board ||
+    event.sender !== board.view.webContents ||
+    event.senderFrame !== event.sender.mainFrame ||
+    event.senderFrame?.url.split('#')[0] !== home
+  )
+    return;
+  if (state === 'board') startup.boardReady();
+  if (state === 'storage') void startup.recover('storage-unavailable');
+});
 ipcMain.handle('command', (e, action, id) => {
   if (!win || e.sender !== win.webContents || e.senderFrame?.url !== file) return;
-  if (action === 'init') {
-    if (!panes.length) open('board');
-    layout();
-    return;
-  }
   if (action === 'open') {
     open(id);
     return;
@@ -259,31 +309,84 @@ ipcMain.handle('command', (e, action, id) => {
 app.setAppUserModelId('me.mongwoilabs.agora');
 if (process.platform !== 'linux' && !app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
     if (win && !win.isDestroyed()) {
       if (win.isMinimized()) win.restore();
       win.focus();
+      if (argv.includes('--agora-compatibility') && !startup.compatibility) {
+        void require('electron')
+          .dialog.showMessageBox({
+            message: 'Restart in compatibility mode?',
+            detail:
+              'The app will reopen with graphics acceleration off. Save your work before restarting. Temporary provider sessions will close.',
+            buttons: ['Cancel', 'Restart'],
+            defaultId: 0,
+            cancelId: 0,
+          })
+          .then(({ response }) => {
+            if (response === 1) startup.relaunch(true);
+          });
+      }
     }
   });
-  app.whenReady().then(() => {
-    workspace.configure();
-    win = new BrowserWindow({
-      width: 1510,
-      height: 990,
-      minWidth: 900,
-      minHeight: 640,
-      title: 'AGORA',
-      backgroundColor: '#090b14',
-      autoHideMenuBar: true,
-      webPreferences: { ...secure, preload: join(__dirname, 'preload.cjs') },
-    });
-    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    win.webContents.on('will-navigate', (e) => e.preventDefault());
-    win.on('resize', layout);
-    win.on('close', () => {
-      for (const p of [...panes]) remove(p);
-    });
-    win.on('closed', () => app.quit());
-    void win.loadURL(file);
-  });
+  app
+    .whenReady()
+    .then(() => {
+      startup.begin();
+      workspace.configure();
+      win = new BrowserWindow({
+        width: 1510,
+        height: 990,
+        minWidth: 900,
+        minHeight: 640,
+        title: 'AGORA',
+        backgroundColor: '#090b14',
+        autoHideMenuBar: true,
+        webPreferences: { ...secure, preload: join(__dirname, 'preload.cjs') },
+      });
+      win.webContents.on('preload-error', () => void startup.recover('toolbar-preload'));
+      win.webContents.on('render-process-gone', () => void startup.recover('toolbar-renderer'));
+      win.webContents.on('did-start-loading', () => {
+        shellLoaded = false;
+      });
+      win.webContents.on('did-finish-load', async () => {
+        shellLoaded = true;
+        layout();
+        // Check the trusted shell directly. Dashboard creation and layout never wait on toolbar IPC.
+        try {
+          if (win.webContents.getURL() !== file) return;
+          const connected = await win.webContents.executeJavaScript(
+            "typeof window.agora?.command === 'function' && typeof document.getElementById('grid')?.onclick === 'function'",
+          );
+          if (!connected) return void startup.recover('toolbar-script');
+          // An IPC message can race the first paint. Republish until the toolbar has a pane.
+          for (let i = 0; i < 6; i++) {
+            if (win.isDestroyed() || win.webContents.getURL() !== file) return;
+            if (
+              await win.webContents.executeJavaScript('!!document.querySelector("main section")')
+            ) {
+              startup.toolbarReady();
+              return;
+            }
+            layout();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+          void startup.recover('toolbar-empty');
+        } catch {
+          void startup.recover('toolbar-check');
+        }
+      });
+      win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      win.webContents.on('will-navigate', (e) => e.preventDefault());
+      win.on('resize', layout);
+      win.on('close', () => {
+        startup.closing();
+        for (const p of [...panes]) remove(p);
+      });
+      win.on('closed', () => app.quit());
+      void win.loadURL(file).catch(() => startup.recover('toolbar-load'));
+      // Start the project independently of the toolbar. Its IPC handshake can fail or arrive late.
+      open('board');
+    })
+    .catch(() => startup.recover('application-start'));
 }

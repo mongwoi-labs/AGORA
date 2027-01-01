@@ -1,9 +1,18 @@
-name: AGORA 2.1 distributions
+name: AGORA 2.4 distributions
 on:
+  pull_request:
+    branches: [main]
+    paths: ['desktop/release-2.4.0.txt', '.github/workflows/distribute.yml', 'desktop/tests/windows-startup.ps1']
   push:
     branches: [main]
-    paths: ['desktop/release-2.1.0.txt']
+    paths: ['desktop/release-2.4.0.txt']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish 2.4 after explicit founder approval
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -11,7 +20,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'mongwoi-labs/AGORA' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'mongwoi-labs/AGORA' &&
+      (github.ref == 'refs/heads/main' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+        github.head_ref == 'release/agora-2.4'))
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     steps:
@@ -23,15 +36,17 @@ jobs:
           node-version: 24
       - name: Verify workspace and signed Android asset
         run: |
-          test "$(node -p 'require("./package.json").version')" = 2.1.0
-          sha256sum -c desktop/release-2.1.0.txt
+          test "$(node -p 'require("./package.json").version')" = 2.4.0
+          sha256sum -c desktop/release-2.4.0.txt
           npm ci
           npm run lint
           npm test
           AGORA_PAGES=1 npm run build
+          npm run portable
           mkdir bundle
-          cp downloads/AGORA-2.1.0-Android.apk bundle/
-          (cd dist && zip -q -r ../bundle/AGORA-2.1.0-Web.zip .)
+          cp artifacts/AGORA-Prompt-Library.html bundle/
+          cp downloads/AGORA-2.4.0-Android.apk bundle/
+          (cd dist && zip -q -r ../bundle/AGORA-2.4.0-Web.zip .)
       - name: Package standalone desktop apps from checked inputs
         working-directory: desktop
         run: |
@@ -45,6 +60,7 @@ jobs:
             curl --fail --retry 3 -L "https://github.com/electron/electron/releases/download/v45.8.3/$f" -o "$RUNNER_TEMP/$f"
           done
           node scripts/package.mjs win32 x64
+          node tests/windows-integrity.mjs
           node scripts/windows.mjs
           SEVENZIP="$(command -v 7zz || command -v 7z)" python3 tests/check-installer.py
           node scripts/package.mjs darwin arm64
@@ -63,9 +79,28 @@ jobs:
           path: bundle
           retention-days: 1
           compression-level: 0
+  windows-startup:
+    runs-on: windows-latest
+    needs: build
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: AGORA-installers
+          path: bundle
+      - name: Upgrade from 2.1, open the dashboard, reinstall and verify compatibility mode
+        shell: pwsh
+        run: ./desktop/tests/windows-startup.ps1
   publish:
     runs-on: ubuntu-24.04
-    needs: build
+    needs: [build, windows-startup]
+    if: >-
+      github.repository == 'mongwoi-labs/AGORA' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish == true) ||
+       (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release AGORA 2.4.0')))
     permissions:
       contents: write
     steps:
@@ -79,4 +114,25 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           (cd bundle && sha256sum -c SHA256SUMS.txt)
-          gh release create v2.1.0 bundle/* --target "$GITHUB_SHA" --title 'AGORA 2.1' --notes '51 offline prompts across 17 topics, with favorites, editable fields and direct handoff to the board. Browser workspace at https://mongwoi-labs.github.io/AGORA/ . The developer-signed native Android APK adds up to four separate provider profiles on WebViews supporting multiple profiles. Some sites require an external browser. Individual sign-ins and provider access vary. Local inference is available on web and desktop. Desktop packages are for evaluation. Windows is unsigned. The Mac archives have ad hoc signatures and no Apple notarization. Your OS may prevent opening them. Use the web version when blocked. External providers require their own accounts and manual submission. No AI model is bundled.'
+          cat > "$RUNNER_TEMP/release.md" <<'NOTES'
+          **Your AI team. One dashboard.**
+
+          [Open AGORA](https://mongwoi-labs.github.io/AGORA/) · [Installation and upgrade guide](https://github.com/mongwoi-labs/AGORA/blob/v2.4.0/START-HERE.md)
+
+          ## What's new
+
+          - Choose **Run team** for independent Parallel tasks or pass each result to the next agent with Relay.
+          - Resume local drafts, export a Markdown report and track the share of completed runs by agent, service or account label.
+          - Browse 51 copy-ready prompts across 17 topics. Open the standalone HTML library offline.
+          - Run supported local models on web and desktop. Model files are separate. For external providers, review and submit prompts yourself. Activity charts show project runs, not provider quotas.
+
+          ## Download and install
+
+          - **Windows x64** — Close AGORA before running Setup. If 2.1 opened to a blank window, try **AGORA (compatibility mode)** in Start. This turns off hardware acceleration and keeps the same local profile.
+          - **Android** — Install the signed APK. Compatible WebViews support up to four profile panels. Some sites require an external browser. Android handoffs are manual.
+          - **macOS** — Choose the Apple Silicon or Intel ZIP for your Mac.
+          - **Web and iOS** — Use the browser workspace and Add to Home Screen on supported devices.
+
+          The Windows installer is unsigned. Mac builds are ad hoc signed and lack Apple notarization. Keep system protections enabled. Use the browser workspace if your OS blocks installation. Verify downloaded files against SHA256SUMS.txt.
+          NOTES
+          gh release create v2.4.0 bundle/* --target "$GITHUB_SHA" --latest --title 'AGORA 2.4.0' --notes-file "$RUNNER_TEMP/release.md"

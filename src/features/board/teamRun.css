@@ -1,0 +1,347 @@
+.desk .dialog:has(.team-run) {
+  width: min(690px, 100%);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.desk .dialog:has(.team-run) > .row {
+  position: sticky;
+  top: -1px;
+  z-index: 2;
+  background: var(--elev-1);
+  padding: 6px 0;
+  border-radius: 10px;
+}
+.desk .team-run {
+  display: grid;
+  gap: 13px;
+  padding-top: 13px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.desk .team-run > * {
+  min-width: 0;
+}
+.desk .team-run button,
+.desk .team-run a {
+  border: var(--edge);
+  min-height: 42px;
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+  font-size: 13px;
+}
+.desk .team-run .primary,
+.desk .views .start-team {
+  background: var(--accent);
+  color: #100d1f;
+  font-weight: 750;
+  border: 0;
+}
+[data-theme='light'] .desk .team-run .primary,
+[data-theme='light'] .desk .views .start-team {
+  background: #583cb7;
+  color: white;
+}
+.desk .views .start-team {
+  min-height: 42px;
+  white-space: nowrap;
+}
+.desk .team-run p,
+.desk .team-run small {
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.55;
+  margin: 0;
+}
+.desk .team-run p[role='alert'] {
+  color: var(--fg);
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #ef987f;
+}
+.desk .run-modes {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+}
+.desk .run-modes button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  text-align: left;
+  align-content: start;
+  padding: 15px;
+  justify-items: start;
+  border-radius: 15px;
+}
+.desk .run-modes button strong {
+  font-size: 16px;
+}
+.desk .run-modes small {
+  grid-column: 1/-1;
+}
+.desk .run-modes button[aria-pressed='true'],
+.desk .run-steps button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: linear-gradient(
+    137deg,
+    color-mix(in srgb, var(--accent) 20%, transparent),
+    transparent
+  );
+}
+.desk .team-run label {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.desk .team-run textarea {
+  display: block;
+  width: 100%;
+  font-weight: 450;
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 11px 13px;
+  resize: vertical;
+}
+.run-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.desk .run-picker {
+  border: var(--edge);
+  border-radius: 15px;
+  overflow: hidden;
+}
+.desk .run-picker .run-option {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 13px 14px;
+}
+.desk .run-option + .run-option {
+  border-top: var(--edge);
+}
+.desk .run-option:has(input:checked) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 9%, transparent), transparent);
+}
+.desk .run-option input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--accent);
+}
+.desk .run-option > span > span {
+  display: block;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.42;
+  margin-top: 4px;
+  white-space: pre-line;
+}
+.desk .run-option strong {
+  color: var(--fg);
+  margin-right: 9px;
+  font-size: 15px;
+}
+.desk .run-option > small,
+.desk .run-work > small:first-child {
+  color: color-mix(in srgb, var(--tone) 53%, var(--fg));
+  font-weight: 700;
+  font-size: 12px;
+}
+.desk .run-go {
+  width: 100%;
+  min-height: 46px;
+}
+.desk .team-run progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--accent);
+  border: 0;
+}
+.desk .run-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  gap: 7px;
+}
+.desk .run-steps button {
+  display: grid;
+  grid-template-columns: 27px 1fr;
+  text-align: left;
+  gap: 3px 7px;
+  padding: 9px;
+  justify-items: start;
+  min-width: 0;
+}
+.desk .run-steps button span {
+  grid-row: 1/3;
+  display: grid;
+  place-items: center;
+  background: var(--tone);
+  color: #110e1b;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  font-weight: 800;
+}
+.desk .run-steps small {
+  font-size: 11px;
+}
+.desk .run-steps strong {
+  font-size: 13px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk .run-work {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: var(--edge);
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      ellipse at 10% 0%,
+      color-mix(in srgb, var(--tone) 9%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+}
+.desk .run-work > * {
+  min-width: 0;
+}
+.desk .run-work h3 {
+  font-family: AgoraSerif, serif;
+  font-size: 27px;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  margin: -6px 0 0;
+  font-weight: 400;
+}
+.desk .run-work summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.desk .run-work pre {
+  font: 450 14px/1.55 var(--font-ui);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+  margin: 10px 0 0;
+  tab-size: 2;
+  user-select: text;
+}
+.desk .run-send > * {
+  flex: 1;
+  min-height: 44px;
+}
+.desk .run-send a {
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+@media (max-width: 660px) {
+  .desk .dialog:has(.team-run) {
+    padding: 12px;
+    max-height: 94dvh;
+  }
+  .desk .run-work {
+    padding: 13px;
+    gap: 11px;
+  }
+  .desk .run-modes button {
+    padding: 11px;
+  }
+  .desk .team-run .run-modes small {
+    font-size: 12px;
+  }
+  .desk .team-run .run-bottom button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .desk .run-steps {
+    grid-template-columns: 1fr 1fr;
+  }
+  .desk .run-option > small {
+    display: none;
+  }
+  .desk .team-run button,
+  .desk .team-run a {
+    min-height: 44px;
+  }
+  .desk .views > .start-team {
+    flex: auto;
+    order: 1;
+    min-height: 44px;
+  }
+  .desk .run-modes button strong {
+    font-size: 14px;
+  }
+  .desk .run-work pre {
+    max-height: 190px;
+  }
+  .desk .run-row.run-send {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .desk .run-row.run-send > * {
+    padding-inline: 7px;
+  }
+}
+.desk .team-run progress {
+  appearance: none;
+  border-radius: 99px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--fg) 13%, transparent);
+}
+.desk .team-run progress::-webkit-progress-bar {
+  background: transparent;
+}
+.desk .team-run progress::-webkit-progress-value {
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), #50e5c2);
+}
+.desk .team-run progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.desk .run-handoff {
+  border-left: 3px solid var(--tone);
+  border-radius: 0 12px 12px 0;
+  padding: 12px;
+  background: color-mix(in srgb, var(--tone) 7%, transparent);
+  font-size: 13px;
+}
+.desk .run-handoff p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.desk .run-steps button:disabled {
+  opacity: 0.8;
+}
+.desk .run-work .run-duty {
+  color: var(--fg);
+  font-size: 15px;
+  white-space: pre-line;
+}
+.desk .run-work details + * {
+  margin-top: 2px;
+}
+.desk .run-steps button {
+  grid-template-columns: 27px minmax(0, 1fr);
+}
+.desk .run-steps button strong {
+  width: 100%;
+}
+.desk .run-work:has(details[open]) .run-duty {
+  display: none;
+}
+.desk .team-run .run-row[data-autofocus] {
+  outline: 0;
+}

@@ -1,12 +1,12 @@
 export function AboutPage() {
   return (
     <article className="panel stack">
-      <h1>About AGORA 2.1</h1>
+      <h1>About AGORA 2.4</h1>
       <p>Beyond Intelligence. Toward Wisdom.</p>
       <p>An open universe of intelligence, built for human potential.</p>
       <p>
         AGORA is an open-source, local-first universal AI workspace by Mongwoi Labs. It helps people
-        organize providers, prompts, notes, agents, and comparisons without requiring an account.
+        coordinate a team of agents, organize account labels, run local tasks and track project activity without an AGORA account.
       </p>
       <p>
         Mongwoiching Marma founded{' '}

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { teamRunSchema } from './teamRun';
+import { eventSchema, limit } from './usage';
 import { createId } from '../../domain/ids';
 const slot = z.object({
   id: z.string(),
@@ -15,8 +17,15 @@ export const schema = z.object({
   brief: z.string(),
   slots: z.array(slot).min(1).max(12),
 });
-export type Slot = z.infer<typeof slot>;
-export type Plan = z.infer<typeof schema>;
+// Only local storage accepts usage and account nicknames. Shared boards use schema above.
+const privateSlot = slot.extend({ account: z.string().max(32).optional() });
+const stored = schema.extend({
+  teamRun: teamRunSchema.optional(),
+  slots: z.array(privateSlot).min(1).max(12),
+  activity: z.array(eventSchema).max(limit).optional(),
+});
+export type Slot = z.infer<typeof privateSlot>;
+export type Plan = z.infer<typeof stored>;
 export function agent(role: string, provider: string, task = ''): Slot {
   return { id: createId('slot'), role, provider, task, answer: '', stage: 'Ready' };
 }
@@ -39,7 +48,7 @@ export function prompt(brief: string, s: Slot) {
 export function read(key: string) {
   try {
     const data = localStorage.getItem(key);
-    return { plan: data ? schema.parse(JSON.parse(data)) : initial(), error: false, raw: data };
+    return { plan: data ? stored.parse(JSON.parse(data)) : initial(), error: false, raw: data };
   } catch {
     return { plan: initial(), error: true, raw: null };
   }
