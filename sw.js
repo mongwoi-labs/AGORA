@@ -1,5 +1,5 @@
 const PREFIX = 'agora-shell:' + self.registration.scope + ':';
-const VERSION = PREFIX + '20034bf6bd00507a39f1';
+const VERSION = PREFIX + 'c5cad378daa6be43ab1d';
 self.addEventListener('install', (event) =>
   event.waitUntil(
     (async () => {
@@ -40,7 +40,8 @@ self.addEventListener('fetch', (event) => {
   const handbook = ['prompt-library', 'prompt-library/', 'prompt-library/index.html'].includes(
     relativePath,
   );
-  const documentPath = handbook ? './prompt-library/index.html' : './index.html';
+  const chat = ['api-chat', 'api-chat/', 'api-chat/index.html'].includes(relativePath);
+  const documentPath = chat ? './api-chat/index.html' : handbook ? './prompt-library/index.html' : './index.html';
   event.respondWith(
     (async () => {
       const cache = await caches.open(VERSION);
