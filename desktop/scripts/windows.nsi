@@ -1,18 +1,18 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "AGORA 2.5 Desktop"
-OutFile "..\out\AGORA-2.5.0-Windows-x64-Setup.exe"
+Name "AGORA 2.6 Desktop"
+OutFile "..\out\AGORA-2.6.0-Windows-x64-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Mongwoi Labs\AGORA"
 SetCompressor /SOLID zlib
 ManifestDPIAware true
-VIProductVersion "2.5.0.0"
+VIProductVersion "2.6.0.0"
 VIAddVersionKey "ProductName" "AGORA"
 VIAddVersionKey "CompanyName" "Mongwoi Labs"
 VIAddVersionKey "FileDescription" "AGORA Desktop Setup"
-VIAddVersionKey "FileVersion" "2.5.0.0"
-VIAddVersionKey "ProductVersion" "2.5.0.0"
+VIAddVersionKey "FileVersion" "2.6.0.0"
+VIAddVersionKey "ProductVersion" "2.6.0.0"
 VIAddVersionKey "LegalCopyright" "Copyright 2026 Mongwoi Labs"
 !define MUI_ICON "..\artwork\agora.ico"
 !define MUI_UNICON "..\artwork\agora.ico"
@@ -57,7 +57,7 @@ Section "Install AGORA"
   !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MongwoiLabs.AGORA"
   WriteRegStr HKCU "${KEY}" "DisplayName" "AGORA Desktop"
   WriteRegStr HKCU "${KEY}" "Publisher" "Mongwoi Labs"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.5.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.6.0"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\AGORA.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
