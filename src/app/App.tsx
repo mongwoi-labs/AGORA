@@ -1,6 +1,10 @@
 import {
   LayoutDashboard,
-  Orbit,
+  Blocks,
+  LibraryBig,
+  Search,
+  Command,
+  MonitorDown,
   Layers,
   Users,
   SquareTerminal,
@@ -62,8 +66,8 @@ const WorkspacesPage = lazy(() =>
 );
 
 const icons = {
-  home: LayoutDashboard,
-  providers: Orbit,
+  home: LibraryBig,
+  providers: Blocks,
   workspaces: Layers,
   agents: Users,
   prompts: SquareTerminal,
@@ -73,13 +77,13 @@ const icons = {
   settings: Settings,
 };
 const NAV = [
+  ['landing', 'Team dashboard'],
   ['home', 'Library home'],
   ['providers', 'Providers'],
   ['workspaces', 'Workspaces'],
   ['agents', 'Agents'],
   ['prompts', 'Prompts'],
   ['notes', 'Notes'],
-  ['landing', 'Team dashboard'],
   ['profiles', 'Profiles'],
   ['settings', 'Settings'],
 ] as const;
@@ -97,6 +101,9 @@ function applyTheme(
         : 'dark'
       : theme;
   document.documentElement.dataset.theme = resolved;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', resolved === 'dark' ? '#0b0e0d' : '#f3f6f4');
   document.documentElement.dataset.accent = accent;
   document.documentElement.dataset.density = density;
   document.documentElement.dataset.motion = motion ? 'on' : 'off';
@@ -247,7 +254,12 @@ export function App() {
       <div className="landing">
         <header className="app-header">
           <a className="brand-lockup" href="#/">
-            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={36} height={36} />
+            <img
+              src={`${import.meta.env.BASE_URL}brand/symbol.svg`}
+              alt=""
+              width={36}
+              height={36}
+            />
             <strong>AGORA</strong>
           </a>
           <button className="btn" type="button" onClick={() => navigate({ id: 'landing' })}>
@@ -319,26 +331,48 @@ export function App() {
         <>
           <header className="app-header">
             <a className="brand-lockup" href="#/" aria-label="AGORA · Back to team dashboard">
-              <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={32} height={32} />
+              <img
+                src={`${import.meta.env.BASE_URL}brand/symbol.svg`}
+                alt=""
+                width={32}
+                height={32}
+              />
               <strong>AGORA</strong>
             </a>
             <div className="row">
-              <button className="btn" type="button" onClick={() => setSearchOpen(true)}>
-                Search
+              <button
+                className="btn"
+                type="button"
+                aria-label="Search"
+                title="Search"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Search size={17} />
+                <span>Search</span>
               </button>
-              <button className="btn" type="button" onClick={() => setCommandOpen(true)}>
-                Command
+              <button
+                className="btn"
+                type="button"
+                aria-label="Command"
+                title="Command"
+                onClick={() => setCommandOpen(true)}
+              >
+                <Command size={17} />
+                <span>Command</span>
               </button>
               {installEvent ? (
                 <button
                   className="btn"
                   type="button"
+                  aria-label="Install"
+                  title="Install"
                   onClick={() => {
                     void installEvent.prompt();
                     setInstallEvent(null);
                   }}
                 >
-                  Install
+                  <MonitorDown size={17} />
+                  <span>Install</span>
                 </button>
               ) : null}
             </div>
@@ -353,7 +387,11 @@ export function App() {
                   aria-label={label}
                   title={label}
                   type="button"
-                  aria-current={route.id === id ? 'page' : undefined}
+                  aria-current={
+                    route.id === id || (id === 'workspaces' && route.id === 'workspace')
+                      ? 'page'
+                      : undefined
+                  }
                   onClick={() => navigate({ id })}
                 >
                   <Icon size={18} />
@@ -365,7 +403,10 @@ export function App() {
           <main id="main" className="main" tabIndex={-1}>
             {!settings?.onboardingComplete ? (
               <aside className="row tip">
-                <span>Saved on this device · Use Ctrl / ⌘ K for commands</span>
+                <span>
+                  Saved on this device
+                  <span className="keyboard-tip"> · Press Ctrl or ⌘ + K for commands</span>
+                </span>
                 <button
                   className="btn"
                   onClick={() => void patchSettings({ onboardingComplete: true })}
@@ -385,11 +426,16 @@ export function App() {
                 return (
                   <button
                     key={id}
-                    aria-current={route.id === id ? 'page' : undefined}
+                    aria-label={label}
+                    aria-current={
+                      route.id === id || (id === 'workspaces' && route.id === 'workspace')
+                        ? 'page'
+                        : undefined
+                    }
                     onClick={() => navigate({ id })}
                   >
                     <Icon size={19} />
-                    {label}
+                    {id === 'landing' ? 'Team' : label}
                   </button>
                 );
               },

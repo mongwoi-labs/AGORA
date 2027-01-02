@@ -6,6 +6,7 @@ import { LibraryDialog } from '../prompts/LibraryDialog';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import {
   BookOpen,
+  LibraryBig,
   LayoutGrid,
   Columns2,
   GripVertical,
@@ -95,28 +96,11 @@ const modes = [
   ['Split', Columns2],
 ] as const;
 const stages = ['Ready', 'In progress', 'Done'] as const;
-function Mark({ i }: { i: number }) {
+function AgentNumber({ index }: { index: number }) {
   return (
-    <svg
-      aria-hidden="true"
-      width="48"
-      height="48"
-      viewBox="-25 -25 50 50"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.25"
-    >
-      {Array.from({ length: 12 }, (_, j) => (
-        <ellipse
-          key={j}
-          cx={i % 3 === 1 ? 7 : 0}
-          cy={i % 3 === 2 ? 6 : 0}
-          rx={i % 3 === 0 ? 9 : 6}
-          ry={i % 3 === 0 ? 22 : 16}
-          transform={'rotate(' + j * (i % 3 === 0 ? 15 : 20) + ')'}
-        />
-      ))}
-    </svg>
+    <span className="agent-number" aria-hidden>
+      {String(index + 1).padStart(2, '0')}
+    </span>
   );
 }
 export function Board({ install }: Props) {
@@ -596,7 +580,7 @@ function Desk({
     <div className="desk">
       <header>
         <a className="word" href="#/">
-          <img src={import.meta.env.BASE_URL + 'favicon.svg'} width="34" alt="" />
+          <img src={import.meta.env.BASE_URL + 'brand/symbol.svg'} width="34" height="34" alt="" />
           AGORA <span className="version">2.5</span>
         </a>
         <select
@@ -623,8 +607,13 @@ function Desk({
           onClick={() => useAgora.getState().setCommandOpen(true)}
         >
           <Search />
-          <span>Ctrl K</span>
+          <span>Search</span>
+          <kbd>Ctrl K</kbd>
         </button>
+        <a className="library-home-link" href="#/home" aria-label="Library" title="Library home">
+          <LibraryBig />
+          <span>Library</span>
+        </a>
         {!desktop && (
           <button
             className="install-button"
@@ -639,48 +628,52 @@ function Desk({
         <button
           className="engine"
           aria-label="Local AI"
+          title="Local AI"
           disabled={busy.length > 0}
           onClick={() => show('engine')}
         >
           <Cpu />
           <span>Local AI</span>
         </button>
-        <button disabled={busy.length > 0} onClick={() => show('tools')}>
+        <button
+          disabled={busy.length > 0}
+          aria-label="Tools"
+          title="Tools"
+          onClick={() => show('tools')}
+        >
           <Settings2 />
-          Tools
+          <span>Tools</span>
         </button>
       </header>
       <main tabIndex={-1} id="main">
         <div className="workspace-intro">
-          <div className="line title">
-            <div className="work-heading">
-              <small className="overline">
-                <i />
-                {slots.length} {slots.length === 1 ? 'agent' : 'agents'} ·{' '}
-                {team ? team.mode + ' run' : done + (done === 1 ? ' task done' : ' tasks done')}
-              </small>
-              <h1>Team dashboard</h1>
-            </div>
-            <div className="project-controls">
-              <button
-                className="create-project"
-                disabled={busy.length > 0}
-                onClick={() => show('project')}
-              >
-                <FolderPlus />
-                New project
-              </button>
-              <button
-                className="primary"
-                disabled={slots.length >= 12}
-                onClick={() => add(agent('', 'muse-web'))}
-              >
-                <Plus />
-                Add agent
-              </button>
-            </div>
+          <div className="work-heading">
+            <small className="overline">
+              <i />
+              {slots.length} {slots.length === 1 ? 'agent' : 'agents'} ·{' '}
+              {team ? team.mode + ' run' : done + (done === 1 ? ' task done' : ' tasks done')}
+            </small>
+            <h1>Team dashboard</h1>
           </div>
-          <TeamMap open={() => show('map')} />
+          <TeamMap slots={slots} open={() => show('map')} />
+          <div className="project-controls">
+            <button
+              className="create-project"
+              disabled={busy.length > 0}
+              onClick={() => show('project')}
+            >
+              <FolderPlus />
+              New project
+            </button>
+            <button
+              className="primary"
+              disabled={slots.length >= 12}
+              onClick={() => add(agent('', 'muse-web'))}
+            >
+              <Plus />
+              Add agent
+            </button>
+          </div>
         </div>
         {failed && (
           <p role="alert" className="recovery">
@@ -718,7 +711,7 @@ function Desk({
               disabled={busy.length > 0}
               value={brief}
               onChange={(e) => update({ brief: e.target.value })}
-              placeholder="What should your team accomplish? Give all agents the same context…"
+              placeholder="Describe the goal, audience and format for every agent…"
             />
           </div>
           <UsageSummary team={slots} runs={activity} open={() => show('usage')} />
@@ -801,7 +794,7 @@ function Desk({
                 ? 'Run on this device. Verify model answers before using them.'
                 : desktop
                   ? 'Each supported agent opens its own temporary panel. Paste and send the task there, then log the completed run here.'
-                  : 'Open a service in its own tab. For separate accounts, use separate browser profiles.'}
+                  : 'Each service opens in a new tab. Use separate browser profiles for different accounts.'}
           </p>
           <small>
             <progress
@@ -827,7 +820,7 @@ function Desk({
                     input?.focus({ preventScroll: true });
                   }}
                 >
-                  <Mark i={i} />
+                  <AgentNumber index={i} />
                   {s.role || 'Untitled'}
                 </button>
               ))}
@@ -846,7 +839,7 @@ function Desk({
                   aria-pressed={s.id === selected.id}
                   onClick={() => select(s.id)}
                 >
-                  <Mark i={i} />
+                  <AgentNumber index={i} />
                   {s.role || 'Untitled'}
                 </button>
               ))}
@@ -996,7 +989,7 @@ function Desk({
                 className={'member tint' + (i % 4)}
                 onClick={() => focusAgent(s.id)}
               >
-                <Mark i={i} />
+                <AgentNumber index={i} />
                 <span>
                   {s.role || 'Untitled'}
                   <small>

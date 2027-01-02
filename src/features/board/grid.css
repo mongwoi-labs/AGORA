@@ -22,7 +22,7 @@
 .board-shell .desk .station {
   background: var(--elev-1);
   border: var(--edge);
-  border-radius: 15px;
+  border-radius: 13px;
   padding: 17px;
   box-shadow: 0 2px 5px #0000000b;
   min-width: 0;
@@ -83,13 +83,14 @@
   border-color: color-mix(in srgb, var(--tone) 55%, transparent);
 }
 .board-shell .desk .station .launch {
-  background: var(--tone);
-  color: #111425;
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-raised));
+  color: var(--accent);
   font-weight: 750;
-  border: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
 }
 .board-shell .desk .station .launch:hover {
-  filter: brightness(1.08);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .board-shell .desk .agent-grid[data-width='dense'] .station {
   padding: 12px;

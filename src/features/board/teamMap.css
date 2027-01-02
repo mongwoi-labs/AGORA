@@ -1,0 +1,130 @@
+.board-shell .desk .team-map {
+  width: clamp(215px, 21.4vw, 324px);
+  height: 116px;
+  background: transparent;
+  padding: 0 0 9px;
+  margin: 0;
+  position: relative;
+  isolation: isolate;
+  color: var(--fg-muted);
+}
+.desk .team-map::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, currentColor 0.7px, transparent 0.9px);
+  background-size: 12px 12px;
+  mask-image: radial-gradient(ellipse, black, transparent 75%);
+  opacity: 0.26;
+  z-index: -1;
+}
+.board-shell .desk .team-map .team-flow {
+  width: 100%;
+  height: 100%;
+}
+.team-map .wire {
+  stroke: color-mix(in srgb, var(--accent) 32%, var(--bg-raised));
+  stroke-width: 1.5;
+}
+.team-map .endpoint {
+  stroke: color-mix(in srgb, var(--fg) 25%, var(--bg));
+  fill: var(--elev-1);
+}
+.team-map .map-core {
+  stroke: #37705b;
+  fill: #0e201a;
+}
+.team-map .corners,
+.team-map .transfer {
+  stroke: var(--accent);
+  stroke-width: 1.7;
+}
+.team-map .transfer {
+  stroke-dasharray: 8 92;
+  stroke-dashoffset: -42;
+}
+.team-map .agent-node[data-stage='Done'] {
+  color: var(--accent);
+}
+.team-map .agent-node[data-stage='In progress'] .endpoint,
+.team-map[data-highlight='true']:is(:hover, :focus-visible) .endpoint {
+  stroke: var(--accent);
+}
+.desk .team-map span {
+  position: absolute;
+  font: 650 11px var(--font-ui);
+  bottom: 3px;
+  left: 0;
+  right: 17%;
+}
+.desk .team-map:is(:hover, :focus-visible) span {
+  color: var(--accent);
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .team-map[data-motion='play'] .transfer {
+    animation: brief-route 1.05s 0.12s ease-in-out both;
+  }
+  .team-map[data-motion='play'] .outgoing {
+    animation-delay: 1.05s;
+  }
+  .team-map[data-motion='play'] .map-logo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: receive-brief 0.7s 0.7s ease-in-out;
+  }
+  .team-map[data-motion='play']:is(:hover, :focus-visible) .transfer {
+    animation-name: preview-route;
+  }
+}
+@keyframes brief-route {
+  from {
+    stroke-dashoffset: 8;
+  }
+  to {
+    stroke-dashoffset: -96;
+  }
+}
+@keyframes preview-route {
+  from {
+    stroke-dashoffset: 8;
+  }
+  to {
+    stroke-dashoffset: -96;
+  }
+}
+@keyframes receive-brief {
+  50% {
+    transform: scale(1.13);
+  }
+}
+@media (max-width: 970px) {
+  .board-shell .desk .team-map {
+    width: clamp(195px, 31vw, 265px);
+  }
+}
+@media (max-width: 740px) {
+  .board-shell .desk .team-map {
+    width: min(36vw, 175px);
+    height: 76px;
+    justify-self: end;
+  }
+  .desk .team-map span {
+    bottom: 1px;
+    right: 10%;
+  }
+}
+@media (max-width: 470px) {
+  .board-shell .desk .team-map {
+    width: 27vw;
+    height: 64px;
+  }
+  .desk .team-map span {
+    font-size: 10px;
+    right: 0;
+  }
+  .team-map .wire,
+  .team-map .transfer {
+    stroke-width: 3;
+  }
+}

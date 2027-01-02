@@ -182,6 +182,7 @@ test('grid offers all AI sites, remembers card size and allows twelve assignment
   await expect(add).toBeDisabled();
   await page.reload();
   await expect(page.locator('.station')).toHaveCount(12);
+  await expect(page.locator('.team-map .agent-node')).toHaveCount(12);
   await expect(size).toHaveValue('dense');
   await expect(service).toHaveValue('codex');
   for (const width of [360, 390, 768, 1024, 1440]) {
@@ -190,4 +191,114 @@ test('grid offers all AI sites, remembers card size and allows twelve assignment
       width,
     );
   }
+});
+
+test('team map reflects assignments and stays still with reduced motion', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const map = page.getByRole('button', { name: 'Team map' });
+  await expect(map.locator('.agent-node')).toHaveCount(3);
+  await expect(map.locator('.map-logo')).toHaveCSS('animation-name', 'none');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 740, 768, 971, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 940 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    const title = await page.locator('h1').first().boundingBox();
+    const mapBox = await map.boundingBox();
+    expect(title!.x + title!.width).toBeLessThanOrEqual(mapBox!.x + 1);
+    if ([390, 768, 1440].includes(width))
+      await page.screenshot({
+        path: info.outputPath('workspace-' + width + '.png'),
+        fullPage: true,
+      });
+  }
+  await page.getByLabel('Task status').first().selectOption('Done');
+  await expect(map.locator('.agent-node[data-stage="Done"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Add agent', exact: true }).click();
+  await expect(map.locator('.agent-node')).toHaveCount(4);
+  await map.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('light theme and map animation preferences survive a return to the board', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  const map = page.getByRole('button', { name: 'Team map' });
+  await expect(map.locator('.map-logo')).toHaveCSS('animation-name', 'receive-brief');
+  await page.goto('./#/settings');
+  await page.getByRole('combobox', { name: /Theme/i }).selectOption('light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const animate = page.getByRole('checkbox', { name: 'Animate the team map' });
+  // Settings are reflected after the IndexedDB write completes.
+  await expect(animate).toBeChecked();
+  await animate.click();
+  await expect(animate).not.toBeChecked();
+  await page.reload();
+  await expect(animate).not.toBeChecked();
+  await page.goto('./#/');
+  await expect(map.locator('.map-logo')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.station').first()).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  );
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f3f6f4');
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: info.outputPath('daylight.png'), fullPage: true });
+});
+
+test('workspace tools remain usable on narrow and wide layouts', async ({ page }, info) => {
+  for (const [route, heading] of [
+    ['home', 'Library home'],
+    ['providers', 'Provider registry'],
+    ['notes', 'Notes'],
+    ['agents', 'Agent studio'],
+    ['prompts', 'Prompt studio'],
+    ['profiles', 'Account profiles'],
+    ['workspaces', 'Workspaces'],
+    ['settings', 'Settings'],
+  ] as const) {
+    await page.goto('./#/' + route);
+    await expect(page.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    if (['home', 'providers', 'prompts', 'settings'].includes(route))
+      await page.screenshot({ path: info.outputPath(route + '.png') });
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 850 });
+      const actual = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect.soft(actual, route + ' at ' + width).toBeLessThanOrEqual(width);
+    }
+    await page.setViewportSize(
+      info.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1280, height: 900 },
+    );
+  }
+});
+
+test('go from library recommendations to the handbook, providers and team setup', async ({
+  page,
+}, info) => {
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Library', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Get the free PDF/ })).toHaveAttribute(
+    'href',
+    /prompt-library\/$/,
+  );
+  await page.getByRole('link', { name: 'Browse prompts' }).click();
+  await expect(page.getByRole('dialog', { name: /Prompt library/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto('./#/providers');
+  await page.getByLabel('Search providers').fill('ChatGPT');
+  const card = page.locator('.service-directory .grid-cards .card').first();
+  await card.locator('summary').click();
+  await expect(card.getByLabel('Assign to workspace')).toBeVisible();
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Run team', exact: true }).click();
+  await page.getByRole('button', { name: /Relay/ }).click();
+  await expect(page.getByRole('button', { name: /Relay/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: info.outputPath('run-setup.png') });
 });

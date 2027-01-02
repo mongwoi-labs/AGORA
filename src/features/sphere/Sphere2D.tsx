@@ -17,9 +17,11 @@ export function Sphere2D({
 
           onClick={() => onSelect(provider)}
         >
-          <strong>{provider.customIcon || provider.name.slice(0, 1)}</strong>
-          <div>{provider.name}</div>
-          <div className="muted">{provider.category}</div>
+          <strong aria-hidden>{provider.customIcon || provider.name.slice(0, 1)}</strong>
+          <span>
+            {provider.name}
+            <small>{provider.category}</small>
+          </span>
         </button>
       ))}
     </div>

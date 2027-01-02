@@ -9,14 +9,12 @@
 }
 .desk .usage-summary {
   border: var(--edge);
-  border-radius: 16px;
+  border-radius: 13px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   text-align: left;
-  background:
-    linear-gradient(125deg, #9374ff10, transparent 70%),
-    color-mix(in srgb, var(--elev-1) 70%, var(--bg));
+  background: var(--elev-1);
   padding: 16px 18px;
   gap: 16px;
 }
@@ -238,7 +236,7 @@
 .usage-history li span {
   width: 75%;
   max-width: 28px;
-  background: linear-gradient(#b39aff, #7853e5);
+  background: var(--accent);
   border-radius: 5px 5px 2px 2px;
 }
 .usage-recent summary {

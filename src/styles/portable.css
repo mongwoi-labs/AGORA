@@ -1,7 +1,7 @@
 .portable {
   --font-ui: Manrope, system-ui, sans-serif;
-  --font-display: AgoraSerif, Georgia, serif;
-  background: radial-gradient(ellipse 95% 72% at 50% -20%, #8263f533, transparent), var(--bg);
+  --font-display: var(--font-ui);
+  background: var(--bg);
   color: var(--fg);
   display: flex;
   flex-direction: column;

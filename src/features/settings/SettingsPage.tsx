@@ -9,6 +9,15 @@ import {
 } from '../../persistence/backup';
 import type { AccentId, Density, ThemeMode } from '../../domain/types';
 
+const blocks: Record<string, string> = {
+  continue: 'Prompts and handbook',
+  providers: 'Quick launch',
+  workspaces: 'Workspaces',
+  prompts: 'Saved prompts',
+  notes: 'Notes',
+  sphere: 'Provider directory',
+};
+
 export function SettingsPage() {
   const settings = useAgora((s) => s.settings);
   const workspaces = useAgora((s) => s.workspaces);
@@ -22,78 +31,83 @@ export function SettingsPage() {
   if (!settings) return null;
 
   return (
-    <div className="stack">
+    <div className="stack preferences">
       <header>
         <h1>Settings</h1>
         <p className="muted">
           Personalization stays on this device. Local storage is not encryption.
         </p>
       </header>
-      <section className="panel stack">
-        <label className="field">
-          Theme
-          <select
-            value={settings.theme}
-            onChange={(e) => void patchSettings({ theme: e.target.value as ThemeMode })}
-          >
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-            <option value="system">System</option>
-          </select>
-        </label>
-        <label className="field">
-          Accent
-          <select
-            value={settings.accent}
-            onChange={(e) => void patchSettings({ accent: e.target.value as AccentId })}
-          >
-            <option value="violet">Wisdom Violet</option>
-            <option value="mint">Intellect Mint</option>
-            <option value="gold">Ancient Gold</option>
-          </select>
-        </label>
-        <label className="field">
-          Density
-          <select
-            value={settings.density}
-            onChange={(e) => void patchSettings({ density: e.target.value as Density })}
-          >
-            <option value="comfortable">Comfortable</option>
-            <option value="compact">Compact</option>
-          </select>
-        </label>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={settings.sidebarCollapsed}
-            onChange={(e) => void patchSettings({ sidebarCollapsed: e.target.checked })}
-          />
-          Collapse sidebar
-        </label>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={settings.animations}
-            onChange={(e) => void patchSettings({ animations: e.target.checked })}
-          />
-          Animations
-        </label>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={settings.enable3d}
-            onChange={(e) => void patchSettings({ enable3d: e.target.checked })}
-          />
-          Enable 3D sphere
-        </label>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={settings.pointerLighting}
-            onChange={(e) => void patchSettings({ pointerLighting: e.target.checked })}
-          />
-          Pointer lighting
-        </label>
+      <section className="panel stack appearance">
+        <h2>Appearance</h2>
+        <div className="preference-fields">
+          <label className="field">
+            Theme
+            <select
+              value={settings.theme}
+              onChange={(e) => void patchSettings({ theme: e.target.value as ThemeMode })}
+            >
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+              <option value="system">System</option>
+            </select>
+          </label>
+          <label className="field">
+            Accent
+            <select
+              value={settings.accent}
+              onChange={(e) => void patchSettings({ accent: e.target.value as AccentId })}
+            >
+              <option value="violet">Jade</option>
+              <option value="mint">Mint</option>
+              <option value="gold">Sand</option>
+            </select>
+          </label>
+          <label className="field">
+            Density
+            <select
+              value={settings.density}
+              onChange={(e) => void patchSettings({ density: e.target.value as Density })}
+            >
+              <option value="comfortable">Comfortable</option>
+              <option value="compact">Compact</option>
+            </select>
+          </label>
+        </div>
+        <div className="preference-options">
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={settings.sidebarCollapsed}
+              onChange={(e) => void patchSettings({ sidebarCollapsed: e.target.checked })}
+            />
+            Collapse sidebar
+          </label>
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={settings.animations}
+              onChange={(e) => void patchSettings({ animations: e.target.checked })}
+            />
+            Animations
+          </label>
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={settings.enable3d}
+              onChange={(e) => void patchSettings({ enable3d: e.target.checked })}
+            />
+            Animate the team map
+          </label>
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={settings.pointerLighting}
+              onChange={(e) => void patchSettings({ pointerLighting: e.target.checked })}
+            />
+            Highlight agents on hover
+          </label>
+        </div>
         <label className="field">
           Default workspace
           <select
@@ -122,6 +136,8 @@ export function SettingsPage() {
           />
           Reduce motion
         </label>
+      </section>
+      <section className="panel stack layout-order">
         <h2>Library home order</h2>
         {Array.from(new Set([...settings.dashboardOrder, ...DEFAULT_DASHBOARD]))
           .filter((id) => DEFAULT_DASHBOARD.includes(id))
@@ -129,7 +145,7 @@ export function SettingsPage() {
             <div className="row" key={id}>
               <button
                 className="btn"
-                aria-label={'Move ' + id + ' up'}
+                aria-label={'Move ' + blocks[id] + ' up'}
                 disabled={i === 0}
                 onClick={() => {
                   const next = [...order];
@@ -140,9 +156,11 @@ export function SettingsPage() {
               >
                 ↑
               </button>
-              {id}
+              {blocks[id]}
             </div>
           ))}
+      </section>
+      <section className="panel stack shortcut-settings">
         <h2>Keyboard shortcuts</h2>
         <p>
           Use mod for Ctrl or ⌘. Mod+K always opens commands. Browser shortcuts can take priority.

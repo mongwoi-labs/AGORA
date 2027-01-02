@@ -2,13 +2,7 @@
 .board-shell .desk {
   padding: 0;
   color: var(--fg);
-  background:
-    radial-gradient(
-      ellipse 66% 50% at 82% 2%,
-      color-mix(in srgb, var(--accent) 12%, transparent),
-      transparent
-    ),
-    var(--bg);
+  background: var(--bg);
 }
 .board-shell .desk::before {
   display: none;
@@ -47,63 +41,6 @@
 .board-shell .desk main {
   padding-top: 0;
 }
-.desk .workspace-intro {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  position: relative;
-  min-height: 148px;
-}
-.desk .workspace-intro .title {
-  display: flex;
-  gap: 22px;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  padding: 22px 0;
-}
-.desk .overline {
-  font: 700 11px var(--font-ui);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink);
-  margin-bottom: 7px;
-  gap: 10px;
-}
-.desk .overline i {
-  height: 7px;
-  width: 7px;
-  background: #50e5c2;
-  border-radius: 50%;
-  box-shadow: 0 0 13px #50e5c2a0;
-}
-.desk .team-map {
-  width: clamp(215px, 23vw, 346px);
-  height: 158px;
-  position: relative;
-  isolation: isolate;
-  padding: 0;
-  margin-left: 1.5vw;
-}
-.desk .team-map canvas {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
-}
-.desk .team-map span {
-  font-size: 11px;
-  position: absolute;
-  bottom: 12%;
-  right: 0;
-  color: var(--ink);
-}
-.desk .team-map:not(:disabled):hover {
-  background: radial-gradient(ellipse, #9280ff14, transparent 68%);
-}
-.desk .team-map:hover span {
-  text-decoration: underline;
-}
 .desk .member {
   justify-content: flex-start;
   overflow-wrap: anywhere;
@@ -130,14 +67,6 @@
   overflow: hidden;
   box-shadow: 0 10px 25px -14px #0002;
 }
-.desk .station:before {
-  content: '';
-  height: 1px;
-  position: absolute;
-  inset: 0 8% auto;
-  background: linear-gradient(90deg, transparent, var(--tone), transparent);
-  opacity: 0.7;
-}
 .desk .station .handle {
   cursor: grab;
   color: var(--fg-muted);
@@ -162,14 +91,6 @@
 }
 .desk .station .foot {
   align-self: end;
-}
-.desk .station .launch {
-  background: color-mix(in srgb, var(--tone) 22%, var(--bg));
-  border-color: color-mix(in srgb, var(--tone) 35%, transparent);
-}
-.desk .station .launch:not(:disabled):hover {
-  background: var(--tone);
-  color: #141020;
 }
 .desk .lanes section {
   min-height: 130px;
@@ -216,12 +137,8 @@
 }
 .board-shell .desk .primary {
   border: 1px solid #ffffff14;
-  background: linear-gradient(
-    116deg,
-    color-mix(in srgb, var(--accent) 60%, white),
-    color-mix(in srgb, var(--accent) 91%, white)
-  );
-  color: #100e1d;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .board-shell .desk .primary:hover {
   filter: brightness(1.09);
@@ -272,33 +189,11 @@
   .board-shell .desk main {
     padding-inline: 3vw;
   }
-  .desk .workspace-intro .title {
-    gap: 12px;
-  }
   .desk .search-button span {
     display: none;
   }
-  .desk .workspace-intro {
-    min-height: 132px;
-  }
-  .desk .team-map {
-    height: 130px;
-  }
 }
 @media (max-width: 970px) {
-  .desk .workspace-intro .title {
-    display: grid;
-  }
-  .desk .team-map {
-    width: 32vw;
-    height: 145px;
-  }
-  .desk .team-map span {
-    bottom: 4%;
-  }
-  .desk .team-map canvas {
-    inset: -3% 0 auto;
-  }
   .desk .install-button span {
     display: none;
   }
@@ -338,39 +233,6 @@
   .desk header .install-button {
     padding: 5px;
   }
-  .desk .workspace-intro {
-    min-height: 130px;
-  }
-  .desk .workspace-intro .title {
-    padding: 17px 0;
-  }
-  .desk .team-map {
-    width: 26vw;
-    height: 104px;
-    margin: 0;
-    position: absolute;
-    right: 0;
-    top: 3px;
-  }
-  .desk .team-map canvas {
-    height: 82%;
-  }
-  .desk .team-map span {
-    font-size: 10px;
-    right: 14%;
-    bottom: 12%;
-  }
-  .desk .overline {
-    font-size: 10px;
-    letter-spacing: 0.11em;
-  }
-  .desk .project-controls button {
-    min-height: 40px;
-    padding: 7px 11px;
-  }
-  .desk .project-controls .primary {
-    padding: 7px 12px;
-  }
   .desk .station .line.actions > * {
     min-height: 44px;
   }
@@ -404,33 +266,6 @@
   }
 }
 @media (max-width: 450px) {
-  .desk .team-map {
-    top: 0;
-    width: 30vw;
-    height: 79px;
-  }
-  .desk .team-map span {
-    bottom: 7%;
-    right: 18%;
-  }
-  .desk .workspace-intro .title {
-    gap: 15px;
-  }
-  .desk .title h1 {
-    font-size: clamp(24px, 7vw, 30px);
-  }
-  .desk .project-controls {
-    gap: 10px;
-  }
-  .desk .project-controls > button {
-    flex: 1;
-  }
-  .desk .title .project-controls {
-    width: calc(100vw - 28px);
-  }
-  .desk .title .project-controls button {
-    white-space: nowrap;
-  }
   .desk header select {
     max-width: 21vw;
   }
@@ -442,9 +277,6 @@
   }
 }
 @media (max-width: 370px) {
-  .desk .word img {
-    display: none;
-  }
   .board-shell .desk .views > div button {
     font-size: 12px;
     padding: 5px;
@@ -472,19 +304,265 @@
   }
   .desk nav.jump button {
     border: var(--edge);
-    border-radius: 30px;
+    border-radius: 9px;
     font-size: 12px;
-    min-height: 36px;
+    min-height: 44px;
     padding: 6px 10px;
     white-space: nowrap;
     max-width: 195px;
     overflow: hidden;
   }
-  .desk .jump svg[viewBox] {
-    width: 18px;
-    height: 18px;
-  }
   .desk .tiles .station {
     scroll-margin-top: 65px;
+  }
+}
+
+/* The dashboard order also matches the keyboard order at each breakpoint. */
+.desk header .word {
+  color: var(--fg);
+  gap: 9px;
+  font-weight: 800;
+}
+.desk header .word img {
+  height: auto;
+}
+.desk header button {
+  font-size: 13px;
+  color: var(--ink);
+}
+.desk header .search-button {
+  border: var(--edge);
+  padding: 5px 8px 5px 12px;
+  gap: 10px;
+}
+.desk header kbd {
+  color: var(--fg-muted);
+  background: var(--elev-1);
+  font: 500 11px var(--font-mono);
+  padding: 5px 7px;
+  border-radius: 5px;
+}
+.desk .workspace-intro {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding-block: 10px 17px;
+}
+.desk .work-heading {
+  min-width: 0;
+}
+.desk .overline {
+  color: var(--ink);
+  font: 500 11px/1.4 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.desk .overline i {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.desk .project-controls {
+  justify-content: end;
+}
+.board-shell .desk .project-controls button {
+  font-weight: 700;
+  min-height: 44px;
+  padding: 10px 15px;
+}
+.desk .briefbox {
+  border-radius: 13px;
+}
+.desk .briefbox .line {
+  justify-content: flex-start;
+  gap: 7px 14px;
+}
+.desk .briefbox strong svg {
+  color: var(--accent);
+}
+.desk .briefbox strong {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.desk .briefbox small[role='status'] {
+  order: 1;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.desk .briefbox .open-library {
+  order: 2;
+  font-weight: 700;
+  color: var(--accent-2);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent-2) 24%, transparent);
+}
+.desk .briefbox textarea {
+  padding: 7px 0;
+  font-size: 15px;
+  line-height: 1.5;
+  border-radius: 5px;
+}
+.desk .views > div {
+  background: var(--elev-1);
+  border-radius: 10px;
+}
+.board-shell .desk .views > div button {
+  font-weight: 650;
+  border-radius: 7px;
+}
+.board-shell .desk .views > div [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 11%, var(--elev-1));
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.desk .views .start-team {
+  padding-inline: 19px;
+}
+.desk .station label {
+  font-size: 13px;
+  font-weight: 650;
+}
+.desk .station label textarea {
+  font-weight: 450;
+}
+.desk .station :is(.foot select, .identity select) {
+  cursor: pointer;
+}
+.desk .station .identity select {
+  padding-right: 5px;
+}
+@media (max-width: 1040px) {
+  .desk .workspace-intro {
+    grid-template-columns: 1fr auto auto;
+    gap: 12px;
+  }
+  .board-shell .desk .project-controls button {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 970px) {
+  .desk .workspace-intro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 20px;
+  }
+  .desk .team-map {
+    grid-area: 1/2/3/3;
+  }
+  .desk .project-controls {
+    justify-content: start;
+  }
+}
+@media (max-width: 740px) {
+  .desk .workspace-intro {
+    padding-block: 12px 16px;
+    gap: 10px 2px;
+  }
+  .desk .team-map {
+    grid-area: 1/2/2/3;
+  }
+  .desk .project-controls {
+    grid-column: 1/-1;
+  }
+  .desk .project-controls button {
+    flex: 1;
+  }
+  .desk .work-heading h1 {
+    font-size: clamp(21px, 6.25vw, 30px);
+  }
+  .desk .overline {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+    gap: 6px;
+  }
+  .desk .briefbox .line {
+    gap: 4px;
+  }
+  .desk .briefbox strong {
+    font-size: 14px;
+  }
+  .desk .briefbox textarea {
+    font-size: 16px;
+    padding-block: 2px;
+  }
+  .desk header button[title] {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 5px;
+  }
+  .board-shell .desk header .engine {
+    border: 0;
+  }
+  .board-shell .desk header .engine svg {
+    display: block;
+  }
+  .board-shell .desk header .engine span {
+    display: none;
+  }
+  .desk header .word {
+    gap: 5px;
+  }
+  .desk header .word img {
+    width: 27px;
+  }
+  .desk header select {
+    min-height: 44px;
+  }
+}
+@media (max-width: 525px) {
+  .desk .briefbox small[role='status'] {
+    order: 3;
+  }
+  .desk .briefbox .open-library {
+    padding-inline: 7px;
+    gap: 5px;
+  }
+  .desk .briefbox strong {
+    gap: 6px;
+  }
+  .desk header button[title='Tools'] span {
+    display: none;
+  }
+  .board-shell .desk header select {
+    max-width: min(29vw, 125px);
+    min-width: 0;
+    flex: 1;
+  }
+}
+@media (max-width: 360px) {
+  .desk .work-heading h1 {
+    font-size: 20px;
+  }
+  .desk .briefbox strong svg {
+    display: none;
+  }
+  .board-shell .desk .project-controls button {
+    padding-inline: 6px;
+  }
+  .desk header .word img {
+    width: 24px;
+  }
+}
+.desk header .library-home-link {
+  font-size: 13px;
+  color: var(--ink);
+}
+@media (max-width: 1040px) {
+  .desk header .library-home-link span {
+    display: none;
+  }
+  .desk header .library-home-link {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 5px;
+  }
+}
+@media (max-width: 376px) {
+  .desk header .library-home-link {
+    display: none;
   }
 }

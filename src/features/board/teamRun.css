@@ -31,13 +31,13 @@
 .desk .team-run .primary,
 .desk .views .start-team {
   background: var(--accent);
-  color: #100d1f;
+  color: var(--on-accent);
   font-weight: 750;
   border: 0;
 }
 [data-theme='light'] .desk .team-run .primary,
 [data-theme='light'] .desk .views .start-team {
-  background: #583cb7;
+  background: #076145;
   color: white;
 }
 .desk .views .start-team {
@@ -181,7 +181,7 @@
   display: grid;
   place-items: center;
   background: var(--tone);
-  color: #110e1b;
+  color: var(--on-accent);
   border-radius: 50%;
   width: 25px;
   height: 25px;
@@ -215,7 +215,7 @@
   min-width: 0;
 }
 .desk .run-work h3 {
-  font-family: AgoraSerif, serif;
+  font-family: var(--font-ui);
   font-size: 27px;
   letter-spacing: -0.035em;
   line-height: 1.2;
@@ -303,7 +303,7 @@
 }
 .desk .team-run progress::-webkit-progress-value {
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--accent), #50e5c2);
+  background: linear-gradient(90deg, var(--accent), #9feace);
 }
 .desk .team-run progress::-moz-progress-bar {
   background: var(--accent);

@@ -348,7 +348,11 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
       {!portable && (
         <a
           className="catalog-book"
-          href={location.protocol === 'agora:' ? 'https://mongwoi-labs.github.io/AGORA/prompt-library/' : import.meta.env.BASE_URL + 'prompt-library/'}
+          href={
+            location.protocol === 'agora:'
+              ? 'https://mongwoi-labs.github.io/AGORA/prompt-library/'
+              : import.meta.env.BASE_URL + 'prompt-library/'
+          }
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -441,7 +445,6 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
         <div ref={scroll} className="catalog-list">
           {results.map((p) => (
             <article key={p.id} style={colors(p)}>
-              <span className="catalog-orbit" aria-hidden />
               <div className="catalog-card-head">
                 <Topic item={p} />
                 {favorite(p)}

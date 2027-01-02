@@ -31,18 +31,18 @@ export function appendRun(runs: Run[] = [], event: Run) {
   return [...runs, event].slice(-limit);
 }
 export const palette = [
-  '#ad94ff',
-  '#50e5c2',
-  '#efbd78',
-  '#90c8ff',
-  '#ff96a3',
-  '#c2ef84',
-  '#d98bef',
-  '#6ed8ed',
-  '#fb965e',
-  '#d9b8ff',
-  '#ed86bc',
-  '#bdd0f7',
+  '#36dda1',
+  '#9feace',
+  '#9abfb2',
+  '#a4cadb',
+  '#e39c99',
+  '#c6d48f',
+  '#bbadd4',
+  '#6cb3b6',
+  '#ddb586',
+  '#d7c0c1',
+  '#c68796',
+  '#789abc',
 ];
 function midnight(now: number, daysBack: number) {
   const date = new Date(now);

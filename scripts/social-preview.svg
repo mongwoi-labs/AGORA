@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="AGORA by Mongwoi Labs">
+  <rect width="1200" height="630" fill="#0b0e0d"/>
+  <g transform="translate(60 162.639) scale(0.243)"><path fill="#22d69a" d="M114 1009 577 194Q582 183 595 183H660Q673 183 679 195L734 291 474 748Z"/>
+  <path fill="#bdf5df" d="M747 316 1163 1044Q1174 1070 1149 1070H967L633 514Z"/>
+  <path fill="#22d69a" d="M475 772H762L940 1070H917Q907 1070 902 1061L841 962Q839 958 832 958H419Q413 958 411 963L348 1065Q345 1071 338 1071H103Q77 1071 103 1041Z"/></g>
+  <path stroke="#33463e" stroke-width="2" d="M373 209v212"/>
+  <g font-family="DejaVu Sans,sans-serif"><text fill="#72dcb2" letter-spacing="4" font-size="20" x="427" y="241">MONGWOI LABS</text>
+  <text fill="#f3f7f5" font-weight="700" font-size="92" letter-spacing="10" x="423" y="339">AGORA</text>
+  <text fill="#c0cec9" font-size="32" x="427" y="405">Beyond Intelligence. Toward Wisdom.</text></g>
+</svg>
