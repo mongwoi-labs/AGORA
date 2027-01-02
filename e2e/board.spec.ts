@@ -235,7 +235,11 @@ test('light theme and map animation preferences survive a return to the board', 
   await page.getByRole('combobox', { name: /Theme/i }).selectOption('light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const animate = page.getByRole('checkbox', { name: 'Animate the team map' });
-  await animate.uncheck();
+  // Settings are reflected after the IndexedDB write completes.
+  await expect(animate).toBeChecked();
+  await animate.click();
+  await expect(animate).not.toBeChecked();
+  await page.reload();
   await expect(animate).not.toBeChecked();
   await page.goto('./#/');
   await expect(map.locator('.map-logo')).toHaveCSS('animation-name', 'none');
@@ -246,4 +250,31 @@ test('light theme and map animation preferences survive a return to the board', 
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f3f6f4');
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: info.outputPath('daylight.png'), fullPage: true });
+});
+
+test('workspace tools remain usable on narrow and wide layouts', async ({ page }, info) => {
+  for (const [route, heading] of [
+    ['home', 'Library home'],
+    ['providers', 'Provider registry'],
+    ['notes', 'Notes'],
+    ['agents', 'Agent studio'],
+    ['prompts', 'Prompt studio'],
+    ['profiles', 'Account profiles'],
+    ['workspaces', 'Workspaces'],
+    ['settings', 'Settings'],
+  ] as const) {
+    await page.goto('./#/' + route);
+    await expect(page.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    if (['home', 'providers', 'prompts', 'settings'].includes(route))
+      await page.screenshot({ path: info.outputPath(route + '.png') });
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 850 });
+      const actual = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect.soft(actual, route + ' at ' + width).toBeLessThanOrEqual(width);
+    }
+    await page.setViewportSize(
+      info.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1280, height: 900 },
+    );
+  }
 });
