@@ -278,3 +278,27 @@ test('workspace tools remain usable on narrow and wide layouts', async ({ page }
     );
   }
 });
+
+test('go from library recommendations to the handbook, providers and team setup', async ({
+  page,
+}, info) => {
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Library', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Get the free PDF/ })).toHaveAttribute(
+    'href',
+    /prompt-library\/$/,
+  );
+  await page.getByRole('link', { name: 'Browse prompts' }).click();
+  await expect(page.getByRole('dialog', { name: /Prompt library/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto('./#/providers');
+  await page.getByLabel('Search providers').fill('ChatGPT');
+  const card = page.locator('.service-directory .grid-cards .card').first();
+  await card.locator('summary').click();
+  await expect(card.getByLabel('Assign to workspace')).toBeVisible();
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Run team', exact: true }).click();
+  await page.getByRole('button', { name: /Relay/ }).click();
+  await expect(page.getByRole('button', { name: /Relay/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: info.outputPath('run-setup.png') });
+});

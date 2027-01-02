@@ -1,5 +1,5 @@
 const PREFIX = 'agora-shell:' + self.registration.scope + ':';
-const VERSION = PREFIX + '1800d7d90901ec26fae6';
+const VERSION = PREFIX + '18c75d0ddff688d3ffec';
 self.addEventListener('install', (event) =>
   event.waitUntil(
     (async () => {

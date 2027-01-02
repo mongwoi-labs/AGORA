@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import {
   ArrowUpRight,
   FilePlus2,
-  Users,
   SquareTerminal,
   Layers,
   NotebookPen,
   ArrowRight,
   Star,
+  BookOpen,
 } from 'lucide-react';
 import { navigate } from '../../app/router';
 import { useAgora } from '../../app/store';
@@ -40,65 +40,92 @@ export function Home() {
     .sort((a, b) => Number(b.favorite) - Number(a.favorite));
   const blocks: Record<string, ReactNode> = {
     continue: (
-      <section key="continue" className="desk panel">
-        <div className="row">
-          <span className="badge">
-            {active?.name ?? 'No workspace'} &nbsp; / &nbsp; {profile?.name ?? 'No profile'}
-          </span>
-        </div>
-        <h2>What will you explore?</h2>
-        <div className="row">
-          <button
-            className="btn btn-primary"
-            onClick={() => navigate({ id: 'notes', param: 'new' })}
-          >
-            <FilePlus2 />
-            New note
-          </button>
-          <button className="btn" onClick={() => navigate({ id: 'prompts', param: 'new' })}>
-            <SquareTerminal />
-            New prompt
-          </button>
-          <button className="btn" onClick={() => navigate({ id: 'landing' })}>
-            <Users />
-            Team dashboard
-          </button>
-        </div>
-        {recents.length > 0 && (
-          <div className="row recent">
-            Recent{' '}
-            {recents.slice(0, 4).map((r) => (
-              <button
-                key={r.id}
-                className="badge"
-                onClick={() =>
-                  navigate({
-                    id: (
-                      {
-                        note: 'notes',
-                        provider: 'providers',
-                        prompt: 'prompts',
-                        agent: 'agents',
-                        workspace: 'workspace',
-                        comparison: 'compare',
-                      } as const
-                    )[r.kind],
-                    param: r.targetId,
-                  })
-                }
-              >
-                {r.label}
-              </button>
-            ))}
+      <section key="continue" className="library-lead">
+        <div className="library-start">
+          <div className="row">
+            <span className="badge">
+              {active?.name ?? 'No workspace'} &nbsp; / &nbsp; {profile?.name ?? 'No profile'}
+            </span>
           </div>
-        )}
+          <h2>Start with a prompt</h2>
+          <p>Choose an example, tailor it to your brief and save it to your prompt studio.</p>
+          <div className="row library-actions">
+            <a className="btn btn-primary" href="#/prompts/library">
+              <BookOpen />
+              Browse prompts
+            </a>
+            <button className="btn" onClick={() => navigate({ id: 'notes', param: 'new' })}>
+              <FilePlus2 />
+              New note
+            </button>
+            <button className="btn" onClick={() => navigate({ id: 'prompts', param: 'new' })}>
+              <SquareTerminal />
+              New prompt
+            </button>
+          </div>
+          {recents.length > 0 && (
+            <div className="row recent">
+              Recent{' '}
+              {recents.slice(0, 4).map((r) => (
+                <button
+                  key={r.id}
+                  className="badge"
+                  onClick={() =>
+                    navigate({
+                      id: (
+                        {
+                          note: 'notes',
+                          provider: 'providers',
+                          prompt: 'prompts',
+                          agent: 'agents',
+                          workspace: 'workspace',
+                          comparison: 'compare',
+                        } as const
+                      )[r.kind],
+                      param: r.targetId,
+                    })
+                  }
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <a
+          className="handbook-feature"
+          href={
+            location.protocol === 'agora:'
+              ? 'https://mongwoi-labs.github.io/AGORA/prompt-library/'
+              : import.meta.env.BASE_URL + 'prompt-library/'
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img
+            src={import.meta.env.BASE_URL + 'prompt-library/handbook-cover.jpg'}
+            alt=""
+            width={95}
+            height={134}
+          />
+          <span>
+            <small>Free edition · 2027</small>
+            <strong>The Ultimate AI Prompt Handbook</strong>
+            <span>200 prompts · 210 pages</span>
+            <b>
+              Get the free PDF <ArrowUpRight size={16} />
+            </b>
+          </span>
+        </a>
       </section>
     ),
     providers: (
       <section className="stack launch" key="providers">
         <div className="row">
           <h2>Quick launch</h2>
-          <a href="#/providers">All providers →</a>
+          <a href="#/providers">
+            All providers <ArrowRight />
+          </a>
         </div>
         <div className="launch-grid">
           {(list.length ? list : providers.slice(0, 4)).map((p) => (
@@ -181,7 +208,12 @@ export function Home() {
   };
   return (
     <div className="dashboard">
-      <h1>Library home</h1>
+      <header className="library-heading">
+        <h1>Library home</h1>
+        <a href="#/">
+          Team dashboard <ArrowUpRight />
+        </a>
+      </header>
       {Array.from(new Set([...(settings?.dashboardOrder ?? []), ...DEFAULT_DASHBOARD]))
         .filter((id) => DEFAULT_DASHBOARD.includes(id))
         .map((id) => blocks[id])}

@@ -1,6 +1,10 @@
 import {
   LayoutDashboard,
-  Orbit,
+  Blocks,
+  LibraryBig,
+  Search,
+  Command,
+  MonitorDown,
   Layers,
   Users,
   SquareTerminal,
@@ -62,8 +66,8 @@ const WorkspacesPage = lazy(() =>
 );
 
 const icons = {
-  home: LayoutDashboard,
-  providers: Orbit,
+  home: LibraryBig,
+  providers: Blocks,
   workspaces: Layers,
   agents: Users,
   prompts: SquareTerminal,
@@ -73,13 +77,13 @@ const icons = {
   settings: Settings,
 };
 const NAV = [
+  ['landing', 'Team dashboard'],
   ['home', 'Library home'],
   ['providers', 'Providers'],
   ['workspaces', 'Workspaces'],
   ['agents', 'Agents'],
   ['prompts', 'Prompts'],
   ['notes', 'Notes'],
-  ['landing', 'Team dashboard'],
   ['profiles', 'Profiles'],
   ['settings', 'Settings'],
 ] as const;
@@ -336,22 +340,39 @@ export function App() {
               <strong>AGORA</strong>
             </a>
             <div className="row">
-              <button className="btn" type="button" onClick={() => setSearchOpen(true)}>
-                Search
+              <button
+                className="btn"
+                type="button"
+                aria-label="Search"
+                title="Search"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Search size={17} />
+                <span>Search</span>
               </button>
-              <button className="btn" type="button" onClick={() => setCommandOpen(true)}>
-                Command
+              <button
+                className="btn"
+                type="button"
+                aria-label="Command"
+                title="Command"
+                onClick={() => setCommandOpen(true)}
+              >
+                <Command size={17} />
+                <span>Command</span>
               </button>
               {installEvent ? (
                 <button
                   className="btn"
                   type="button"
+                  aria-label="Install"
+                  title="Install"
                   onClick={() => {
                     void installEvent.prompt();
                     setInstallEvent(null);
                   }}
                 >
-                  Install
+                  <MonitorDown size={17} />
+                  <span>Install</span>
                 </button>
               ) : null}
             </div>
@@ -366,7 +387,11 @@ export function App() {
                   aria-label={label}
                   title={label}
                   type="button"
-                  aria-current={route.id === id ? 'page' : undefined}
+                  aria-current={
+                    route.id === id || (id === 'workspaces' && route.id === 'workspace')
+                      ? 'page'
+                      : undefined
+                  }
                   onClick={() => navigate({ id })}
                 >
                   <Icon size={18} />
@@ -378,7 +403,10 @@ export function App() {
           <main id="main" className="main" tabIndex={-1}>
             {!settings?.onboardingComplete ? (
               <aside className="row tip">
-                <span>Saved on this device · Use Ctrl / ⌘ K for commands</span>
+                <span>
+                  Saved on this device
+                  <span className="keyboard-tip"> · Press Ctrl or ⌘ + K for commands</span>
+                </span>
                 <button
                   className="btn"
                   onClick={() => void patchSettings({ onboardingComplete: true })}
@@ -398,11 +426,16 @@ export function App() {
                 return (
                   <button
                     key={id}
-                    aria-current={route.id === id ? 'page' : undefined}
+                    aria-label={label}
+                    aria-current={
+                      route.id === id || (id === 'workspaces' && route.id === 'workspace')
+                        ? 'page'
+                        : undefined
+                    }
                     onClick={() => navigate({ id })}
                   >
                     <Icon size={19} />
-                    {label}
+                    {id === 'landing' ? 'Team' : label}
                   </button>
                 );
               },

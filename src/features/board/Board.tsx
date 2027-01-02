@@ -6,6 +6,7 @@ import { LibraryDialog } from '../prompts/LibraryDialog';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import {
   BookOpen,
+  LibraryBig,
   LayoutGrid,
   Columns2,
   GripVertical,
@@ -609,6 +610,10 @@ function Desk({
           <span>Search</span>
           <kbd>Ctrl K</kbd>
         </button>
+        <a className="library-home-link" href="#/home" aria-label="Library" title="Library home">
+          <LibraryBig />
+          <span>Library</span>
+        </a>
         {!desktop && (
           <button
             className="install-button"

@@ -1,3 +1,4 @@
+import { BookOpen, FileDown, Plus } from 'lucide-react';
 import { LibraryDialog } from './LibraryDialog';
 import { Collection } from './Collection';
 import { Assignments } from '../../design-system/Assignments';
@@ -78,7 +79,8 @@ export function PromptsPage() {
       <header>
         <h1>Prompt studio</h1>
         <p className="muted">
-          Local prompts with variables, Markdown preview, and version history.
+          Write a reusable prompt, fill in the details and preview the result. Your versions stay on
+          this device.
         </p>
       </header>
       <div className="split">
@@ -90,22 +92,26 @@ export function PromptsPage() {
             }}
           />
         )}
-        <aside className="panel stack">
+        <aside className="panel stack prompt-sidebar">
           <button className="btn" onClick={() => openLibrary(true)}>
-            Prompt library
+            <BookOpen size={17} /> Prompt library
           </button>
-          {(
+          {
             <a
               className="btn"
-              href={location.protocol === 'agora:' ? 'https://mongwoi-labs.github.io/AGORA/prompt-library/' : import.meta.env.BASE_URL + 'prompt-library/'}
+              href={
+                location.protocol === 'agora:'
+                  ? 'https://mongwoi-labs.github.io/AGORA/prompt-library/'
+                  : import.meta.env.BASE_URL + 'prompt-library/'
+              }
               target="_blank"
               rel="noopener noreferrer"
             >
-              Get the free PDF
+              <FileDown size={17} /> Get the free PDF
             </a>
-          )}
+          }
           <button className="btn btn-primary" type="button" onClick={() => createPrompt()}>
-            New prompt
+            <Plus size={17} /> New prompt
           </button>
           <input
             type="search"
@@ -114,21 +120,23 @@ export function PromptsPage() {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
-          <Collection />
-          <label className="field">
-            Import Markdown
-            <input
-              type="file"
-              accept=".md,.txt"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                e.target.value = '';
-                if (file.size > 50000) return toast('Choose a file under 50 KB.');
-                createPrompt(await file.text(), file.name.slice(0, 200));
-              }}
-            />
-          </label>
+          <details className="file-options">
+            <summary>Import or share</summary> <Collection />
+            <label className="field">
+              Import Markdown
+              <input
+                type="file"
+                accept=".md,.txt"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  e.target.value = '';
+                  if (file.size > 50000) return toast('Choose a file under 50 KB.');
+                  createPrompt(await file.text(), file.name.slice(0, 200));
+                }}
+              />
+            </label>
+          </details>
           {prompts
             .filter((p) =>
               [p.title, p.body, p.category, ...p.tags]

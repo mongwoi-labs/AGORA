@@ -1,3 +1,4 @@
+import { FilePlus2, FolderPlus } from 'lucide-react';
 import { Assignments } from '../../design-system/Assignments';
 import { useRef, useEffect, useState } from 'react';
 import { downloadText, matchesQuery } from '../../app/search';
@@ -87,12 +88,14 @@ export function NotesPage() {
     <div className="stack">
       <header>
         <h1>Notes</h1>
-        <p className="muted">Local Markdown notes with sanitized preview and draft recovery.</p>
+        <p className="muted">
+          Write in Markdown, preview your notes and recover unfinished drafts on this device.
+        </p>
       </header>
       <div className="split">
         <aside className="panel stack">
           <button className="btn btn-primary" type="button" onClick={() => createNote()}>
-            New note
+            <FilePlus2 size={17} /> New note
           </button>
           <button
             className="btn"
@@ -110,13 +113,14 @@ export function NotesPage() {
               });
             }}
           >
-            New folder
+            <FolderPlus size={17} /> New folder
           </button>
           <input
             className="search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search notes"
+            aria-label="Search notes"
           />
           <select
             aria-label="Filter by folder"

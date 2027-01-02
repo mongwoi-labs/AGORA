@@ -44,8 +44,7 @@ export function AgentsPage() {
       <header>
         <h1>Agent studio</h1>
         <p className="muted">
-          Profiles for OpenAI Dots, GPTs, Claude projects, Grok, and custom agents. AGORA stores
-          references. It does not control external agents.
+          Save a role, instructions and links for each agent. Open a service to run its tasks there.
         </p>
       </header>
       <div className="grid-cards">

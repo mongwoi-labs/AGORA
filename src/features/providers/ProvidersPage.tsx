@@ -1,3 +1,4 @@
+import { Star, ArrowUpRight, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { matchesQuery } from '../../app/search';
 import { useAgora } from '../../app/store';
@@ -36,15 +37,24 @@ export function ProvidersPage() {
   }, [category, providers, query, sort]);
 
   return (
-    <div className="stack">
+    <div className="stack service-directory">
       <header>
-        <h1>Provider registry</h1>
+        <div className="registry-title">
+          <h1>Provider registry</h1>
+          <button
+            className="btn"
+            onClick={() => document.getElementById('custom-service-name')?.focus()}
+          >
+            <Plus size={17} />
+            Add provider
+          </button>
+        </div>
         <p className="muted">
-          AGORA opens official destinations. It cannot control third-party sessions, cookies, or
-          account switchers.
+          Save favorites and assign services to a workspace. For separate sign-ins, use the
+          provider’s account switcher or separate browser profiles.
         </p>
       </header>
-      <div className="row">
+      <div className="row service-filters">
         <input
           className="search-input"
           value={query}
@@ -74,20 +84,40 @@ export function ProvidersPage() {
           <option value="favorite">Favorites first</option>
         </select>
       </div>
+      <div role="status" className="service-count">
+        {visible.length === 1 ? '1 service' : visible.length + ' services'}
+      </div>
+      {visible.length === 0 && (
+        <div className="panel stack">
+          <h2>No matching services</h2>
+          <button
+            className="btn"
+            onClick={() => {
+              setQuery('');
+              setCategory('all');
+            }}
+          >
+            Reset filters
+          </button>
+        </div>
+      )}
       <div className="grid-cards">
         {visible.map((provider) => (
           <article className="card stack" key={provider.id}>
-            <div className="row" style={{ justifyContent: 'space-between' }}>
+            <div className="service-heading">
               <h2>
                 {provider.customIcon ? `${provider.customIcon} ` : ''}
                 {provider.name}
               </h2>
               <button
-                className="btn"
+                className="btn star-provider"
                 type="button"
+                title={provider.favorite ? 'Unfavorite' : 'Favorite'}
+                aria-label={'Favorite ' + provider.name}
+                aria-pressed={provider.favorite}
                 onClick={() => void patchProvider(provider.id, { favorite: !provider.favorite })}
               >
-                {provider.favorite ? 'Unfavorite' : 'Favorite'}
+                <Star size={18} fill={provider.favorite ? 'currentColor' : 'none'} />
               </button>
             </div>
             <p>{provider.description}</p>
@@ -95,39 +125,43 @@ export function ProvidersPage() {
               {provider.category} · {provider.integrationStatus} ·{' '}
               {provider.builtIn ? 'checked ' + provider.lastVerified : 'unverified'}
             </p>
-            <p className="muted">{provider.authRequirements}</p>
-            <ul>
-              {provider.limitations.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <label className="field">
-              Custom icon
-              <input
-                value={provider.customIcon}
-                maxLength={8}
-                onChange={(e) => void patchProvider(provider.id, { customIcon: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              Assign to workspace
-              <select
-                value={provider.workspaceIds[0] ?? ''}
-                onChange={(e) =>
-                  void patchProvider(provider.id, {
-                    workspaceIds: e.target.value ? [e.target.value] : [],
-                  })
-                }
-              >
-                <option value="">None</option>
-                {workspaces.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
+            <details className="service-details">
+              <summary>Access &amp; settings</summary>
+              <p className="muted">{provider.authRequirements}</p>
+              <ul>
+                {provider.limitations.map((item) => (
+                  <li key={item}>{item}</li>
                 ))}
-              </select>
-            </label>
-            <div className="row">
+              </ul>
+              <label className="field">
+                Custom icon
+                <input
+                  value={provider.customIcon}
+                  maxLength={8}
+                  onChange={(e) => void patchProvider(provider.id, { customIcon: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                Assign to workspace
+                <select
+                  value={provider.workspaceIds[0] ?? ''}
+                  onChange={(e) =>
+                    void patchProvider(provider.id, {
+                      workspaceIds: e.target.value ? [e.target.value] : [],
+                    })
+                  }
+                >
+                  <option value="">None</option>
+                  {workspaces.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="muted">{provider.verificationNotes}</p>
+            </details>
+            <div className="row service-actions">
               <button
                 className="btn btn-primary"
                 type="button"
@@ -140,7 +174,8 @@ export function ProvidersPage() {
                   requestLeave(provider.officialUrl, provider.name);
                 }}
               >
-                {provider.builtIn ? 'Open official site' : 'Open custom site'}
+                {provider.builtIn ? 'Open official site' : 'Open custom site'}{' '}
+                <ArrowUpRight size={16} />
               </button>
               {provider.privacyUrl ? (
                 <a href={provider.privacyUrl} target="_blank" rel="noopener noreferrer">
@@ -164,11 +199,6 @@ export function ProvidersPage() {
                 </button>
               ) : null}
             </div>
-            <p className="muted">{provider.verificationNotes}</p>
-            <p className="muted">
-              Account switching: use the provider’s official account switcher or a separate browser
-              profile. AGORA cannot isolate sessions.
-            </p>
           </article>
         ))}
       </div>
@@ -196,6 +226,7 @@ export function ProvidersPage() {
         <label className="field">
           Name
           <input
+            id="custom-service-name"
             maxLength={120}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
