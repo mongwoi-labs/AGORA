@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0 — 2027-01-02
+
+- Applied the mint AGORA mark to the Android launcher, Windows app and installer, and both Mac apps.
+- Replaced the Android sphere with a tappable team map. See task states and select an agent directly from the dashboard.
+- Updated the desktop tab controls, panel headers and keyboard focus indicators to match the new dashboard. Kept existing project storage and session boundaries.
+
 ## 2.5.0 — 2027-01-01
 
 - Added 51 fully written examples with follow-ups and a dedicated free PDF page with private link sharing, public post links, page previews and a searchable 100-task handbook index.

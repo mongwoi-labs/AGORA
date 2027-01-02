@@ -17,13 +17,11 @@ test('import Markdown, expand a variable, then find it in the active workspace',
   page,
 }) => {
   await page.goto('./#/prompts');
-  await page
-    .getByLabel('Import Markdown')
-    .setInputFiles({
-      name: 'Field.md',
-      mimeType: 'text/markdown',
-      buffer: Buffer.from('Describe {{topic}}'),
-    });
+  await page.getByLabel('Import Markdown').setInputFiles({
+    name: 'Field.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('Describe {{topic}}'),
+  });
   await page.getByRole('textbox', { name: '{{topic}}', exact: true }).fill('Saturn');
   await expect(page.locator('.markdown')).toContainText('Describe Saturn');
   await page.goto('./#/workspaces');
@@ -59,10 +57,11 @@ test('Dots shortcut is local and requires explicit departure', async ({ page }) 
 test('reduced motion has a keyboard provider list', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#/home');
-  await page
+  const provider = page
     .getByRole('group', { name: 'Provider constellation' })
-    .getByText('ChatGPT', { exact: true })
-    .click();
+    .getByRole('button', { name: /^ChatGPT assistant$/i });
+  await provider.focus();
+  await provider.press('Enter');
   await expect(page.getByRole('button', { name: 'Open site' })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
 });

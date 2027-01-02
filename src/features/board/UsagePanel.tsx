@@ -42,8 +42,8 @@ function Ring({ report }: { report: Stats }) {
       );
     });
   return (
-    <span className="usage-ring" aria-hidden="true">
-      <svg viewBox="0 0 100 100">
+    <span className="usage-ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle
           cx="50"
           cy="50"
@@ -64,20 +64,7 @@ export function UsageSummary(props: Info & { open: () => void }) {
   const stats = useReport(props, 7, 'Agent');
   const active = stats.groups.filter((g) => g.count > 0);
   return (
-    <button
-      className="usage-summary"
-      aria-label={[
-        'Agent usage 7 days',
-        stats.total
-          ? active
-              .slice(0, 3)
-              .map((g) => g.label + ' ' + percent(g.share))
-              .join(' ')
-          : 'Local runs count automatically. Use Log run for external work.',
-        stats.total + (stats.total === 1 ? ' run' : ' runs'),
-      ].join(' ')}
-      onClick={props.open}
-    >
+    <button className="usage-summary" onClick={props.open}>
       <Ring report={stats} />
       <span className="usage-preview">
         <span className="usage-caption">
