@@ -1,16 +1,22 @@
-# AGORA 2.6
+# AGORA 2.7
 
 **Beyond Intelligence. Toward Wisdom.**
 
-[Open the workspace](https://mongwoi-labs.github.io/AGORA/) · [Get the free PDF](https://mongwoi-labs.github.io/AGORA/prompt-library/) · [Get AGORA 2.6.0](https://github.com/mongwoi-labs/AGORA/releases/tag/v2.6.0) · [User guide](START-HERE.md) · [Build and verify](docs/RELEASE-2.md)
+[Open the workspace](https://mongwoi-labs.github.io/AGORA/) · [Get the free PDF](https://mongwoi-labs.github.io/AGORA/prompt-library/) · [Get AGORA 2.7.0](https://github.com/mongwoi-labs/AGORA/releases/tag/v2.7.0) · [User guide](START-HERE.md) · [Build and verify](docs/RELEASE-2.md)
 
 AGORA brings your AI team together on one dashboard. Assign jobs, open independent provider panels on supported devices and pass results between agents. Project data and usage graphs stay on this device. You decide what to send to external services. Built by Mongwoi Labs.
 
-## Install AGORA 2.6.0
+## Install AGORA 2.7.0
 
-[Windows x64](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Windows-x64-Setup.exe) · [Android APK](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Android.apk) · [Mac Apple silicon](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Mac-Apple-Silicon.zip) · [Mac Intel](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Mac-Intel.zip) · [Checksums](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/SHA256SUMS.txt)
+[Windows x64](https://github.com/mongwoi-labs/AGORA/releases/download/v2.7.0/AGORA-2.7.0-Windows-x64-Setup.exe) · [Android APK](https://github.com/mongwoi-labs/AGORA/releases/download/v2.7.0/AGORA-2.7.0-Android.apk) · [Mac Apple silicon](https://github.com/mongwoi-labs/AGORA/releases/download/v2.7.0/AGORA-2.7.0-Mac-Apple-Silicon.zip) · [Mac Intel](https://github.com/mongwoi-labs/AGORA/releases/download/v2.7.0/AGORA-2.7.0-Mac-Intel.zip) · [Checksums](https://github.com/mongwoi-labs/AGORA/releases/download/v2.7.0/SHA256SUMS.txt)
 
 Windows is unsigned. Mac archives use ad hoc signatures without Apple notarization. Leave system protections enabled. If installation is blocked, open the [web workspace](https://mongwoi-labs.github.io/AGORA/).
+
+## API chat
+
+Open **API chat** next to the shared brief. Select a provider or enter a full HTTPS endpoint that accepts OpenAI Chat Completions or Anthropic Messages. Copy the exact model ID from your provider and use a restricted token for that destination. On the web, use a short-lived token from a trusted gateway that allows browser requests (CORS). Keep master keys on your server. Some providers require their own adapter.
+
+Check the destination above the conversation. **Send** submits your message with up to six previous turns. Your board stays separate. Start a new chat to clear messages or disconnect to clear the token too. Stopping a request cannot recall data already sent. Your provider may retain messages or charge for usage.
 
 ## Prompt handbook
 

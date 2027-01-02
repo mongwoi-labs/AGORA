@@ -35,6 +35,11 @@ delete metadata.private;
 assert.deepEqual(JSON.parse(extractFile(asar, 'package.json').toString('utf8')), metadata);
 for (const name of [
   'main.cjs',
+  'chat.cjs',
+  'chat-preload.cjs',
+  'web/api-chat/index.html',
+  'web/api-chat/chat.js',
+  'web/api-chat/chat.css',
   'shell.js',
   'shell.css',
   'services.json',

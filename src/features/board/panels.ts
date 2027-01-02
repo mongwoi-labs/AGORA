@@ -1,6 +1,7 @@
 import services from '../../../desktop/app/services.json';
 import type { Slot } from './model';
 type PanelBridge = {
+  chat?: () => void;
   open: (
     url: string,
     slot: string,

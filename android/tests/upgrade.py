@@ -38,11 +38,19 @@ def elements():
 def find(label, retries=5):
     for _ in range(retries):
         nodes = elements()
+        # The emulator can boot slowly enough to present a launcher-only ANR dialog.
+        # Choose Wait only for that exact system prompt. Never suppress an AGORA failure.
+        if any(n.get('package')=='android' and n.get('text','').replace('’',"'")=="Pixel Launcher isn't responding" for n in nodes):
+            wait = next((n for n in nodes if n.get('package')=='android' and n.get('text')=='Wait'),None)
+            if wait is not None:
+                tap(wait)
+                continue
         for n in nodes:
             if any(' '.join(n.get(a,'').casefold().split())==' '.join(label.casefold().split()) for a in ('text','content-desc')):
                 return n
         time.sleep(.7)
     screen('unexpected')
+    print(adb('logcat','-d','-t','80','AndroidRuntime:E','*:S').decode(errors='replace')[-1800:])
     print([n.get('text','')[:30] for n in nodes if n.get('package')==app][:36])
     raise AssertionError('Missing '+label)
 
@@ -60,15 +68,20 @@ def install(version):
     time.sleep(1)
     find('Team dashboard')
 
-install('2.5.0')
+install('2.6.0')
 tap(next(n for n in elements() if n.get('class')=='android.widget.EditText'))
 adb('shell','input','text','DraftBeforeUpdate')
 time.sleep(1.5)
 find('DraftBeforeUpdate')
-install('2.6.0')
+install('2.7.0')
 find('DraftBeforeUpdate')
 find('Prompt library')
 screen('dashboard')
+click('API chat')
+find('Connection', 9)
+adb('shell','input','keyevent','4')
+find('DraftBeforeUpdate')
+print('Opened local API chat, returned to intact project')
 click('Team map')
 find('Choose an agent')
 screen('team-map')
@@ -77,7 +90,7 @@ find('Switch agent  ·  Builder')
 click('Grid')
 find('DraftBeforeUpdate')
 print('Team map focused Builder and returned to the saved brief')
-print('Signed 2.5 to 2.6 update retained the project brief')
+print('Signed 2.6 to 2.7 update retained the project brief')
 click('Prompt library')
 find('Get the free PDF   ↗')
 screen('library')
@@ -112,4 +125,16 @@ else:
         find('5 / 12 tabs')
         screen(mode.lower())
 screen('sessions')
+# A second visit to the chat must leave any existing provider profiles intact.
+click('‹ Board')
+find('DraftBeforeUpdate')
+click('API chat')
+find('Connection',9)
+adb('shell','input','keyevent','4')
+click('Sessions')
+if not any(n.get('text')=='Separate sessions unavailable' for n in nodes):
+    find('5 / 12 tabs')
+else:
+    find('External browser mode')
+print('Reopening local chat preserved the session layout')
 print('Android library, worked example, team picker and session controls passed')

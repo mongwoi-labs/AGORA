@@ -1,7 +1,7 @@
 name: Client checks
 on:
   pull_request:
-    paths: ['desktop/**','android/**','downloads/AGORA-2.6.0-Android.apk','.github/workflows/client-tests.yml']
+    paths: ['desktop/**','android/**','downloads/AGORA-2.7.0-Android.apk','.github/workflows/client-tests.yml']
 permissions:
   contents: read
 jobs:
@@ -43,7 +43,7 @@ jobs:
       - name: Exercise a signed upgrade in a disposable Android 15 emulator
         run: |
           set -eu
-          sha256sum -c desktop/release-2.6.0.txt
+          sha256sum -c desktop/release-2.7.0.txt
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           system="system-images;android-35;google_apis;x86_64"
           sdkmanager --install "emulator" "$system" >/dev/null
@@ -74,6 +74,10 @@ jobs:
           adb shell settings put global http_proxy 127.0.0.1:9
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
+          for i in {1..20}; do
+            adb shell service check phone | grep -q 'phone: found' && break
+            sleep 2
+          done
           adb shell svc data disable
           python3 android/tests/upgrade.py
       - uses: actions/upload-artifact@v4

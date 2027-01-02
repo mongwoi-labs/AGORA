@@ -27,7 +27,7 @@ jobs:
           aapt dump badging candidate/*.apk >candidate/manifest.txt
           head -n 7 candidate/manifest.txt
           unzip -p candidate/*.apk assets/libraryExamples.json | cmp - src/domain/libraryExamples.json
-          apksigner verify --print-certs downloads/AGORA-2.5.0-Android.apk | grep 'certificate SHA-256 digest' >candidate/previous-cert.txt
+          apksigner verify --print-certs downloads/AGORA-2.6.0-Android.apk | grep 'certificate SHA-256 digest' >candidate/previous-cert.txt
           sha256sum candidate/*.apk
       - uses: actions/upload-artifact@v4
         with:

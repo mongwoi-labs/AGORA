@@ -358,8 +358,7 @@ export default function Library({ targets, onUse, onWarning, portable = false }:
         >
           <BookOpen size={22} aria-hidden />
           <span>
-            <strong>The Ultimate AI Prompt Handbook 2027</strong>
-            <small>200 prompts · 210 pages</small>
+            <strong>Prompt Handbook 2027</strong>
           </span>
           <b>
             Get the free PDF <ArrowUpRight size={16} aria-hidden />

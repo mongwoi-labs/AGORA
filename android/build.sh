@@ -7,6 +7,9 @@ out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{classes,dex,res/drawable-nodpi} out
 source dependencies.sh
+cp -R ../public/api-chat "$out/assets/"
+mkdir -p "$out/assets/brand"
+cp ../public/brand/symbol.svg "$out/assets/brand/"
 cp ../src/domain/{library,libraryExamples}.json "$out/assets/"
 python3 library-assets.py "$out"
 cp fonts/*.ttf ../public/fonts/*-LICENSE.txt "$out/assets/"
@@ -19,13 +22,13 @@ d8 --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" "$out/webkit.jar" "$out
 (cd "$out/dex" && zip -q "$out/base.apk" classes.dex)
 zipalign -f 4 "$out/base.apk" "$out/aligned.apk"
 if [[ "${1:-}" == --unsigned ]]; then
-    cp "$out/aligned.apk" out/AGORA-2.6.0-unsigned.apk
-    zipalign -c 4 out/AGORA-2.6.0-unsigned.apk
+    cp "$out/aligned.apk" out/AGORA-2.7.0-unsigned.apk
+    zipalign -c 4 out/AGORA-2.7.0-unsigned.apk
     exit 0
 fi
 : "${AGORA_KEYSTORE:?Set AGORA_KEYSTORE to your signing keystore path}"
 : "${AGORA_PASS_FILE:?Set AGORA_PASS_FILE to a private password file}"
-apk=out/AGORA-2.6.0-Android.apk
+apk=out/AGORA-2.7.0-Android.apk
 apksigner sign --ks "$AGORA_KEYSTORE" --ks-key-alias agora --ks-pass "file:$AGORA_PASS_FILE" --v4-signing-enabled false --out "$apk" "$out/aligned.apk"
 apksigner verify --verbose --print-certs "$apk"
 zipalign -c 4 "$apk"

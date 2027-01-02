@@ -31,6 +31,14 @@ public class BoardSmoke {
     return null;
  }
  View library(){require(app.page,"Prompt library").performClick();return ShadowDialog.getLatestDialog().getWindow().getDecorView();}
+ @Test public void chatUsesAnExplicitActivityAndHttpsOnly(){
+    require(app.page,"API chat").performClick();
+    assertEquals(ChatActivity.class.getName(),Shadows.shadowOf(app).getNextStartedActivity().getComponent().getClassName());
+    assertTrue(ChatActivity.validEndpoint("https://api.example.com/v1/chat/completions"));
+    assertTrue(ChatActivity.validEndpoint("https://api.example.com:8443/v1/messages"));
+    for(String s:new String[]{"http://example.org/v1","https://user@example.org/send","https://example.com/p?key=value","https://example.com/x#foo","file:///path","https://bad:99999/path"})
+        assertFalse(ChatActivity.validEndpoint(s));
+ }
  @Test public void mapSelectsRealAgent(){
    app.board().agents.get(1).stage="Done";
    app.render();

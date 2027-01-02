@@ -173,7 +173,7 @@ public final class MainActivity extends Activity {
         bar.addView(emblem,dp(27),dp(27));
         TextView word=text("AGORA",16,INK,true);word.setLetterSpacing(.105f);
         cell(bar,word,0,8);
-        if(!narrow)cell(bar,text("2.6",12,MINT,true),0,6);
+        if(!narrow)cell(bar,text("2.7",12,MINT,true),0,6);
         cell(bar,new Space(this),1,0);
         cell(bar,action("Projects",false,this::projects),0,10);
         cell(bar,action("More",false,this::tools),0,6);
@@ -214,7 +214,14 @@ public final class MainActivity extends Activity {
         cell(line,text("Shared brief",15,INK,true),1,0);String next=t.run==null?"Run team":t.run.done()==t.run.steps.size()?"Team report":"Resume run "+t.run.done()+"/"+t.run.steps.size();
         Button run=action(corrupt?"Unsaved":next,true,()->new TeamRunView(this).show());
         run.setEnabled(!corrupt);cell(line,run,0,4);
-        add(brief,line,0);
+        Button chat=action("API chat",false,()->startActivity(new Intent(this,ChatActivity.class)));
+        chat.setTextColor(MINT);chat.setTextSize(13);
+        if(narrow||!next.equals("Run team")){
+            add(brief,line,0);add(brief,chat,6);
+        }else{
+            chat.setPadding(dp(8),dp(5),dp(8),dp(5));
+            cell(line,chat,0,6);add(brief,line,0);
+        }
         add(brief,editor(t.brief,"What should your team accomplish?",50000,5,v->t.brief=v),9);
         add(page,brief,12);
         add(page,new UsageView(this).preview(),10);
@@ -482,12 +489,12 @@ public final class MainActivity extends Activity {
     void tools(){
         Team t=board();
         choose(t.name,new String[]{"Export board · JSON","Export report · Markdown","Import a board","Rename project",
-            "Open web workspace","About AGORA 2.6","Delete project"},i->{
+            "Open web workspace","About AGORA 2.7","Delete project"},i->{
             if(i<2)confirm("Export project?","This unencrypted file includes the brief, assignments and all results. Save it somewhere private.","Choose location",()->write(i==0));
             if(i==2)read();
             if(i==3)name("Rename project",t.name,n->t.name=n);
             if(i==4)confirm("Open the web workspace?","The web edition adds local models and notes. Export JSON here and import it under New project to move your work. Your data stays separate.","Open",()->open("https://mongwoi-labs.github.io/AGORA/"));
-            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.6").setMessage("Beyond Intelligence. Toward Wisdom.\n\nOpen the prompt library to start a brief or give a role an assignment. Sessions can keep up to 12 separate sign-ins on compatible WebViews. Close a panel to clear its profile. Copy & open prepares an assignment for you to paste into the service. Return here to log a completed run and pass the result to your next agent. Labels organize accounts locally. They never change sign-ins.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT\nAndroidX WebKit and Core · Apache 2.0").setPositiveButton("Close",null).show();
+            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.7").setMessage("Beyond Intelligence. Toward Wisdom.\n\nOpen the prompt library to start a brief or give a role an assignment. Sessions can keep up to 12 separate sign-ins on compatible WebViews. Close a panel to clear its profile. Copy & open prepares an assignment for you to paste into the service. Return here to log a completed run and pass the result to your next agent. Labels organize accounts locally. They never change sign-ins.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT\nAndroidX WebKit and Core · Apache 2.0").setPositiveButton("Close",null).show();
             if(i==6)confirm("Delete "+t.name+"?","All assignments and results in this project will be removed from this device. This cannot be undone.","Delete",()->{
                 teams.remove(current);if(teams.isEmpty())teams.add(starter("Home"));current=0;render();
             });

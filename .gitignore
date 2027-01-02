@@ -29,6 +29,7 @@ artifacts/AGORA-Prompt-Library.html
 artifacts/portable/
 !downloads/AGORA-2.5.0-Android.apk
 !downloads/AGORA-2.6.0-Android.apk
+!downloads/AGORA-2.7.0-Android.apk
 desktop/app/web/
 desktop/out/
 desktop/scripts/uninstall.nsh

@@ -6,8 +6,8 @@ if ($env:RUNNER_OS -ne "Windows" -or $env:GITHUB_ACTIONS -ne "true") {
 $folder = Join-Path $env:LOCALAPPDATA "Programs\Mongwoi Labs\AGORA"
 $binary = Join-Path $folder "AGORA.exe"
 $testProfile = Join-Path $env:RUNNER_TEMP "AGORA test profile"
-$installer = (Resolve-Path "bundle\AGORA-2.6.0-Windows-x64-Setup.exe").Path
-$checksum = (Get-Content bundle\SHA256SUMS.txt | Where-Object { $_ -match '  AGORA-2\.6\.0-Windows-x64-Setup\.exe$' })
+$installer = (Resolve-Path "bundle\AGORA-2.7.0-Windows-x64-Setup.exe").Path
+$checksum = (Get-Content bundle\SHA256SUMS.txt | Where-Object { $_ -match '  AGORA-2\.7\.0-Windows-x64-Setup\.exe$' })
 if (-not $checksum -or ($checksum -split ' ')[0] -ne (Get-FileHash $installer -Algorithm SHA256).Hash) {
   throw "Installer checksum mismatch"
 }
@@ -30,7 +30,7 @@ function Test-AgoraStartup([string]$mode) {
       if (!(Test-Path $file)) { continue }
       try { $state = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json } catch { continue }
       if ($state.code -eq 'opening') { continue }
-      if ($state.code -ne "dashboard-ready" -or $state.version -ne "2.6.0" -or $state.mode -ne $mode) {
+      if ($state.code -ne "dashboard-ready" -or $state.version -ne "2.7.0" -or $state.mode -ne $mode) {
         throw "Startup error $($state.code)"
       }
       if ($process.MainWindowHandle -ne 0 -and $process.Responding) {
@@ -46,23 +46,23 @@ function Test-AgoraStartup([string]$mode) {
     }
   }
 }
-# Exercise the upgrade from the published 2.5 installer in this disposable user account.
-$previous = Join-Path $env:RUNNER_TEMP "AGORA-2.5.0-Windows-x64-Setup.exe"
-Invoke-WebRequest -Uri "https://github.com/mongwoi-labs/AGORA/releases/download/v2.5.0/AGORA-2.5.0-Windows-x64-Setup.exe" -OutFile $previous
-if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash -ne "cdfddc81cb28565abdde9282eee97bd4b1592d704222d18a8c5f834189035585") {
-  throw "AGORA 2.5 installer checksum mismatch"
+# Exercise the upgrade from the published 2.6 installer in this disposable user account.
+$previous = Join-Path $env:RUNNER_TEMP "AGORA-2.6.0-Windows-x64-Setup.exe"
+Invoke-WebRequest -Uri "https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Windows-x64-Setup.exe" -OutFile $previous
+if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash -ne "c19eb26f77bfbad0ea1196e9e5ec5726a127c65abbd67791d286d7a8119079ca") {
+  throw "AGORA 2.6 installer checksum mismatch"
 }
 $oldInstall = Start-Process -FilePath $previous -ArgumentList "/S" -Wait -PassThru
-if ($oldInstall.ExitCode -ne 0 -or !(Test-Path $binary)) { throw "2.5 installation failed." }
+if ($oldInstall.ExitCode -ne 0 -or !(Test-Path $binary)) { throw "2.6 installation failed." }
 $previousHash = (Get-FileHash -LiteralPath (Join-Path $folder "resources\app.asar")).Hash
-Write-Host "Installed official AGORA 2.5 from verified setup"
+Write-Host "Installed official AGORA 2.6 from verified setup"
 Install-AgoraRelease
 if ($previousHash -eq (Get-FileHash -LiteralPath (Join-Path $folder "resources\app.asar")).Hash) {
   throw "Upgrade did not replace the previous application"
 }
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) "AGORA (compatibility mode).lnk"
 if (!(Test-Path -LiteralPath $shortcut)) { throw "The compatibility shortcut is missing." }
-Write-Host "Passed Windows upgrade from 2.5 and compatibility shortcut check"
+Write-Host "Passed Windows upgrade from 2.6 and compatibility shortcut check"
 Test-AgoraStartup normal
 Install-AgoraRelease
 Test-AgoraStartup compatibility

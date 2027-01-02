@@ -1,6 +1,7 @@
 // This sandboxed preload runs in the local workspace alone. It never reads provider pages.
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('agoraPanel', {
+  chat: () => ipcRenderer.send('open-chat'),
   open: (url, slot, label) => ipcRenderer.invoke('agent-panel', url, slot, label),
 });
 
