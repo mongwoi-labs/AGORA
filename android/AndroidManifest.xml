@@ -8,7 +8,9 @@
         <activity android:name=".SessionsActivity" android:exported="false" android:process=":sessions"
             android:configChanges="screenSize|smallestScreenSize|orientation|keyboardHidden|screenLayout|uiMode"
             android:windowSoftInputMode="adjustResize"/>
-        <activity android:name=".ChatActivity" android:exported="false"
+        <!-- Keep all WebViews in one process. Provider tabs use separate named profiles,
+             while the local chat document has no remote navigation or cookie access. -->
+        <activity android:name=".ChatActivity" android:exported="false" android:process=":sessions"
             android:configChanges="screenSize|smallestScreenSize|orientation|keyboardHidden|screenLayout|uiMode"
             android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".MainActivity" android:exported="true"
