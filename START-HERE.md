@@ -1,18 +1,24 @@
-# AGORA 2.6
+# AGORA 2.7
+
+## API chat
+
+Open **API chat** next to the shared brief. Select a provider or enter a full HTTPS endpoint that accepts OpenAI Chat Completions or Anthropic Messages. Copy the exact model ID from your provider and use a restricted token for that destination. On the web, use a short-lived token from a trusted gateway that allows browser requests (CORS). Keep master keys on your server. Some providers require their own adapter.
+
+Check the destination above the conversation. **Send** submits your message with up to six previous turns. Your board stays separate. Start a new chat to clear messages or disconnect to clear the token too. Stopping a request cannot recall data already sent. Your provider may retain messages or charge for usage.
 
 **Beyond Intelligence. Toward Wisdom.**
 
 ## Upgrading Windows from 2.1
 
 1. Save any open work and close every AGORA window. If the previous app is stuck, restart Windows first. Keep the old profile in place.
-2. Open the [AGORA-2.6.0-Windows-x64-Setup.exe](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Windows-x64-Setup.exe) file if Windows permits. The installer includes the runtime. Install to the same Windows account. No command file or Node.js installation is needed.
+2. Open the [AGORA-2.7.0-Windows-x64-Setup.exe](https://github.com/mongwoi-labs/AGORA/releases/download/v2.7.0/AGORA-2.7.0-Windows-x64-Setup.exe) file if Windows permits. The installer includes the runtime. Install to the same Windows account. No command file or Node.js installation is needed.
 3. Choose **AGORA** in Start. You should see the team dashboard, your existing project and a **Run team** control. A new profile has three agent cards.
 4. If the screen is blank or startup stalls, use **Compatibility mode** in the recovery dialog or close AGORA and choose **AGORA (compatibility mode)** from Start. This disables hardware acceleration and uses the same profile. Save work before restarting.
 5. If it still fails, keep the exact error or startup code, Windows version and whether compatibility mode worked. The latest status is in the app’s user data directory in **startup.json**. No project export or credentials are needed to report a startup problem. Keep OS protections enabled. The Windows installer is unsigned.
 
 ## Open the workspace
 
-Open [AGORA](https://mongwoi-labs.github.io/AGORA/) without registration, or see [platform downloads](https://github.com/mongwoi-labs/AGORA/releases/tag/v2.6.0). Tap the team map to find a team member. In desktop, use the top toolbar to open up to 12 AI tabs and choose a layout. Click the diamond to make a panel the main view. Closing a provider panel ends its local session. A provider task may continue on the service. On Android, use Sessions for dedicated panels or Copy & open for the external browser.
+Open [AGORA](https://mongwoi-labs.github.io/AGORA/) without registration, or see [platform downloads](https://github.com/mongwoi-labs/AGORA/releases/tag/v2.7.0). Tap the team map to find a team member. In desktop, use the top toolbar to open up to 12 AI tabs and choose a layout. Click the diamond to make a panel the main view. Closing a provider panel ends its local session. A provider task may continue on the service. On Android, use Sessions for dedicated panels or Copy & open for the external browser.
 
 ## Bring your team together
 
@@ -61,7 +67,7 @@ Download **AGORA-Prompt-Library.html** and open it with a modern browser. The fi
 
 ## Android
 
-Before updating, choose **More → Export board · JSON** for each project you want to back up. Install the signed APK over the existing app to keep local data. Avoid uninstalling first. Get the [current APK](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Android.apk) from the project release. Open it from Downloads and install it if your device permits direct installation. Keep Play Protect enabled. Use the web app if Android blocks the installation.
+Before updating, choose **More → Export board · JSON** for each project you want to back up. Install the signed APK over the existing app to keep local data. Avoid uninstalling first. Get the [current APK](https://github.com/mongwoi-labs/AGORA/releases/download/v2.7.0/AGORA-2.7.0-Android.apk) from the project release. Open it from Downloads and install it if your device permits direct installation. Keep Play Protect enabled. Use the web app if Android blocks the installation.
 
 If you have 2.0, export a JSON backup from More and install the new APK over it. Keep your existing app installed.
 

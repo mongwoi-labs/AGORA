@@ -10,7 +10,7 @@ const rows = contents.map((item, index) => ({
 type Task = (typeof rows)[number];
 const key = 'agora:handbooks:stars:2027';
 const pad = (n: number) => String(n).padStart(2, '0');
-const size = 12;
+const size = 8;
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, label: string, style = '') {
   const n = document.createElement(tag);
@@ -69,11 +69,15 @@ export function initIndex(canonical: string, file: string, onCopied: () => void)
     const info = node('div', '', 'entry-info');
     info.append(node('span', item.level), node('span', 'pp. ' + item.page + '–' + (item.page + 1)));
     const details = node('details', '');
-    const summary = node('summary', 'View agent task');
-    details.append(summary, node('p', item.agent));
-    details.ontoggle = () => {
-      summary.textContent = details.open ? 'Hide agent task' : 'View agent task';
-    };
+    const summary = node('summary', item.title);
+    details.append(
+      summary,
+      info,
+      node('h4', 'Chat model'),
+      node('p', item.model),
+      node('h4', 'AI agent'),
+      node('p', item.agent),
+    );
     const actions = node('div', '', 'entry-actions'),
       copy = node('button', 'Copy link');
     copy.setAttribute('aria-label', 'Copy link to ' + item.title);
@@ -88,7 +92,7 @@ export function initIndex(canonical: string, file: string, onCopied: () => void)
         window.prompt('Copy this page link', url);
       }
     };
-    const get = node('a', 'Get PDF ↗', 'entry-get');
+    const get = node('a', 'Unlock book ↑', 'entry-get');
     get.href = '#share';
     get.setAttribute('aria-label', 'Get PDF for ' + item.title);
     const open = node('a', 'Open page ' + item.page + ' ↗', 'entry-open');
@@ -96,7 +100,8 @@ export function initIndex(canonical: string, file: string, onCopied: () => void)
     open.target = '_blank';
     open.rel = 'noopener noreferrer';
     actions.append(copy, get, open);
-    article.append(meta, node('h3', item.title), info, node('p', item.model), details, actions);
+    details.append(actions);
+    article.append(meta, details);
     return article;
   }
   function filtered() {
@@ -138,6 +143,7 @@ export function initIndex(canonical: string, file: string, onCopied: () => void)
     const match = location.hash.match(/^#task-(\d{2,3})$/);
     const target = match && rows[Number(match[1]) - 1];
     if (!target) return;
+    el<HTMLDetailsElement>('contents').open = true;
     reset();
     filter = target.topic;
     shown = Math.max(size, filtered().findIndex((row) => row === target) + 1);
@@ -203,6 +209,7 @@ export function initIndex(canonical: string, file: string, onCopied: () => void)
       return;
     if (ev.key === '/') {
       ev.preventDefault();
+      el<HTMLDetailsElement>('contents').open = true;
       search.focus();
       return;
     }

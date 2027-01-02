@@ -45,6 +45,53 @@ async function exercise() {
   await js('document.documentElement.dataset.theme="dark"');
   await until(() => shell('document.documentElement.dataset.theme === "dark"'));
   console.log('Passed desktop logo, live agent map and toolbar theme sync');
+  await js('document.querySelector(".api-chat").click()');
+  await until(() =>
+    BrowserWindow.getAllWindows().some(
+      (w) =>
+        w.webContents.getURL() === 'agora://chat/api-chat/index.html' && !w.webContents.isLoading(),
+    ),
+  );
+  const chat = BrowserWindow.getAllWindows().find((w) => w !== win);
+  assert(chat && chat.webContents.session !== main.session);
+  assert.equal(
+    await chat.webContents.executeJavaScript(
+      "typeof window.agoraChat.post+' '+typeof window.agoraPanel+' '+document.getElementById('start').textContent.trim()",
+    ),
+    'function undefined Start chat →',
+  );
+  assert.equal(
+    await chat.webContents.executeJavaScript(
+      "window.agoraChat.post({url:'http://invalid.example'}).then(r=>r.status)",
+    ),
+    0,
+  );
+  const originalFetch = global.fetch;
+  let transmitted;
+  try {
+    global.fetch = async (url, options) => {
+      transmitted = { url: url.href, options };
+      return Response.json({ choices: [{ message: { content: 'Reply from test adapter' } }] });
+    };
+    const run = (code) => chat.webContents.executeJavaScript(code, true);
+    await run(
+      "document.getElementById('endpoint').value='https://example.test/v1/chat/completions';document.getElementById('model').value='test';document.getElementById('token').value='fixture-token';document.getElementById('start').click();document.getElementById('draft').value='Hello';document.getElementById('send').click()",
+    );
+    await until(() =>
+      run("document.querySelector('article.assistant p')?.textContent==='Reply from test adapter'"),
+    );
+    assert.equal(transmitted.url, 'https://example.test/v1/chat/completions');
+    assert.equal(transmitted.options.headers.Authorization, 'Bearer fixture-token');
+    assert.equal(transmitted.options.redirect, 'error');
+    assert.deepEqual(JSON.parse(transmitted.options.body).messages, [
+      { role: 'user', content: 'Hello' },
+    ]);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  chat.close();
+  await until(() => BrowserWindow.getAllWindows().length === 1);
+  console.log('Isolated API chat window, restricted endpoint and close passed');
   const launchTeam = async () => {
     await js('document.querySelector(".open-team").click()');
     await until(() => js('document.querySelectorAll(".kit input:checked").length===3'));

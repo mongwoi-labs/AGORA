@@ -6,6 +6,7 @@ import { LibraryDialog } from '../prompts/LibraryDialog';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import {
   BookOpen,
+  MessageSquareText,
   LibraryBig,
   LayoutGrid,
   Columns2,
@@ -43,6 +44,7 @@ import { RunQueue } from './queue';
 import { LocalSetup } from './LocalSetup';
 import { Split } from './Split';
 import { Install } from './Install';
+import { panelBridge } from './panels';
 import { TeamMap } from './TeamMap';
 import './board.css';
 import './studio.css';
@@ -587,7 +589,7 @@ function Desk({
               height="34"
               alt=""
             />
-            AGORA <span className="version">2.6</span>
+            AGORA <span className="version">2.7</span>
           </a>
         )}
         <select
@@ -700,6 +702,20 @@ function Desk({
                 onClick={() => show('library')}
               >
                 <BookOpen aria-hidden /> Prompt library
+              </button>
+              <button
+                className="open-library api-chat"
+                onClick={() => {
+                  if (panelBridge?.chat) panelBridge.chat();
+                  else
+                    window.open(
+                      import.meta.env.BASE_URL + 'api-chat/',
+                      '_blank',
+                      'noopener,noreferrer',
+                    );
+                }}
+              >
+                <MessageSquareText aria-hidden /> API chat
               </button>
               <small role="status">
                 {failed ? (

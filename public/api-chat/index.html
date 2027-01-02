@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,interactive-widget=resizes-content"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src https:; form-action 'none'; base-uri 'none'; frame-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#0b0e0d" />
+    <title>API chat · AGORA</title>
+    <link rel="stylesheet" href="chat.css" />
+    <link rel="icon" href="../brand/symbol.svg" />
+    <script defer src="chat.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="../" id="back" aria-label="AGORA workspace"
+        ><img src="../brand/symbol.svg" alt="" width="32" height="32" /> AGORA</a
+      >
+      <h1>API chat</h1>
+      <button id="reset" hidden>New chat</button>
+      <button id="disconnect" hidden>Disconnect</button>
+    </header>
+    <main>
+      <section id="setup" aria-labelledby="setup-title">
+        <div class="intro">
+          <div class="emblem"><img src="../brand/symbol.svg" alt="" width="48" height="48" /></div>
+          <p class="kicker">AGORA &nbsp; / &nbsp; API CHAT</p>
+          <h2 id="setup-title">Bring your<br /><em>own model.</em></h2>
+          <p>
+            Ask a question, refine a draft or turn a brief into a plan. Only messages you send here
+            go to your chosen endpoint.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Connection</h3>
+          <label for="provider">Provider</label>
+          <select id="provider">
+            <option value="custom">Custom · OpenAI-compatible</option>
+            <option value="openai">OpenAI</option>
+            <option value="google">Google Gemini</option>
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="messages">Custom · Anthropic Messages</option>
+          </select>
+          <label for="endpoint">HTTPS endpoint</label>
+          <input
+            id="endpoint"
+            type="url"
+            autocomplete="off"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="https://…/v1/chat/completions"
+            maxlength="1024"
+          />
+          <label for="model">Model ID</label>
+          <input
+            id="model"
+            autocomplete="off"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="Model name from your provider"
+            maxlength="150"
+          />
+          <label for="token">Access token <span>Session only</span></label>
+          <input
+            id="token"
+            type="password"
+            autocomplete="off"
+            placeholder="Temporary token or personal key"
+            maxlength="4096"
+            spellcheck="false"
+          />
+          <p class="note" id="hint">
+            Use a short-lived token from a trusted gateway that allows browser requests (CORS). Keep
+            master keys on your server. Provider charges may apply.
+          </p>
+          <p role="alert" id="problem"></p>
+          <button id="start" class="primary">Start chat <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+      <section id="thread" hidden aria-label="Conversation">
+        <div class="identity"><strong id="name"></strong><span id="host"></span></div>
+        <div id="feed">
+          <div id="welcome">
+            <img src="../brand/symbol.svg" width="46" height="46" alt="" />
+            <h2>What are you working on?</h2>
+            <div id="ideas">
+              <button
+                data-prompt="Turn this brief into an ordered plan with milestones, risks and a first action. Ask about missing details first.&#10;&#10;"
+              >
+                Plan a project
+              </button>
+              <button
+                data-prompt="Edit this draft for clarity and concision. Keep my voice and explain your three key edits.&#10;&#10;"
+              >
+                Polish a draft
+              </button>
+              <button
+                data-prompt="Summarize these notes into decisions, open questions and actions. Only assign owners if named.&#10;&#10;"
+              >
+                Summarize notes
+              </button>
+            </div>
+          </div>
+          <div id="messages" role="log" aria-label="Chat messages"></div>
+        </div>
+        <div class="bottom">
+          <p role="status" id="status"></p>
+          <div class="compose">
+            <textarea
+              id="draft"
+              aria-label="Message"
+              placeholder="Write a message…"
+              rows="2"
+              maxlength="16000"
+            ></textarea>
+            <button class="primary" id="send">Send ↑</button>
+            <button id="stop" hidden>Stop</button>
+          </div>
+          <p class="note">
+            Includes up to 6 previous turns. Disconnect to clear the chat and token.
+          </p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

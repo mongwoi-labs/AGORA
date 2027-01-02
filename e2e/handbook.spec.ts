@@ -181,6 +181,8 @@ test('blocked clipboard and storage allow manual copy without losing access', as
 test('chapter search, bookmarks, task sharing and direct page links', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('./prompt-library/');
+  await expect(page.locator('#task-grid')).toBeHidden();
+  await page.getByText('Explore the chapters').click();
   await expect(page.locator('#showing')).toHaveText('100 of 100 tasks');
   await page.locator('#filter').fill('evidence verification');
   await expect(page.locator('#task-01')).toBeVisible();
@@ -188,6 +190,7 @@ test('chapter search, bookmarks, task sharing and direct page links', async ({ p
   await page.locator('#filter').clear();
   await page.locator('#saved').click();
   await expect(page.locator('.entry-card')).toHaveCount(1);
+  await page.locator('#task-01 summary').click();
   await page.locator('#task-01 .entry-actions button').click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))

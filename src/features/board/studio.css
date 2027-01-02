@@ -566,3 +566,25 @@
     display: none;
   }
 }
+
+.desk .briefbox .api-chat {
+  margin-left: 0;
+}
+@media (max-width: 660px) {
+  .desk .briefbox .line {
+    display: grid;
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+    gap: 8px 6px;
+  }
+  .desk .briefbox .line > small[role='status'] {
+    order: 1;
+    width: auto;
+    justify-self: end;
+  }
+  .desk .briefbox .line > .open-library {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+    min-height: 44px;
+  }
+}

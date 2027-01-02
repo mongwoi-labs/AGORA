@@ -40,7 +40,8 @@ self.addEventListener('fetch', (event) => {
   const handbook = ['prompt-library', 'prompt-library/', 'prompt-library/index.html'].includes(
     relativePath,
   );
-  const documentPath = handbook ? './prompt-library/index.html' : './index.html';
+  const chat = ['api-chat', 'api-chat/', 'api-chat/index.html'].includes(relativePath);
+  const documentPath = chat ? './api-chat/index.html' : handbook ? './prompt-library/index.html' : './index.html';
   event.respondWith(
     (async () => {
       const cache = await caches.open(VERSION);

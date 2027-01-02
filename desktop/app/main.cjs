@@ -264,6 +264,17 @@ function remove(p) {
 }
 // Reopen an agent's panel instead of allocating a fresh login for each task.
 // The workspace supplies no arbitrary destination, credential or remote page script.
+const openChat = require('./chat.cjs')(secure);
+ipcMain.on('open-chat', (event) => {
+  const board = panes.find((p) => p.kind === 'board');
+  if (
+    board &&
+    event.sender === board.view.webContents &&
+    event.senderFrame === event.sender.mainFrame &&
+    event.senderFrame?.url.split('#')[0] === home
+  )
+    openChat(win);
+});
 ipcMain.handle('agent-panel', (event, url, slot, label) => {
   const local = panes.find((p) => p.kind === 'board');
   if (

@@ -616,40 +616,26 @@
 
 .catalog .catalog-book {
   flex: none;
-  color: var(--action);
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 9px;
+  padding: 0 4px 6px;
+  min-height: 46px;
+  margin-bottom: 6px;
+  color: var(--action);
+  border-bottom: 1px solid color-mix(in srgb, var(--action) 20%, transparent);
   text-decoration: none;
-  background: color-mix(in srgb, var(--action) 5%, var(--tile));
-  border: 1px solid color-mix(in srgb, var(--action) 25%, var(--tile));
-  padding: 10px 12px 10px 18px;
-  border-radius: 11px;
-  margin-bottom: 14px;
-  line-height: 1.35;
 }
 .catalog .catalog-book strong {
-  display: block;
   color: var(--fg);
-  font-size: 15px;
-}
-.catalog-book small {
-  display: block;
-  color: var(--note);
-  font-size: 13px;
-  margin-top: 2px;
+  font-size: 14px;
 }
 .catalog-book b {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 5px;
-  color: var(--paper);
-  background: var(--action);
-  padding: 11px 14px;
-  border-radius: 10px;
-  white-space: nowrap;
-  font-weight: 800;
+  gap: 4px;
+  font-size: 14px;
 }
 .catalog .catalog-book:is(:hover, :focus-visible) {
   border-color: var(--action);
@@ -745,23 +731,15 @@
 }
 @media (max-width: 760px) {
   .catalog .catalog-book {
-    gap: 8px;
-    padding: 7px 8px 7px 12px;
-    margin-bottom: 10px;
+    gap: 6px;
+    padding-inline: 0;
   }
-  .catalog-book > svg,
-  .catalog .catalog-book span strong {
+  .catalog-book > svg {
     display: none;
   }
-  .catalog .catalog-book small {
-    display: block;
+  .catalog .catalog-book span strong,
+  .catalog .catalog-book b {
     font-size: 12px;
-    margin: 0;
-    max-width: 13ch;
-  }
-  .catalog-book b {
-    font-size: 13px;
-    padding: 10px 12px;
   }
   .catalog .catalog-actions button {
     padding-inline: 6px;

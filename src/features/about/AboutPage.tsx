@@ -1,7 +1,7 @@
 export function AboutPage() {
   return (
     <article className="panel stack">
-      <h1>About AGORA 2.6</h1>
+      <h1>About AGORA 2.7</h1>
       <p>Beyond Intelligence. Toward Wisdom.</p>
       <p>An open universe of intelligence, built for human potential.</p>
       <p>

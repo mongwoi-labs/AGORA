@@ -18,7 +18,7 @@ run_suite(){
     local bin="$out/$1" tests=() names=()
     shift
     mkdir -p "$bin/com/android/tools"
-    printf '%s\n' "android_resource_apk=$PWD/../downloads/AGORA-2.6.0-Android.apk" \
+    printf '%s\n' "android_resource_apk=$PWD/../downloads/AGORA-2.7.0-Android.apk" \
       "android_merged_manifest=$PWD/AndroidManifest.xml" "android_custom_package=me.mongwoilabs.agora" > "$bin/com/android/tools/test_config.properties"
     if [[ "$bin" == */profiles ]]; then tests+=("$src"/doubles/androidx/webkit/*.java); fi
     for test in "$@"; do

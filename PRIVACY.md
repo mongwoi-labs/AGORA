@@ -9,6 +9,12 @@ AGORA is designed to keep work on the user’s device.
 - No advertising trackers
 - No collection of third-party passwords, cookies, or session tokens
 
+## API chat
+
+Open **API chat** next to the shared brief. Select a provider or enter a full HTTPS endpoint that accepts OpenAI Chat Completions or Anthropic Messages. Copy the exact model ID from your provider and use a restricted token for that destination. On the web, use a short-lived token from a trusted gateway that allows browser requests (CORS). Keep master keys on your server. Some providers require their own adapter.
+
+Check the destination above the conversation. **Send** submits your message with up to six previous turns. Your board stays separate. Start a new chat to clear messages or disconnect to clear the token too. Stopping a request cannot recall data already sent. Your provider may retain messages or charge for usage.
+
 ## What is stored locally
 
 Workspaces, prompts, notes, agent references, comparisons, settings, and backups you export. This data lives in IndexedDB and is **not encrypted** by default.
