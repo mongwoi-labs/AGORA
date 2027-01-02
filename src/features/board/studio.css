@@ -304,17 +304,13 @@
   }
   .desk nav.jump button {
     border: var(--edge);
-    border-radius: 30px;
+    border-radius: 9px;
     font-size: 12px;
-    min-height: 36px;
+    min-height: 44px;
     padding: 6px 10px;
     white-space: nowrap;
     max-width: 195px;
     overflow: hidden;
-  }
-  .desk .jump svg[viewBox] {
-    width: 18px;
-    height: 18px;
   }
   .desk .tiles .station {
     scroll-margin-top: 65px;

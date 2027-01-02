@@ -97,6 +97,9 @@ function applyTheme(
         : 'dark'
       : theme;
   document.documentElement.dataset.theme = resolved;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', resolved === 'dark' ? '#0b0e0d' : '#f3f6f4');
   document.documentElement.dataset.accent = accent;
   document.documentElement.dataset.density = density;
   document.documentElement.dataset.motion = motion ? 'on' : 'off';

@@ -9,7 +9,6 @@
   --font-display: var(--font-ui);
   --sidebar: 14rem;
   --header: 4.4rem;
-  --elev-1: #131816;
 }
 .entry {
   background: radial-gradient(ellipse at 74% 37%, #13251d 0%, transparent 45%), #0b0e0d;

@@ -35,16 +35,17 @@ export function TeamMap({ open, slots }: MapProps) {
         {slots.map((slot, i) => {
           const x = 239 + ((i % columns) - (columns - 1) / 2) * 24;
           const y = 56 + (Math.floor(i / columns) - (rows - 1) / 2) * (rows === 4 ? 25 : 34);
+          const across = Math.min(columns, slots.length - i) - 1;
           const route = `M137 56H155C179 56 171 ${y} 195 ${y}H${x}`;
           return (
             <g key={slot.id}>
               {i % columns === 0 && (
                 <>
-                  <path className="wire" d={route + 'h' + (columns - 1) * 24} />
+                  <path className="wire" d={route + 'h' + across * 24} />
                   <path
                     className="transfer outgoing"
                     pathLength="100"
-                    d={route + 'h' + (columns - 1) * 24}
+                    d={route + 'h' + across * 24}
                   />
                 </>
               )}

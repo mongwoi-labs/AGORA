@@ -223,3 +223,24 @@ test('team map reflects assignments and stays still with reduced motion', async 
   await map.click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+test('light theme and map animation preferences survive a return to the board', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  const map = page.getByRole('button', { name: 'Team map' });
+  await expect(map.locator('.map-logo')).toHaveCSS('animation-name', 'receive-brief');
+  await page.goto('./#/settings');
+  await page.getByLabel('Theme', { exact: true }).selectOption('light');
+  await page.getByLabel('Animate the team map').uncheck();
+  await page.goto('./#/');
+  await expect(map.locator('.map-logo')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.station').first()).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  );
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f3f6f4');
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: info.outputPath('daylight.png'), fullPage: true });
+});

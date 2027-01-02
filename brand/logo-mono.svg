@@ -1,12 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AGORA monochrome">
-  <circle cx="32" cy="30" r="20" fill="none" stroke="currentColor" stroke-width="1.6"/>
-  <circle cx="32" cy="30" r="12" fill="none" stroke="currentColor" stroke-width="1.6"/>
-  <circle cx="32" cy="30" r="5" fill="currentColor"/>
-  <g fill="currentColor">
-    <rect x="14" y="50" width="2.2" height="8" rx="1"/>
-    <rect x="23" y="50" width="2.2" height="8" rx="1"/>
-    <rect x="31" y="50" width="2.2" height="8" rx="1"/>
-    <rect x="39" y="50" width="2.2" height="8" rx="1"/>
-    <rect x="48" y="50" width="2.2" height="8" rx="1"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="70 70 1114 1114" role="img" aria-label="AGORA mark">
+  <path fill="currentColor" d="M114 1009 577 194Q582 183 595 183H660Q673 183 679 195L734 291 474 748Z"/>
+  <path fill="currentColor" d="M747 316 1163 1044Q1174 1070 1149 1070H967L633 514Z"/>
+  <path fill="currentColor" d="M475 772H762L940 1070H917Q907 1070 902 1061L841 962Q839 958 832 958H419Q413 958 411 963L348 1065Q345 1071 338 1071H103Q77 1071 103 1041Z"/>
 </svg>

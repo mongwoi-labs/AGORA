@@ -45,7 +45,7 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   --elev-0: transparent;
-  --elev-1: color-mix(in srgb, var(--midnight) 88%, white 4%);
+  --elev-1: #131816;
   --elev-2: color-mix(in srgb, var(--midnight) 78%, white 6%);
 
   --bg: var(--obsidian);

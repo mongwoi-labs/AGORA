@@ -95,28 +95,11 @@ const modes = [
   ['Split', Columns2],
 ] as const;
 const stages = ['Ready', 'In progress', 'Done'] as const;
-function Mark({ i }: { i: number }) {
+function AgentNumber({ index }: { index: number }) {
   return (
-    <svg
-      aria-hidden="true"
-      width="48"
-      height="48"
-      viewBox="-25 -25 50 50"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.25"
-    >
-      {Array.from({ length: 12 }, (_, j) => (
-        <ellipse
-          key={j}
-          cx={i % 3 === 1 ? 7 : 0}
-          cy={i % 3 === 2 ? 6 : 0}
-          rx={i % 3 === 0 ? 9 : 6}
-          ry={i % 3 === 0 ? 22 : 16}
-          transform={'rotate(' + j * (i % 3 === 0 ? 15 : 20) + ')'}
-        />
-      ))}
-    </svg>
+    <span className="agent-number" aria-hidden>
+      {String(index + 1).padStart(2, '0')}
+    </span>
   );
 }
 export function Board({ install }: Props) {
@@ -832,7 +815,7 @@ function Desk({
                     input?.focus({ preventScroll: true });
                   }}
                 >
-                  <Mark i={i} />
+                  <AgentNumber index={i} />
                   {s.role || 'Untitled'}
                 </button>
               ))}
@@ -851,7 +834,7 @@ function Desk({
                   aria-pressed={s.id === selected.id}
                   onClick={() => select(s.id)}
                 >
-                  <Mark i={i} />
+                  <AgentNumber index={i} />
                   {s.role || 'Untitled'}
                 </button>
               ))}
@@ -1001,7 +984,7 @@ function Desk({
                 className={'member tint' + (i % 4)}
                 onClick={() => focusAgent(s.id)}
               >
-                <Mark i={i} />
+                <AgentNumber index={i} />
                 <span>
                   {s.role || 'Untitled'}
                   <small>
