@@ -232,8 +232,11 @@ test('light theme and map animation preferences survive a return to the board', 
   const map = page.getByRole('button', { name: 'Team map' });
   await expect(map.locator('.map-logo')).toHaveCSS('animation-name', 'receive-brief');
   await page.goto('./#/settings');
-  await page.getByLabel('Theme', { exact: true }).selectOption('light');
-  await page.getByLabel('Animate the team map').uncheck();
+  await page.getByRole('combobox', { name: /Theme/i }).selectOption('light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const animate = page.getByRole('checkbox', { name: 'Animate the team map' });
+  await animate.uncheck();
+  await expect(animate).not.toBeChecked();
   await page.goto('./#/');
   await expect(map.locator('.map-logo')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.station').first()).toHaveCSS(
