@@ -11,7 +11,6 @@ cp ../src/domain/{library,libraryExamples}.json "$out/assets/"
 python3 library-assets.py "$out"
 cp fonts/*.ttf ../public/fonts/*-LICENSE.txt "$out/assets/"
 cp -R res/. "$out/res/"
-cp ../public/icons/icon-512-maskable.png "$out/res/drawable-nodpi/agora.png"
 aapt2 compile --dir "$out/res" -o "$out/res.zip"
 aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A "$out/assets" -o "$out/base.apk" "$out/res.zip"
 if command -v javac >/dev/null; then compiler=(javac); else compiler=(java com.sun.tools.javac.Main);fi

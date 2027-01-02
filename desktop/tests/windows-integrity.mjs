@@ -33,6 +33,7 @@ for (const name of [
   'startup.cjs',
   'workspace.cjs',
   'web/index.html',
+  'web/brand/symbol.svg',
   'web/precache.json',
 ]) {
   assert.deepEqual(extractFile(asar, name), readFileSync(join('app', name)));

@@ -37,6 +37,14 @@ async function exercise() {
   await nap(1000);
   console.log('Workspace', main.getURL(), await js('document.body.innerText.slice(0,170)'));
   await until(() => js('document.querySelectorAll(".station").length===3'));
+  await until(() => shell('document.querySelector("header img").naturalWidth > 0'));
+  await until(() => js('document.querySelectorAll(".team-map .agent-node").length === 3'));
+  assert.equal(await js('document.querySelector(".word") === null'), true);
+  await js('document.documentElement.dataset.theme="light"');
+  await until(() => shell('document.documentElement.dataset.theme === "light"'));
+  await js('document.documentElement.dataset.theme="dark"');
+  await until(() => shell('document.documentElement.dataset.theme === "dark"'));
+  console.log('Passed desktop logo, live agent map and toolbar theme sync');
   const launchTeam = async () => {
     await js('document.querySelector(".open-team").click()');
     await until(() => js('document.querySelectorAll(".kit input:checked").length===3'));
@@ -197,6 +205,8 @@ async function exercise() {
   for (let i = 0; i < 9; i++)
     assert.equal(await openBound(roleB, 'Session ' + i, 'https://chatgpt.com/'), 'opened');
   assert.equal(panes().length, 13);
+  await until(() => shell("document.querySelector('#service').disabled"));
+  assert(await shell("document.querySelector('#count').value === '12 / 12 tabs'"));
   assert.equal(
     new Set(
       panes()

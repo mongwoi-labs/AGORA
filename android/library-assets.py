@@ -30,3 +30,18 @@ for n, topic in enumerate(topics.values()):
     xml.ElementTree(vector).write(icons / (icon + '.xml'), encoding='utf-8')
     topic['icon'] = icon
 (out / 'assets/topics.json').write_text(json.dumps(topics))
+
+# Android uses the exact paths from the web brand. The launcher is inset to keep
+# the bottom corners within the safe circle on round and squircle launchers.
+mark = xml.parse('../public/brand/logo-secondary.svg').getroot()
+assert mark.get('viewBox') == '0 0 1254 1254'
+paths = mark.findall('{http://www.w3.org/2000/svg}path')
+assert len(paths) == 3
+for name, size, scale in [('agora_mark', '32dp', '1'), ('agora', '108dp', '.51')]:
+    vector = xml.Element('vector', attrs(width=size, height=size,
+                                         viewportWidth='1254', viewportHeight='1254'))
+    group = xml.SubElement(vector, 'group', attrs(pivotX='627', pivotY='627',
+                                                  scaleX=scale, scaleY=scale))
+    for item in paths:
+        xml.SubElement(group, 'path', attrs(pathData=item.attrib['d'], fillColor=item.attrib['fill']))
+    xml.ElementTree(vector).write(icons / (name + '.xml'), encoding='utf-8')

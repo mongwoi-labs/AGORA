@@ -34,14 +34,25 @@ function configure() {
     if (req.method !== 'GET') return new Response(null, { status: 403 });
     const page = req.url === chromeURL;
     const css = req.url === 'agora://shell/shell.css';
-    if (!page && !css && req.url !== 'agora://shell/shell.js')
+    const mark = req.url === 'agora://shell/symbol.svg';
+    if (!page && !css && !mark && req.url !== 'agora://shell/shell.js')
       return new Response(null, { status: 404 });
     try {
       return new Response(
-        await readFile(join(__dirname, page ? 'shell.html' : css ? 'shell.css' : 'shell.js')),
+        await readFile(
+          mark
+            ? join(root, 'brand/symbol.svg')
+            : join(__dirname, page ? 'shell.html' : css ? 'shell.css' : 'shell.js'),
+        ),
         {
           headers: {
-            'Content-Type': page ? mime['.html'] : css ? mime['.css'] : mime['.js'],
+            'Content-Type': mark
+              ? mime['.svg']
+              : page
+                ? mime['.html']
+                : css
+                  ? mime['.css']
+                  : mime['.js'],
             'X-Content-Type-Options': 'nosniff',
             'Cache-Control': 'no-store',
           },

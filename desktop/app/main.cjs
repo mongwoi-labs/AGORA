@@ -86,6 +86,7 @@ const secure = {
   devTools: false,
 };
 let shellLoaded = false;
+let theme = 'dark';
 let win,
   home = workspace.base,
   focus = null;
@@ -141,6 +142,7 @@ function layout() {
   });
   if (!shellLoaded) return;
   win.webContents.send('state', {
+    theme,
     panes: state,
     limit,
     choices,
@@ -179,7 +181,7 @@ function open(kind, binding = null) {
     },
   });
   const wc = view.webContents;
-  view.setBackgroundColor('#090b14');
+  view.setBackgroundColor('#0b0e0d');
   if (local) wc.on('preload-error', () => void startup.recover('dashboard-preload'));
   const p = {
     id,
@@ -292,6 +294,20 @@ ipcMain.handle('agent-panel', (event, url, slot, label) => {
   open(kind, { slot, label });
   return 'opened';
 });
+ipcMain.on('workspace-theme', (event, value) => {
+  const board = panes.find((p) => p.kind === 'board');
+  if (
+    !board ||
+    event.sender !== board.view.webContents ||
+    event.senderFrame !== board.view.webContents.mainFrame ||
+    event.senderFrame?.url.split('#')[0] !== home ||
+    (value !== 'light' && value !== 'dark') ||
+    value === theme
+  )
+    return;
+  theme = value;
+  layout();
+});
 ipcMain.on('workspace-ready', (event, state) => {
   const board = panes.find((p) => p.kind === 'board');
   if (
@@ -390,7 +406,7 @@ else {
         minWidth: 900,
         minHeight: 640,
         title: 'AGORA',
-        backgroundColor: '#090b14',
+        backgroundColor: '#0b0e0d',
         autoHideMenuBar: true,
         webPreferences: { ...secure, preload: join(__dirname, 'preload.cjs') },
       });

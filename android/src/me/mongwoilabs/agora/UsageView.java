@@ -58,7 +58,7 @@ final class UsageView {
         TextView caption=style.text(summary,12,MUTED,false);
         caption.setMaxLines(2);caption.setEllipsize(android.text.TextUtils.TruncateAt.END);
         app.add(info,caption,5);app.cell(outer,info,1,11);
-        app.cell(outer,style.text("↗",19,VIOLET,true),0,4);
+        app.cell(outer,style.text("↗",19,JADE,true),0,4);
         outer.setFocusable(true);outer.setContentDescription("Agent usage");
         outer.setOnClickListener(v->new UsageView(app).show());
         return outer;
@@ -137,7 +137,7 @@ final class UsageView {
             if(counts.length==7){
                 TextView count=style.text(""+counts[i],12,INK,true);count.setGravity(Gravity.CENTER);app.add(col,count,0);
             }
-            View v=new View(app);v.setBackground(app.panel(VIOLET,0,4));
+            View v=new View(app);v.setBackground(app.panel(JADE,0,4));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(FULL,app.dp(50f*counts[i]/max));p.topMargin=app.dp(5);
             col.addView(v,p);
             if(counts.length==7){

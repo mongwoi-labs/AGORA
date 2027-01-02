@@ -1,172 +1,241 @@
 * {
   box-sizing: border-box;
 }
+:root {
+  color-scheme: dark;
+  --bg: #0b0e0d;
+  --bar: #131816;
+  --raised: #1c2420;
+  --edge: #36433d;
+  --text: #eef4f1;
+  --quiet: #adbbb4;
+  --jade: #35dfa0;
+  --on-jade: #07160f;
+  --tint: #143428;
+  --light: #a7f1d4;
+  --danger: #ffadab;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f6f4;
+  --bar: #ffffff;
+  --raised: #f0f4f2;
+  --edge: #cbd8d2;
+  --text: #161b19;
+  --quiet: #47574f;
+  --jade: #006444;
+  --on-jade: #ffffff;
+  --tint: #e1f4ec;
+  --light: #00543d;
+  --danger: #9d2828;
+}
 body {
   margin: 0;
-  font: 14px system-ui;
-  background: #080a12;
-  color: #f5f2ea;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px 'Avenir Next',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
 }
 header,
-section {
+section,
+[data-new] {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  white-space: nowrap;
 }
 header {
   height: 60px;
+  background: var(--bar);
   padding: 0 16px;
-  background: #171b2c;
+  border-bottom: 1px solid var(--edge);
 }
-b {
-  letter-spacing: 0.2em;
-  margin-right: auto;
-}
-button {
+button,
+select {
   cursor: pointer;
-  background: #22263b;
-  color: #ece6ff;
-  border: 1px solid #ffffff20;
+  height: 35px;
+  padding: 0 11px;
+  border: 1px solid var(--edge);
   border-radius: 8px;
-  padding: 7px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  background: var(--raised);
+  color: var(--text);
 }
-button:disabled {
-  opacity: 0.48;
+button:disabled,
+select:disabled {
+  opacity: 0.58;
   cursor: default;
 }
-button:hover:not(:disabled) {
-  border-color: #ae90ff;
+button:hover:enabled,
+select:hover:enabled {
+  border-color: var(--jade);
 }
-button:first-of-type {
-  color: #70f2d6;
+:focus-visible {
+  outline: 2px solid var(--jade);
+  outline-offset: 2px;
+}
+[data-new] {
+  padding: 0 5px;
+  margin-right: auto;
+  background: none;
+  border-color: transparent;
+}
+[data-theme='light'] [data-new] img {
+  background: #0b0e0d;
+  padding: 3px;
+  border-radius: 7px;
+}
+b {
+  letter-spacing: 0.115em;
+  font-size: 15px;
+  font-weight: 720;
+}
+.version,
+output,
+.number {
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+  font-size: 12px;
+}
+.version {
+  color: var(--light);
+  font-weight: 650;
+}
+#service {
+  width: 150px;
+  color: var(--on-jade);
+  background: var(--jade);
+  border-color: transparent;
+  font-weight: 700;
+}
+#service option {
+  color: var(--text);
+  background: var(--bar);
+}
+#tabs {
+  width: clamp(155px, 18vw, 280px);
+  background: var(--bg);
+}
+#previous,
+#next {
+  font-size: 20px;
+  line-height: 1;
+  width: 34px;
+  padding: 0;
+}
+#size {
+  width: 74px;
+  margin: 0;
+  accent-color: var(--jade);
+}
+#count {
+  min-width: 74px;
+  text-align: center;
+}
+#grid[aria-pressed='true'],
+section[data-active='true'] .number {
+  background: var(--tint);
+  color: var(--light);
+  border-color: var(--jade);
 }
 section {
   position: absolute;
   height: 40px;
   padding: 0 5px;
   font-size: 13px;
+  border-radius: 9px 9px 0 0;
+  background: var(--bar);
+  gap: 4px;
 }
-section button {
-  padding: 3px 7px;
+.number {
+  background: var(--raised);
+  color: var(--light);
+  border-radius: 6px;
+  padding: 4px;
+  font-weight: 650;
+  margin-right: 2px;
 }
-small {
-  color: #cac0e1;
+small,
+strong {
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
-  flex: 1;
 }
 strong {
-  color: #cfbbff;
+  min-width: 0;
+  max-width: 44%;
+  font-weight: 620;
+}
+small {
+  margin-left: 4px;
+  flex: 1;
+  color: var(--quiet);
+  font-size: 12px;
+}
+section button {
+  flex: none;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 5px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--quiet);
+  font-size: 16px;
+}
+section button:hover:enabled {
+  background: var(--raised);
+  color: var(--text);
+  border-color: var(--edge);
+}
+section button[data-action='focus'] {
+  font-size: 12px;
+  background: var(--raised);
+  color: var(--light);
+  padding: 0 8px;
+}
+section button[data-action='close']:hover {
+  color: var(--danger);
 }
 p {
-  padding: 40px;
+  padding: 48px;
   text-align: center;
+  color: var(--quiet);
 }
-span {
-  color: #e2c68f;
+@media (max-width: 1140px) {
+  header {
+    gap: 5px;
+    padding: 0 9px;
+  }
+  #service {
+    width: 135px;
+  }
+  #tabs {
+    width: 146px;
+  }
+  #size {
+    width: 56px;
+  }
+  .version {
+    display: none;
+  }
 }
-header {
-  background: linear-gradient(90deg, #141428, #11121e);
-  border-bottom: 1px solid #36304b;
-  gap: 5px;
-  padding: 0 10px;
-}
-header button,
-select {
-  font: 500 13px system-ui;
-  color: #faf8ff;
-  background: #24263a;
-  padding: 7px 8px;
-  border-radius: 8px;
-  border: 1px solid #ffffff20;
-  cursor: pointer;
-}
-#size {
-  width: 68px;
-  accent-color: #ac99ff;
-}
-:focus-visible {
-  outline: 2px solid #ad94ff;
-}
-@media (max-width: 1120px) {
+@media (max-width: 1000px) {
   header b {
     display: none;
   }
   header button,
   select {
     font-size: 12px;
-    padding: 7px 5px;
+    padding: 0 7px;
   }
-  header {
-    justify-content: center;
+  #tabs {
+    width: 132px;
   }
   #count {
-    font-size: 11px;
-  }
-  #size {
-    width: 54px;
-  }
-}
-@media (max-width: 990px) {
-  #count {
-    display: none;
-  }
-  header {
-    gap: 3px;
-  }
-  header button,
-  select {
-    font-size: 11px;
-  }
-}
-section {
-  white-space: nowrap;
-}
-section button {
-  min-width: 25px;
-}
-header select {
-  max-width: 112px;
-}
-
-header #tabs,
-header #service {
-  width: clamp(116px, 16vw, 220px);
-  max-width: 220px;
-  min-width: 0;
-}
-header #service {
-  color: #11142a;
-  background: #c1b4ff;
-  font-weight: 700;
-}
-header #tabs {
-  background: #0d1120;
-  color: #f5f2ea;
-}
-header button[hidden] {
-  display: none;
-}
-header #count {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-section strong {
-  max-width: 42%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-section {
-  border-top: 1px solid #282c42;
-  background: #101322;
-}
-@media (max-width: 1000px) {
-  header #tabs,
-  header #service {
-    width: 116px;
-  }
-  header #layout {
-    max-width: 91px;
+    min-width: 66px;
   }
 }

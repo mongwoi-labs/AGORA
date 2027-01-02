@@ -31,6 +31,18 @@ public class BoardSmoke {
     return null;
  }
  View library(){require(app.page,"Prompt library").performClick();return ShadowDialog.getLatestDialog().getWindow().getDecorView();}
+ @Test public void mapSelectsRealAgent(){
+   app.board().agents.get(1).stage="Done";
+   app.render();
+   require(app.page,"Team map").performClick();
+   AlertDialog chooser=ShadowAlertDialog.getLatestAlertDialog();
+   assertEquals("02   Builder  ·  Done",chooser.getListView().getItemAtPosition(1));
+   ((ShadowAlertDialog)org.robolectric.shadow.api.Shadow.extract(chooser)).clickOnItem(1);
+   assertEquals(1,app.board().selected);
+   assertEquals(1,app.board().mode);
+   assertEquals("Done",app.board().agents.get(1).stage);
+   System.out.println("PASS map displays the real stage and focuses the chosen agent");
+ }
  @Test public void templateAndBoard(){
    app.board().brief="Already saved";
    View page=library();

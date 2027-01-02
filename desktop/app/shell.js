@@ -13,11 +13,19 @@ service.onchange = () => {
   service.value = '';
 };
 tabs.onchange = () => api.command(tabs.value ? 'focus' : 'grid', tabs.value);
-api.onState(({ panes, focus, mode, ratio, narrow, choices, limit, first, capacity }) => {
+api.onState(({ panes, focus, mode, ratio, narrow, choices, limit, first, capacity, theme }) => {
+  document.documentElement.dataset.theme = theme;
+  const board = panes.find((p) => p.kind === 'board');
+  document
+    .querySelector('[data-new]')
+    .setAttribute('aria-pressed', String(!!board && (board.id === focus || panes.length === 1)));
+  document.querySelector('#grid').setAttribute('aria-pressed', String(!focus && panes.length > 1));
   if (service.options.length === 1)
     for (const item of choices) service.add(new Option(item.name, item.id));
   const count = panes.filter((p) => p.kind !== 'board').length;
   service.disabled = count >= limit;
+  service.options[0].text = service.disabled ? 'Tab limit reached' : '+ Add AI tab';
+  service.title = service.disabled ? 'Close a tab to add another' : 'Open a separate AI session';
   const total = Math.ceil(panes.length / capacity);
   const overview = total > 1 ? 'Group ' + (1 + first / capacity) + ' / ' + total : 'All tabs';
   tabs.replaceChildren(
@@ -41,8 +49,11 @@ api.onState(({ panes, focus, mode, ratio, narrow, choices, limit, first, capacit
   size.hidden = mode !== 'lead' || panes.length < 2 || !!focus;
   size.value = ratio;
   const main = document.querySelector('main');
+  const previous = main.contains(document.activeElement)
+    ? document.activeElement.dataset.key
+    : null;
   main.replaceChildren();
-  document.querySelector('#count').textContent = count + ' / ' + limit;
+  document.querySelector('#count').textContent = count + ' / ' + limit + ' tabs';
   if (!panes.length) {
     const p = document.createElement('p');
     p.textContent =
@@ -58,11 +69,17 @@ api.onState(({ panes, focus, mode, ratio, narrow, choices, limit, first, capacit
       width: p.width + 'px',
     });
     const name = document.createElement('strong');
-    name.textContent = i + 1 + '  ' + p.title;
+    const number = document.createElement('span');
+    number.className = 'number';
+    number.textContent = String(i + 1).padStart(2, '0');
+    name.textContent = p.title;
+    name.title = p.title;
+    row.dataset.active = String(p.id === focus || (mode === 'lead' && i === first));
+    row.setAttribute('aria-label', p.title);
     const domain = document.createElement('small');
     domain.textContent = p.domain + (p.message ? ' · ' + p.message : '');
     domain.title = domain.textContent;
-    row.append(name, domain);
+    row.append(number, name, domain);
     for (const [action, label, title] of [
       ['lead', '◆', 'Make main panel'],
       ['reload', '↻', 'Reload'],
@@ -73,9 +90,14 @@ api.onState(({ panes, focus, mode, ratio, narrow, choices, limit, first, capacit
       if (action === 'lead' && panes.length < 2) continue;
       if (action === 'external' && p.kind === 'board') continue;
       const b = document.createElement('button');
+      b.dataset.key = p.id + ':' + action;
+      b.dataset.action = action;
       b.textContent = label;
       b.title = title;
-      b.setAttribute('aria-label', title + ' ' + p.title);
+      b.setAttribute(
+        'aria-label',
+        (action === 'focus' && focus ? 'Grid · Exit focus for' : title) + ' ' + p.title,
+      );
       b.onclick = () => {
         if (
           action === 'close' &&
@@ -89,5 +111,9 @@ api.onState(({ panes, focus, mode, ratio, narrow, choices, limit, first, capacit
       row.append(b);
     }
     main.append(row);
+  }
+  if (previous) {
+    const match = [...main.querySelectorAll('button')].find((b) => b.dataset.key === previous);
+    (match ?? tabs).focus({ preventScroll: true });
   }
 });

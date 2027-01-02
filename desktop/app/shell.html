@@ -4,21 +4,24 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none';script-src 'self';style-src 'self'"
+      content="default-src 'none';script-src 'self';style-src 'self';img-src 'self'"
     />
     <title>AGORA · Multi-agent workspace</title>
     <link rel="stylesheet" href="shell.css" />
   </head>
   <body>
     <header>
-      <b>AGORA</b>
-      <button data-new="board">Workspace</button>
+      <button data-new="board" title="Go to workspace" aria-label="AGORA workspace">
+        <img src="symbol.svg" width="28" height="28" alt="" />
+        <b>AGORA</b>
+        <span class="version">2.6</span>
+      </button>
       <select id="service" aria-label="Add an AI tab">
-        <option value="">+ AI tab</option>
+        <option value="">+ Add AI tab</option>
       </select>
       <select id="tabs" aria-label="Switch tab"></select>
-      <button id="previous" aria-label="Previous group">‹</button>
-      <button id="next" aria-label="Next group">›</button>
+      <button hidden id="previous" aria-label="Previous group">‹</button>
+      <button hidden id="next" aria-label="Next group">›</button>
       <select id="layout" aria-label="Panel layout">
         <option value="grid">Grid</option>
         <option value="lead">Main + stack</option>
@@ -34,7 +37,8 @@
         aria-label="Main panel width"
         title="Main panel width"
       />
-      <button id="grid">Overview</button><span id="count"></span>
+      <button id="grid" title="Show panels together">Overview</button>
+      <output id="count" aria-label="AI tabs in use"></output>
     </header>
     <main><p role="status">Opening your team dashboard…</p></main>
     <script src="shell.js"></script>
