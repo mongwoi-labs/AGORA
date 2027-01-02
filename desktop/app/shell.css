@@ -186,6 +186,16 @@ section button {
   color: var(--quiet);
   font-size: 16px;
 }
+section button svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 section button:hover:enabled {
   background: var(--raised);
   color: var(--text);

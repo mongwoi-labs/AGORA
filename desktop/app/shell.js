@@ -1,4 +1,21 @@
 const api = window.agora;
+const glyphs = {
+  lead: 'M8 1.5 14.5 8 8 14.5 1.5 8Z M8 6v4 M6 8h4',
+  reload: 'M13.5 6A5.6 5.6 0 1 0 13 11 M13.5 2v4h-4',
+  external:
+    'M9 2.5h4.5V7 M13.5 2.5 7 9 M6 3.5H3A1 1 0 0 0 2 4.5V13a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1v-3',
+  close: 'M4 4l8 8 M12 4l-8 8',
+};
+function drawAction(button, action) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', glyphs[action]);
+  svg.append(path);
+  button.append(svg);
+}
 for (const b of document.querySelectorAll('[data-new]'))
   b.onclick = () => api.command('open', b.dataset.new);
 document.querySelector('#grid').onclick = () => api.command('grid');
@@ -24,7 +41,7 @@ api.onState(({ panes, focus, mode, ratio, narrow, choices, limit, first, capacit
     for (const item of choices) service.add(new Option(item.name, item.id));
   const count = panes.filter((p) => p.kind !== 'board').length;
   service.disabled = count >= limit;
-  service.options[0].text = service.disabled ? 'Tab limit reached' : '+ Add AI tab';
+  service.options[0].text = service.disabled ? 'Tabs full' : '+ Add AI tab';
   service.title = service.disabled ? 'Close a tab to add another' : 'Open a separate AI session';
   const total = Math.ceil(panes.length / capacity);
   const overview = total > 1 ? 'Group ' + (1 + first / capacity) + ' / ' + total : 'All tabs';
@@ -81,18 +98,19 @@ api.onState(({ panes, focus, mode, ratio, narrow, choices, limit, first, capacit
     domain.title = domain.textContent;
     row.append(number, name, domain);
     for (const [action, label, title] of [
-      ['lead', '◆', 'Make main panel'],
-      ['reload', '↻', 'Reload'],
-      ['external', '↗', 'Open official site in default browser'],
+      ['lead', null, 'Make main panel'],
+      ['reload', null, 'Reload'],
+      ['external', null, 'Open official site in default browser'],
       ['focus', focus ? 'Grid' : 'Focus', 'Toggle focus'],
-      ['close', '×', 'Close panel'],
+      ['close', null, 'Close panel'],
     ]) {
       if (action === 'lead' && panes.length < 2) continue;
       if (action === 'external' && p.kind === 'board') continue;
       const b = document.createElement('button');
       b.dataset.key = p.id + ':' + action;
       b.dataset.action = action;
-      b.textContent = label;
+      if (action === 'focus') b.textContent = label;
+      else drawAction(b, action);
       b.title = title;
       b.setAttribute(
         'aria-label',

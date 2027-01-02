@@ -2,13 +2,24 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { NtExecutable, NtExecutableResource } from 'resedit';
+import { Data, NtExecutable, NtExecutableResource } from 'resedit';
 import { getRawHeader, extractFile } from '@electron/asar';
 
 const dir = process.argv[2] || 'out/AGORA-win32-x64';
 const asar = join(dir, 'resources', 'app.asar');
 const exe = NtExecutable.from(readFileSync(join(dir, 'AGORA.exe')), { ignoreCert: true });
-const record = NtExecutableResource.from(exe).entries.find((entry) => entry.type === 'INTEGRITY');
+const resources = NtExecutableResource.from(exe).entries;
+const logo = Data.IconFile.from(readFileSync('artwork/agora.ico')).icons.find(
+  (icon) => icon.data.width === 256,
+);
+assert(
+  logo &&
+    resources.some(
+      (entry) => entry.type === 3 && Buffer.from(entry.bin).equals(Buffer.from(logo.data.bin)),
+    ),
+  'Missing AGORA icon in Windows executable',
+);
+const record = resources.find((entry) => entry.type === 'INTEGRITY');
 assert.ok(record);
 const integrity = JSON.parse(Buffer.from(record.bin).toString('utf8'));
 assert.deepEqual(integrity, [
