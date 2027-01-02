@@ -1,14 +1,14 @@
-# AGORA 2.5
+# AGORA 2.6
 
 **Beyond Intelligence. Toward Wisdom.**
 
-[Open the workspace](https://mongwoi-labs.github.io/AGORA/) · [Get the free PDF](https://mongwoi-labs.github.io/AGORA/prompt-library/) · [Get AGORA 2.5.0](https://github.com/mongwoi-labs/AGORA/releases/tag/v2.5.0) · [User guide](START-HERE.md) · [Build and verify](docs/RELEASE-2.md)
+[Open the workspace](https://mongwoi-labs.github.io/AGORA/) · [Get the free PDF](https://mongwoi-labs.github.io/AGORA/prompt-library/) · [Get AGORA 2.6.0](https://github.com/mongwoi-labs/AGORA/releases/tag/v2.6.0) · [User guide](START-HERE.md) · [Build and verify](docs/RELEASE-2.md)
 
 AGORA brings your AI team together on one dashboard. Assign jobs, open independent provider panels on supported devices and pass results between agents. Project data and usage graphs stay on this device. You decide what to send to external services. Built by Mongwoi Labs.
 
-## Install AGORA 2.5.0
+## Install AGORA 2.6.0
 
-[Windows x64](https://github.com/mongwoi-labs/AGORA/releases/download/v2.5.0/AGORA-2.5.0-Windows-x64-Setup.exe) · [Android APK](https://github.com/mongwoi-labs/AGORA/releases/download/v2.5.0/AGORA-2.5.0-Android.apk) · [Mac Apple silicon](https://github.com/mongwoi-labs/AGORA/releases/download/v2.5.0/AGORA-2.5.0-Mac-Apple-Silicon.zip) · [Mac Intel](https://github.com/mongwoi-labs/AGORA/releases/download/v2.5.0/AGORA-2.5.0-Mac-Intel.zip) · [Checksums](https://github.com/mongwoi-labs/AGORA/releases/download/v2.5.0/SHA256SUMS.txt)
+[Windows x64](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Windows-x64-Setup.exe) · [Android APK](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Android.apk) · [Mac Apple silicon](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Mac-Apple-Silicon.zip) · [Mac Intel](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/AGORA-2.6.0-Mac-Intel.zip) · [Checksums](https://github.com/mongwoi-labs/AGORA/releases/download/v2.6.0/SHA256SUMS.txt)
 
 Windows is unsigned. Mac archives use ad hoc signatures without Apple notarization. Leave system protections enabled. If installation is blocked, open the [web workspace](https://mongwoi-labs.github.io/AGORA/).
 
@@ -29,7 +29,7 @@ For a blank window on Windows, see the [upgrade and compatibility instructions](
 
 - Browse 51 offline prompts in 17 color-coded topics. Try a complete example and its follow-up, copy straight from a card, or choose **Customize** to preview the text with your own details. Add it to a shared brief or an agent. Web and desktop also let you save reusable templates in Prompt studio.
 - On Android, open Sessions to run up to 12 AI website tabs in Focus, Pair or Grid. A compatible Android System WebView is required for separate profiles. Use the external browser if a service requires it.
-- Create a project from a team template or start with your own roles. Use the interactive sphere to focus on an agent.
+- Create a project from a team template or start with your own roles. Use the team map to focus on an agent.
 - Use Grid for an overview, Focus for a single assignment, Pipeline for task status or Split for two adjustable panels.
 - Hand off a result, combine selected answers for review and save useful responses to Notes. Use Ctrl/Cmd + K for quick commands.
 - Run a compatible GGUF model on your device, with up to two independent local tasks at once for small models. Model files are separate. External providers require manual submission and may have account or payment requirements.

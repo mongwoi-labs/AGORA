@@ -84,7 +84,7 @@ async function verify() {
   );
   const data = state();
   assert.deepEqual(Object.keys(data).sort(), ['at', 'code', 'mode', 'version']);
-  assert.equal(data.version, '2.4.0');
+  assert.equal(data.version, require('../app/package.json').version);
   if (action === 'compatibility') {
     assert.equal(data.mode, 'compatibility');
     assert.equal(app.isHardwareAccelerationEnabled(), false);

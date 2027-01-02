@@ -38,7 +38,7 @@ final class PromptLibrary {
         this.app=app;
         prefs=app.getSharedPreferences("prompt-stars-v1",0);
         dialog=new Dialog(app,android.R.style.Theme_Material_NoActionBar);
-        layout=app.column(); layout.setBackgroundColor(0xff0d101d);
+        layout=app.column(); layout.setBackgroundColor(BG);
         layout.setFocusableInTouchMode(true);
         int side=app.dp(16);
         layout.setPadding(side,app.dp(12),side,app.dp(12));
@@ -86,7 +86,7 @@ final class PromptLibrary {
         LinearLayout bar=app.row();
         app.cell(bar,style.heading(title,editing?23:28),1,0);
         if(!editing){
-            total=style.text("",12,0xffc9bcff,true);
+            total=style.text("",12,MINT,true);
             total.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             app.cell(bar,total,0,4);
         }
@@ -106,7 +106,7 @@ final class PromptLibrary {
     private void browse(){
         editing=false;
         header("Prompt library","Close",dialog::dismiss);
-        app.add(layout,style.action("Get the free PDF   ↗",VIOLET,BG,()->app.open("https://mongwoi-labs.github.io/AGORA/prompt-library/")),8);
+        app.add(layout,style.action("Get the free PDF   ↗",JADE,BG,()->app.open("https://mongwoi-labs.github.io/AGORA/prompt-library/")),8);
         EditText search=app.field(query,"Search prompts or topics",180,1,q->{query=q;results();});
         style.field(search);
         search.setSingleLine(true);

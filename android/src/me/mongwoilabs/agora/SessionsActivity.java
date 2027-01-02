@@ -314,7 +314,7 @@ public final class SessionsActivity extends Activity {
             layout.leftMargin=pos%cols*w/cols;
             layout.topMargin=pos/cols*h/rows;
             p.box.setLayoutParams(layout);
-            p.box.setBackgroundColor(i==selected?0xFF332B50:SOFT);
+            p.box.setBackgroundColor(i==selected?0xFF173D30:SOFT);
             p.display();
         }
     }
@@ -427,9 +427,12 @@ public final class SessionsActivity extends Activity {
     }
     private Button button(String value,boolean active,Runnable task){
         Button b=new Button(this);b.setAllCaps(false);b.setText(value);b.setTextSize(14);
-        b.setTextColor(active?BG:INK);b.setMinWidth(0);b.setMinimumWidth(dp(44));b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));
+        b.setTextColor(active?BG:INK);b.setMinWidth(0);b.setMinimumWidth(dp(48));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));
         b.setPadding(dp(8),dp(5),dp(8),dp(5));
-        GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(10));g.setColor(active?VIOLET:SOFT);
-        b.setBackground(g);b.setOnClickListener(v->task.run());return b;
+        GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(10));g.setColor(active?JADE:SOFT);
+        b.setSelected(active);
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x4035DFA0),g,null));
+        b.setOnClickListener(v->task.run());return b;
     }
 }

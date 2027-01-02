@@ -1,9 +1,16 @@
 <resources>
- <color name="background">#080A12</color>
- <style name="Agora" parent="android:style/Theme.Material.NoActionBar">
-   <item name="android:windowBackground">@color/background</item>
-   <item name="android:statusBarColor">@color/background</item>
-   <item name="android:navigationBarColor">@color/background</item>
-   <item name="android:colorAccent">#987AFF</item>
- </style>
+    <color name="background">#0B0E0D</color>
+    <style name="Agora" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:colorAccent">#35DFA0</item>
+        <item name="android:colorControlHighlight">#4035DFA0</item>
+        <item name="android:alertDialogTheme">@style/AgoraDialog</item>
+    </style>
+    <style name="AgoraDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#35DFA0</item>
+        <item name="android:colorBackground">#161B19</item>
+        <item name="android:colorControlHighlight">#4035DFA0</item>
+    </style>
 </resources>

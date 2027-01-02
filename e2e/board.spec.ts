@@ -152,9 +152,9 @@ test('move a role using the keyboard and find platform instructions', async ({ p
   await expect(page.getByLabel('Agent role').first()).toHaveValue('Builder');
   await page.getByRole('button', { name: 'Install AGORA' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('link', { name: /Download AGORA 2.5/ })).toHaveAttribute(
+  await expect(dialog.getByRole('link', { name: /Download AGORA 2.6/ })).toHaveAttribute(
     'href',
-    'https://github.com/mongwoi-labs/AGORA/releases/tag/v2.5.0',
+    'https://github.com/mongwoi-labs/AGORA/releases/tag/v2.6.0',
   );
   await expect(
     dialog.getByRole('link', { name: 'Mongwoi Labs installation guide' }),

@@ -11,6 +11,6 @@ for arch in arm64 x64; do
   cp LICENSES.chromium.html AGORA.app/Contents/Resources/
   "$RCODESIGN" sign --timestamp-url none AGORA.app
   "$RCODESIGN" print-signature-info AGORA.app/Contents/MacOS/AGORA
-  zip -y -q -r -5 "../AGORA-2.5.0-Mac-$file.zip" AGORA.app
+  zip -y -q -r -5 "../AGORA-2.6.0-Mac-$file.zip" AGORA.app
   )
 done

@@ -579,10 +579,17 @@ function Desk({
   return (
     <div className="desk">
       <header>
-        <a className="word" href="#/">
-          <img src={import.meta.env.BASE_URL + 'brand/symbol.svg'} width="34" height="34" alt="" />
-          AGORA <span className="version">2.5</span>
-        </a>
+        {!desktop && (
+          <a className="word" href="#/">
+            <img
+              src={import.meta.env.BASE_URL + 'brand/symbol.svg'}
+              width="34"
+              height="34"
+              alt=""
+            />
+            AGORA <span className="version">2.6</span>
+          </a>
+        )}
         <select
           aria-label="Workspace"
           disabled={busy.length > 0}
@@ -603,7 +610,7 @@ function Desk({
         <button
           className="search-button"
           title="Quick commands"
-          aria-label="Quick commands Ctrl K"
+          aria-keyshortcuts="Control+k Meta+k"
           onClick={() => useAgora.getState().setCommandOpen(true)}
         >
           <Search />

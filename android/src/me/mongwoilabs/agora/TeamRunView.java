@@ -61,7 +61,7 @@ final class TeamRunView {
         app.cell(choices,app.action("Relay",relay,()->{relay=true;setup();}),1,8);
         app.add(body,choices,16);
         app.add(body,style.text(relay?"Pass each saved result to the next agent.":"Give agents independent tasks. Work in any order.",15,INK,false),12);
-        app.add(body,style.text("Goal for this run",14,VIOLET,true),18);
+        app.add(body,style.text("Goal for this run",14,JADE,true),18);
         app.add(body,app.field(goal,"Goal for this run",50000,3,v->goal=v),6);
         app.add(body,style.text("Agents in board order",15,INK,true),16);
         for(int j=0;j<selected.length;j++){

@@ -4,7 +4,7 @@ from pathlib import Path
 def digest(b):return hashlib.sha256(b).digest()
 app=Path('out/AGORA-win32-x64/resources/app.asar').read_bytes()
 for tag,cpu in [('Apple-Silicon',0x0100000c),('Intel',0x01000007)]:
- with zipfile.ZipFile('out/AGORA-2.5.0-Mac-'+tag+'.zip') as z:
+ with zipfile.ZipFile('out/AGORA-2.6.0-Mac-'+tag+'.zip') as z:
   assert z.testzip() is None
   base='AGORA.app/Contents/'
   assert z.read(base+'Resources/app.asar')==app
@@ -15,6 +15,10 @@ for tag,cpu in [('Apple-Silicon',0x0100000c),('Intel',0x01000007)]:
   plist=plistlib.loads(z.read(base+'Info.plist'))
   assert plist['CFBundleIdentifier']=='me.mongwoilabs.agora'
   assert plist['CFBundleExecutable']=='AGORA'
+  assert plist['CFBundleShortVersionString']=='2.6.0'
+  icon=plist['CFBundleIconFile']
+  if not icon.endswith('.icns'): icon+='.icns'
+  assert z.read(base+'Resources/'+icon)==Path('artwork/agora.icns').read_bytes()
   assert plist['ElectronAsarIntegrity']['Resources/app.asar']['hash']==hashlib.sha256(app[16:16+struct.unpack_from('<I',app,12)[0]]).hexdigest()
   cr=plistlib.loads(z.read(base+'_CodeSignature/CodeResources'))
   assert cr['files2']['Resources/app.asar']['hash2']==digest(app)

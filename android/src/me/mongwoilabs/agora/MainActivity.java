@@ -20,9 +20,9 @@ import static me.mongwoilabs.agora.Team.*;
 
 /** Native Android project board. Sessions run in a dedicated process. Provider pages never receive board text automatically. */
 public final class MainActivity extends Activity {
-    static final int BG=0xFF080A12,PANEL=0xFF121525,SOFT=0xFF1E2234,BORDER=0xFF31354A,
-        INK=0xFFF7F4EF,MUTED=0xFFB6BDD3,VIOLET=0xFFB7A1FF,MINT=0xFF60E3C5,GOLD=0xFFE5BE7A;
-    static final int[] COLORS={VIOLET,MINT,GOLD,0xFF8EBBFF};
+    static final int BG=0xFF0B0E0D,PANEL=0xFF131816,SOFT=0xFF202823,BORDER=0xFF334039,
+        INK=0xFFEEF4F1,MUTED=0xFFA3B2AB,JADE=0xFF35DFA0,MINT=0xFF9FEACE,GOLD=0xFFDEC396;
+    static final int[] COLORS={JADE,GOLD,0xFF99C1DA,0xFFE8A696,MINT};
     static final int READ=21,WRITE=22,FULL=-1,AUTO=-2;
     final ArrayList<Team> teams=new ArrayList<>();
     int current,second=1;
@@ -30,7 +30,7 @@ public final class MainActivity extends Activity {
     ScrollView scroll;
     LinearLayout page;
     String pending;
-    boolean corrupt, compact;
+    boolean corrupt, compact, mapShown;
     final Handler handler=new Handler(Looper.getMainLooper());
     final Runnable persist=this::save;
     interface Change {void set(String text);}
@@ -96,10 +96,14 @@ public final class MainActivity extends Activity {
     }
     Button action(String name,boolean primary,Runnable task){
         Button b=new Button(this);b.setAllCaps(false);b.setText(name);b.setTextSize(14);b.setMinWidth(0);b.setMinimumWidth(0);
-        b.setGravity(Gravity.CENTER);b.setMinHeight(dp(46));b.setMinimumHeight(dp(46));
+        b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        b.setLetterSpacing(.005f);
+        b.setElevation(0);
+        b.setStateListAnimator(null);
+        b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));
         b.setTextColor(primary?BG:INK);b.setPadding(dp(10),dp(7),dp(10),dp(7));
         b.setBackground(new android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(0x406956EE),panel(primary?VIOLET:SOFT,0,11),null));
+            android.content.res.ColorStateList.valueOf(0x4035DFA0),panel(primary?JADE:SOFT,0,11),null));
         b.setOnClickListener(v->task.run());return b;
     }
     LinearLayout card(int accent){
@@ -111,7 +115,8 @@ public final class MainActivity extends Activity {
     }
     EditText field(String value,String hint,int max,int lines,Change change){
         EditText edit=new EditText(this);
-        edit.setTextColor(INK);edit.setHintTextColor(0xFF969FB8);edit.setTextSize(16);
+        edit.setOnFocusChangeListener((v,focused)->v.setBackground(panel(BG,focused?JADE:BORDER,10)));
+        edit.setTextColor(INK);edit.setHintTextColor(MUTED);edit.setTextSize(16);
         edit.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|
             (lines>1?InputType.TYPE_TEXT_FLAG_MULTI_LINE:0));
         edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
@@ -147,43 +152,83 @@ public final class MainActivity extends Activity {
                 else {done.set(n);render();}
             }).show();
     }
+    void showTeamMap(){
+        ArrayList<Agent> agents=board().agents;
+        String[] choices=new String[agents.size()];
+        for(int i=0;i<choices.length;i++){
+            Agent a=agents.get(i);
+            choices[i]=String.format(Locale.ROOT,"%02d   %s  ·  %s",i+1,a.title(),a.stage);
+        }
+        choose("Choose an agent",choices,this::focus);
+    }
     void render(){
         Team t=board();
         page.removeAllViews();
         LinearLayout bar=row();
-        TextView word=text("AGORA",17,INK,true);word.setLetterSpacing(.16f);
-        cell(bar,word,0,0);cell(bar,text("2.5",13,VIOLET,true),1,7);
-        cell(bar,action("Projects",false,this::projects),0,8);
-        cell(bar,action("More",false,this::tools),0,7);add(page,bar,0);
+        Configuration config=getResources().getConfiguration();
+        boolean narrow=config.screenWidthDp<360 || config.fontScale>1.14f;
+        ImageView emblem=new ImageView(this);
+        emblem.setImageResource(getResources().getIdentifier("agora_mark","drawable",getPackageName()));
+        emblem.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        bar.addView(emblem,dp(27),dp(27));
+        TextView word=text("AGORA",16,INK,true);word.setLetterSpacing(.105f);
+        cell(bar,word,0,8);
+        if(!narrow)cell(bar,text("2.6",12,MINT,true),0,6);
+        cell(bar,new Space(this),1,0);
+        cell(bar,action("Projects",false,this::projects),0,10);
+        cell(bar,action("More",false,this::tools),0,6);
+        add(page,bar,0);
         LinearLayout head=row(),titles=column();
         int count=0;for(Agent a:t.agents)if(a.stage.equals("Done"))count++;
-        TextView stat=text(t.agents.size()+(t.agents.size()==1?" AGENT   /   ":" AGENTS   /   ")+count+" DONE",11,MINT,true);
-        stat.setLetterSpacing(.08f);add(titles,stat,0);
-        TextView title=new LibraryStyle(this,new JSONObject()).heading("Team dashboard",25);
-        title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);add(titles,title,4);add(titles,text(t.name,14,MUTED,true),2);
-        cell(head,titles,1,0);head.addView(new Orbit(this),dp(88),dp(69));add(page,head,15);
+        TextView stat=text(t.agents.size()+(t.agents.size()==1?" AGENT   ·   ":" AGENTS   ·   ")+count+" DONE",11,JADE,true);
+        stat.setLetterSpacing(.075f);add(titles,stat,0);
+        TextView title=text("Team dashboard",narrow?21:24,INK,true);
+        title.setLetterSpacing(-.028f);
+        if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
+        add(titles,title,3);
+        TextView project=text(t.name,14,MUTED,false);
+        project.setSingleLine(true);project.setEllipsize(TextUtils.TruncateAt.END);
+        add(titles,project,3);
+        cell(head,titles,1,0);
+        LinearLayout map=column();
+        TeamMap flow=new TeamMap(this,t,!mapShown);
+        mapShown=true;
+        map.addView(flow,FULL,dp(narrow?50:61));
+        TextView caption=text("Team map ↗",11,MINT,true);
+        caption.setGravity(Gravity.CENTER);
+        caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        caption.setOnClickListener(v->flow.performClick());
+        add(map,caption,0);
+        head.addView(map,dp(narrow?92:126),AUTO);
+        add(page,head,18);
         LinearLayout shortcuts=row();
         Button library=action("Prompt library",false,()->new PromptLibrary(this).show());
         library.setTextColor(MINT);
         library.setTextSize(13);cell(shortcuts,library,1.28f,0);
         Button sessions=action("Sessions",false,()->sessions(null));sessions.setTextSize(13);cell(shortcuts,sessions,.99f,6);
         Button openTeam=action("Open team",false,this::teamPanels);openTeam.setTextSize(13);cell(shortcuts,openTeam,1.12f,6);
-        add(page,shortcuts,10);
-        add(page,new UsageView(this).preview(),10);
+        for(int i=0;i<shortcuts.getChildCount();i++)
+            shortcuts.getChildAt(i).setPadding(dp(4),dp(6),dp(4),dp(6));
+        add(page,shortcuts,14);
         LinearLayout brief=card(BORDER),line=row();
         cell(line,text("Shared brief",15,INK,true),1,0);String next=t.run==null?"Run team":t.run.done()==t.run.steps.size()?"Team report":"Resume run "+t.run.done()+"/"+t.run.steps.size();
         Button run=action(corrupt?"Unsaved":next,true,()->new TeamRunView(this).show());
         run.setEnabled(!corrupt);cell(line,run,0,4);
         add(brief,line,0);
         add(brief,editor(t.brief,"What should your team accomplish?",50000,5,v->t.brief=v),9);
-        add(page,brief,9);
+        add(page,brief,12);
+        add(page,new UsageView(this).preview(),10);
         LinearLayout tabs=row();
         for(int i=0;i<VIEWS.length;i++){
             int mode=i;
-            Button tab=action(VIEWS[i],i==t.mode,()->{
+            Button tab=action(VIEWS[i],false,()->{
                 if(mode==3&&t.agents.size()<2){message("Add another agent to use Split.");return;}
                 t.mode=mode;render();
             });
+            if(i==t.mode){
+                tab.setTextColor(MINT);
+                tab.setBackground(panel(0xFF143328,0xFF37705B,10));
+            }
             tab.setSelected(i==t.mode);tab.setTextSize(13);tab.setPadding(dp(3),dp(6),dp(3),dp(6));
             cell(tabs,tab,i==2?1.28f:1,i>0?5:0);
         }
@@ -233,7 +278,7 @@ public final class MainActivity extends Activity {
             }else for(String stage:STATES){
                 int total=0;
                 for(Agent a:t.agents)if(a.stage.equals(stage))total++;
-                add(page,text(stage+"  ·  "+total,16,VIOLET,true),20);
+                add(page,text(stage+"  ·  "+total,16,JADE,true),20);
                 for(Agent a:t.agents)if(a.stage.equals(stage))add(page,tile(a,t.agents.indexOf(a)),10);
             }
         }
@@ -437,12 +482,12 @@ public final class MainActivity extends Activity {
     void tools(){
         Team t=board();
         choose(t.name,new String[]{"Export board · JSON","Export report · Markdown","Import a board","Rename project",
-            "Open web workspace","About AGORA 2.5","Delete project"},i->{
+            "Open web workspace","About AGORA 2.6","Delete project"},i->{
             if(i<2)confirm("Export project?","This unencrypted file includes the brief, assignments and all results. Save it somewhere private.","Choose location",()->write(i==0));
             if(i==2)read();
             if(i==3)name("Rename project",t.name,n->t.name=n);
             if(i==4)confirm("Open the web workspace?","The web edition adds local models and notes. Export JSON here and import it under New project to move your work. Your data stays separate.","Open",()->open("https://mongwoi-labs.github.io/AGORA/"));
-            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.5").setMessage("Beyond Intelligence. Toward Wisdom.\n\nOpen the prompt library to start a brief or give a role an assignment. Sessions can keep up to 12 separate sign-ins on compatible WebViews. Close a panel to clear its profile. Copy & open prepares an assignment for you to paste into the service. Return here to log a completed run and pass the result to your next agent. Labels organize accounts locally. They never change sign-ins.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT\nAndroidX WebKit and Core · Apache 2.0").setPositiveButton("Close",null).show();
+            if(i==5)new AlertDialog.Builder(this).setTitle("AGORA 2.6").setMessage("Beyond Intelligence. Toward Wisdom.\n\nOpen the prompt library to start a brief or give a role an assignment. Sessions can keep up to 12 separate sign-ins on compatible WebViews. Close a panel to clear its profile. Copy & open prepares an assignment for you to paste into the service. Return here to log a completed run and pass the result to your next agent. Labels organize accounts locally. They never change sign-ins.\n\nBoards are saved on this device without extra encryption. Back up before uninstalling. External services have their own terms and account requirements.\n\nMongwoi Labs · MIT\nAndroidX WebKit and Core · Apache 2.0").setPositiveButton("Close",null).show();
             if(i==6)confirm("Delete "+t.name+"?","All assignments and results in this project will be removed from this device. This cannot be undone.","Delete",()->{
                 teams.remove(current);if(teams.isEmpty())teams.add(starter("Home"));current=0;render();
             });

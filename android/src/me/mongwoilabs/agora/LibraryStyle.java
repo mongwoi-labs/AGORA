@@ -53,7 +53,7 @@ final class LibraryStyle {
         f.setTextSize(16);
         f.setMinHeight(app.dp(48));
         f.setBackground(app.panel(PANEL,BORDER,12));
-        f.setOnFocusChangeListener((v,focused)->v.setBackground(app.panel(PANEL,focused?VIOLET:BORDER,12)));
+        f.setOnFocusChangeListener((v,focused)->v.setBackground(app.panel(PANEL,focused?JADE:BORDER,12)));
     }
     Button action(String label, int bg, int color, Runnable run) {
         Button b = app.action(label,false,run);
@@ -63,7 +63,7 @@ final class LibraryStyle {
         b.setMinHeight(app.dp(48));
         b.setMinimumHeight(app.dp(48));
         b.setPadding(app.dp(7),app.dp(6),app.dp(7),app.dp(6));
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4088899f),
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4035DFA0),
             app.panel(bg,0,12),null));
         return b;
     }
@@ -100,7 +100,7 @@ final class LibraryStyle {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setWillNotDraw(false);
         GradientDrawable fill=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{tint(accent,.105f),0xff171b2b,0xff171b2b});
+            new int[]{tint(accent,.105f),PANEL,PANEL});
         fill.setCornerRadius(app.dp(19));
         fill.setStroke(app.dp(1),tint(accent,.32f));
         card.setBackground(fill);
