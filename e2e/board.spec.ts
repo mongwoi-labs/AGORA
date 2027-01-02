@@ -182,6 +182,7 @@ test('grid offers all AI sites, remembers card size and allows twelve assignment
   await expect(add).toBeDisabled();
   await page.reload();
   await expect(page.locator('.station')).toHaveCount(12);
+  await expect(page.locator('.team-map .agent-node')).toHaveCount(12);
   await expect(size).toHaveValue('dense');
   await expect(service).toHaveValue('codex');
   for (const width of [360, 390, 768, 1024, 1440]) {
@@ -190,4 +191,35 @@ test('grid offers all AI sites, remembers card size and allows twelve assignment
       width,
     );
   }
+});
+
+test('team map reflects assignments and stays still with reduced motion', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const map = page.getByRole('button', { name: 'Team map' });
+  await expect(map.locator('.agent-node')).toHaveCount(3);
+  await expect(map.locator('.map-logo')).toHaveCSS('animation-name', 'none');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 740, 768, 971, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 940 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    const title = await page.locator('h1').first().boundingBox();
+    const mapBox = await map.boundingBox();
+    expect(title!.x + title!.width).toBeLessThanOrEqual(mapBox!.x + 1);
+    if ([390, 768, 1440].includes(width))
+      await page.screenshot({
+        path: info.outputPath('workspace-' + width + '.png'),
+        fullPage: true,
+      });
+  }
+  await page.getByLabel('Task status').first().selectOption('Done');
+  await expect(map.locator('.agent-node[data-stage="Done"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Add agent', exact: true }).click();
+  await expect(map.locator('.agent-node')).toHaveCount(4);
+  await map.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 });

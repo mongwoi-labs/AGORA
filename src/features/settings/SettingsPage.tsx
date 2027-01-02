@@ -47,9 +47,9 @@ export function SettingsPage() {
             value={settings.accent}
             onChange={(e) => void patchSettings({ accent: e.target.value as AccentId })}
           >
-            <option value="violet">Wisdom Violet</option>
-            <option value="mint">Intellect Mint</option>
-            <option value="gold">Ancient Gold</option>
+            <option value="violet">Jade</option>
+            <option value="mint">Mint</option>
+            <option value="gold">Sand</option>
           </select>
         </label>
         <label className="field">
@@ -84,7 +84,7 @@ export function SettingsPage() {
             checked={settings.enable3d}
             onChange={(e) => void patchSettings({ enable3d: e.target.checked })}
           />
-          Enable 3D sphere
+          Animate the team map
         </label>
         <label className="row">
           <input
@@ -92,7 +92,7 @@ export function SettingsPage() {
             checked={settings.pointerLighting}
             onChange={(e) => void patchSettings({ pointerLighting: e.target.checked })}
           />
-          Pointer lighting
+          Highlight agents on hover
         </label>
         <label className="field">
           Default workspace

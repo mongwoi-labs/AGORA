@@ -247,7 +247,12 @@ export function App() {
       <div className="landing">
         <header className="app-header">
           <a className="brand-lockup" href="#/">
-            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={36} height={36} />
+            <img
+              src={`${import.meta.env.BASE_URL}brand/symbol.svg`}
+              alt=""
+              width={36}
+              height={36}
+            />
             <strong>AGORA</strong>
           </a>
           <button className="btn" type="button" onClick={() => navigate({ id: 'landing' })}>
@@ -319,7 +324,12 @@ export function App() {
         <>
           <header className="app-header">
             <a className="brand-lockup" href="#/" aria-label="AGORA · Back to team dashboard">
-              <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={32} height={32} />
+              <img
+                src={`${import.meta.env.BASE_URL}brand/symbol.svg`}
+                alt=""
+                width={32}
+                height={32}
+              />
               <strong>AGORA</strong>
             </a>
             <div className="row">

@@ -1,10 +1,10 @@
 :root {
-  --obsidian: #080a12;
-  --midnight: #171b2c;
-  --wisdom-violet: #987aff;
-  --intellect-mint: #50e5c2;
-  --ancient-gold: #d6b77a;
-  --marble: #f5f2ea;
+  --obsidian: #0b0e0d;
+  --midnight: #161b19;
+  --jade: #35dfa0;
+  --mint: #9feace;
+  --sand: #dec396;
+  --marble: #eef4f1;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -15,7 +15,7 @@
   --space-7: 3rem;
   --space-8: 4.5rem;
 
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+  --font-display: var(--font-ui);
   --font-ui: 'Avenir Next', 'Segoe UI', 'Helvetica Neue', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
 
@@ -28,16 +28,16 @@
   --text-3xl: 3.5rem;
 
   --radius-sm: 0.4rem;
-  --radius-md: 0.8rem;
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.75rem;
+  --radius-md: 0.55rem;
+  --radius-lg: 0.85rem;
+  --radius-xl: 1rem;
 
   --shadow-1: 0 1px 0 rgba(245, 242, 234, 0.04);
   --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.28);
   --shadow-3: 0 24px 80px rgba(8, 10, 18, 0.45);
 
   --border-subtle: 1px solid color-mix(in srgb, var(--marble) 12%, transparent);
-  --border-strong: 1px solid color-mix(in srgb, var(--ancient-gold) 35%, transparent);
+  --border-strong: 1px solid color-mix(in srgb, var(--sand) 35%, transparent);
 
   --motion-fast: 140ms;
   --motion-med: 240ms;
@@ -51,10 +51,11 @@
   --bg: var(--obsidian);
   --bg-raised: var(--midnight);
   --fg: var(--marble);
-  --fg-muted: color-mix(in srgb, var(--marble) 68%, transparent);
-  --accent: var(--wisdom-violet);
-  --accent-2: var(--intellect-mint);
-  --accent-3: var(--ancient-gold);
+  --fg-muted: #a3b2ab;
+  --accent: var(--jade);
+  --on-accent: #07160f;
+  --accent-2: var(--mint);
+  --accent-3: var(--sand);
   --danger: #e38b8b;
   --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent);
   --sidebar: 16.5rem;
@@ -63,22 +64,27 @@
 }
 
 [data-theme='light'] {
-  --bg: #f3efe6;
-  --bg-raised: #fffdf8;
-  --fg: #171b2c;
-  --fg-muted: color-mix(in srgb, #171b2c 68%, transparent);
-  --elev-1: #fffdf8;
-  --elev-2: #f7f3ea;
-  --border-subtle: 1px solid color-mix(in srgb, #171b2c 12%, transparent);
+  --jade: #006444;
+  --mint: #05665b;
+  --sand: #78521e;
+  --on-accent: #fff;
+  --bg: #f3f6f4;
+  --bg-raised: #ffffff;
+  --fg: #161b19;
+  --fg-muted: color-mix(in srgb, #161b19 68%, transparent);
+  --elev-1: #ffffff;
+  --elev-2: #eef3f1;
+  --border-subtle: 1px solid color-mix(in srgb, #161b19 12%, transparent);
   --shadow-2: 0 12px 40px rgba(23, 27, 44, 0.08);
   --shadow-3: 0 24px 80px rgba(23, 27, 44, 0.12);
 }
 
+/* The default keeps the stored violet identifier for existing boards and backups. */
 [data-accent='mint'] {
-  --accent: var(--intellect-mint);
+  --accent: var(--mint);
 }
 [data-accent='gold'] {
-  --accent: var(--ancient-gold);
+  --accent: var(--sand);
 }
 [data-density='compact'] {
   --density: 0.86;

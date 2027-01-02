@@ -78,7 +78,7 @@
 
 .btn-primary {
   background: var(--accent);
-  color: var(--obsidian);
+  color: var(--on-accent);
   border-color: transparent;
   font-weight: 600;
 }
@@ -253,11 +253,11 @@ input[type='radio'] {
 }
 
 .offline-banner {
-  background: color-mix(in srgb, var(--ancient-gold) 22%, var(--bg));
+  background: color-mix(in srgb, var(--sand) 22%, var(--bg));
 }
 
 .update-banner {
-  background: color-mix(in srgb, var(--intellect-mint) 18%, var(--bg));
+  background: color-mix(in srgb, var(--mint) 18%, var(--bg));
 }
 
 .landing {
@@ -291,7 +291,7 @@ input[type='radio'] {
   border-radius: 999px 999px 0.2rem 0.2rem;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--ancient-gold) 55%, transparent),
+    color-mix(in srgb, var(--sand) 55%, transparent),
     transparent
   );
 }
